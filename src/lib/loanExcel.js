@@ -18,7 +18,7 @@ export function loansToRows(loans, assets) {
       index + 1,
       loan.assignee || loan.borrower || '',
       loan.knoxId || '',
-      borrowerType(loan.assigneeType) === 'Contractor' ? 'Contractor' : hasEndDate ? 1 : 0,
+      ['Contractor', 'VIP'].includes(borrowerType(loan.assigneeType)) ? borrowerType(loan.assigneeType) : hasEndDate ? 1 : 0,
       asset.location || loan.location || '',
       loan.ip || '',
       loan.startDate || loan.loanDate || '',

@@ -5,7 +5,14 @@ export function matchesAssetCategory(assetCategory, categoryFilter) {
   if (!categoryFilter) return true;
   const normalize = (value) => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
   const allowed = Array.isArray(categoryFilter) ? categoryFilter : [categoryFilter];
-  return allowed.some((category) => normalize(category) === normalize(assetCategory));
+  const normalizedAssetCategory = normalize(assetCategory);
+  return allowed.some((category) => {
+    const normalizedAllowed = normalize(category);
+    if (normalizedAllowed === normalizedAssetCategory) return true;
+    // Inventory uses specific Laptop subtypes (for example, Laptop (Other));
+    // keep them selectable anywhere a general Laptop is requested.
+    return normalizedAllowed === 'laptop' && normalizedAssetCategory.startsWith('laptop');
+  });
 }
 
 export function findAssetByCode(assets = [], code = '') {

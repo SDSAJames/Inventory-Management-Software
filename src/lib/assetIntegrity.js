@@ -118,7 +118,7 @@ export function reconcileAssetWithLoans(asset, loans = []) {
         status: activeStatus,
         owner: activeLoan.assignee || asset.owner || '',
         location: asset.location || activeLoan.department || activeLoan.location,
-        department: activeLoan.department || asset.department,
+        department: String(activeLoan.assigneeType || '').toLowerCase() === 'employee' ? activeLoan.department || asset.department : '',
       };
     }
     return asset;

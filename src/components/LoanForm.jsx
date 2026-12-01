@@ -11,6 +11,7 @@ import LoanEquipmentSection from './LoanEquipmentSection';
 import AssigneeFields from './AssigneeFields';
 import LoanDateFields from './LoanDateFields';
 import LoanNoteFields from './LoanNoteFields';
+import AdditionalTravelerForm from './AdditionalTravelerForm';
 import { DEFAULT_LOCATION } from '../../shared/referenceData.js';
 import { pcAssetCode } from '../../shared/pcReferences.js';
 
@@ -19,12 +20,16 @@ export default function LoanForm({ onClose, defaultAssigneeType = 'Business trav
   const toast = useToast();
 
   const [form, setForm] = useState(() => createLoanForm(undefined, defaultAssigneeType));
+  const [additionalTravelers, setAdditionalTravelers] = useState([]);
 
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
 
   const updateField = (field, val) => {
-    setForm((prev) => updateLoanFormField(prev, field, val));
+    setForm((prev) => {
+      const next = updateLoanFormField(prev, field, val);
+      return field === 'assigneeType' && val !== 'Employee' ? { ...next, department: '' } : next;
+    });
     const errorKey = field === 'ipSubnet' || field === 'ipNumber' ? 'ip' : field;
     if (errors[errorKey]) {
       setErrors((prev) => ({ ...prev, [errorKey]: null }));
@@ -41,6 +46,14 @@ export default function LoanForm({ onClose, defaultAssigneeType = 'Business trav
     const assetCode = pcAssetCode(form.assetCode);
     const assignee = form.assignee.trim();
     const knoxId = form.knoxId.trim();
+    const additionalErrors = additionalTravelers.map(({ form: travelerForm }) => loanFormErrors(travelerForm, { assets: db.assets, validateDevices: true, confirmPickup: true }));
+    const firstAdditionalErrors = additionalErrors.find((item) => Object.keys(item).length);
+    if (firstAdditionalErrors) {
+      const firstError = Object.values(firstAdditionalErrors)[0];
+      setSubmitError(`Check the additional traveler details: ${firstError}`);
+      toast(firstError);
+      return;
+    }
     const newErrors = loanFormErrors(form, { assets: db.assets, validateDevices: true, confirmPickup: true });
 
     if (Object.keys(newErrors).length > 0) {
@@ -67,7 +80,7 @@ export default function LoanForm({ onClose, defaultAssigneeType = 'Business trav
         }
       : null;
 
-    const newEmployee = assignee ? {
+    const newEmployee = assignee && form.assigneeType === 'Employee' ? {
       name: assignee,
       department: form.department,
       position: form.assigneeType,
@@ -75,8 +88,15 @@ export default function LoanForm({ onClose, defaultAssigneeType = 'Business trav
     } : null;
 
     addLoan(loanData, assetUpdates, newEmployee);
+    const extraSchedules = additionalTravelers.map(({ form: travelerForm }) => {
+      const schedule = buildLoanFormData(travelerForm);
+      const code = pcAssetCode(travelerForm.assetCode);
+      const updates = code && travelerForm.pickupDate ? { code, location: travelerForm.location || DEFAULT_LOCATION, owner: travelerForm.assignee.trim(), status: custodyStatusForBorrower('Business traveler') } : null;
+      addLoan(schedule, updates, null);
+      return schedule;
+    });
     const recordType = tracksEndDate(form.assigneeType) ? 'Loan' : 'Assignment';
-    toast(form.pickupDate ? `${recordType} recorded with pickup date` : `${recordType} scheduled successfully`);
+    toast(`${form.pickupDate ? `${recordType} recorded with pickup date` : `${recordType} scheduled successfully`}${extraSchedules.length ? `, plus ${extraSchedules.length} traveler schedule${extraSchedules.length === 1 ? '' : 's'}` : ''}`);
 
     if (onSuccess) {
       onSuccess(loanData);
@@ -89,7 +109,7 @@ export default function LoanForm({ onClose, defaultAssigneeType = 'Business trav
       <div className="modal-header-section">
         <h2>Record assignment or loan</h2>
         <p className="modal-intro">
-          Assign equipment to an employee or loan it to a business traveler or contractor. Only Knox ID is required. Leave Picked up unchecked to schedule equipment without changing inventory.
+          Assign equipment to an employee or loan it to a business traveler, contractor, or VIP. Knox ID is optional for VIPs. Leave Picked up unchecked to schedule equipment without changing inventory.
         </p>
       </div>
 
@@ -101,7 +121,7 @@ export default function LoanForm({ onClose, defaultAssigneeType = 'Business trav
           </div>
         )}
 
-        <div className="form-grid">
+        <div className="form-grid primary-schedule-section">
           <AssigneeFields form={form} onChange={updateField} errors={errors} />
 
           <LoanDateFields form={form} onChange={updateField} errors={errors} />
@@ -127,6 +147,14 @@ export default function LoanForm({ onClose, defaultAssigneeType = 'Business trav
           <LoanEquipmentSection form={form} onChange={updateField} locations={db.locations} errors={errors} />
 
           <LoanNoteFields form={form} onChange={updateField} compact />
+
+          {form.assigneeType === 'Business traveler' && <div className="field full additional-travelers-list">
+            {additionalTravelers.map((traveler, index) => <AdditionalTravelerForm key={traveler.id} index={index} form={traveler.form}
+              onChange={(field, value) => setAdditionalTravelers((previous) => previous.map((entry) => entry.id === traveler.id ? { ...entry, form: updateLoanFormField(entry.form, field, value) } : entry))}
+              onRemove={() => setAdditionalTravelers((previous) => previous.filter((entry) => entry.id !== traveler.id))}
+              locations={db.locations} departments={db.departments} />)}
+            <button type="button" className="button ghost add-traveler-button" onClick={() => setAdditionalTravelers((previous) => [...previous, { id: crypto.randomUUID(), form: { ...createLoanForm(undefined, 'Business traveler'), location: form.location, startDate: form.startDate, endDate: form.endDate, requestPc: form.requestPc, requestMonitor: form.requestMonitor } }])}>+ Add user</button>
+          </div>}
         </div>
 
         <div className="form-actions">

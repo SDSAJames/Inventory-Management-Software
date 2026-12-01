@@ -54,7 +54,7 @@ export default function InOutCalendar({
   } = useCalendarMonth();
 
   // Filter state
-  const [requesterTypeFilter, setRequesterTypeFilter] = useState(initialRequesterType); // 'ALL' | 'Business traveler' | 'Employee' | 'Contractor'
+  const [requesterTypeFilter, setRequesterTypeFilter] = useState(initialRequesterType); // 'ALL' | borrower type
   const [selectedRequester, setSelectedRequester] = useState(initialRequester); // 'ALL' | specific name
   const [selectedLocation, setSelectedLocation] = useState('ALL');
   const [searchFilter, setSearchFilter] = useState('');
@@ -96,9 +96,11 @@ export default function InOutCalendar({
     let travelerCount = 0;
     let employeeCount = 0;
     let contractorCount = 0;
+    let vipCount = 0;
     enrichedLoans.forEach((l) => {
       if (l.isTraveler) travelerCount += 1;
       else if (l.userType === 'Contractor') contractorCount += 1;
+      else if (l.userType === 'VIP') vipCount += 1;
       else employeeCount += 1;
     });
     return {
@@ -106,6 +108,7 @@ export default function InOutCalendar({
       travelers: travelerCount,
       employees: employeeCount,
       contractors: contractorCount,
+      vips: vipCount,
     };
   }, [enrichedLoans]);
 
@@ -163,6 +166,7 @@ export default function InOutCalendar({
     let travelerEvents = 0;
     let employeeEvents = 0;
     let contractorEvents = 0;
+    let vipEvents = 0;
 
     outgoingByDate.forEach((list, dateStr) => {
       if (dateStr.startsWith(prefix)) {
@@ -170,7 +174,7 @@ export default function InOutCalendar({
         outgoingCount += filtered.length;
         filtered.forEach((l) => {
           if (l.isTraveler) travelerEvents += 1;
-          else if (l.userType === 'Contractor') contractorEvents += 1; else employeeEvents += 1;
+          else if (l.userType === 'Contractor') contractorEvents += 1; else if (l.userType === 'VIP') vipEvents += 1; else employeeEvents += 1;
         });
       }
     });
@@ -180,7 +184,7 @@ export default function InOutCalendar({
       if (dateStr.startsWith(prefix)) {
         const filtered = list.filter(matchesFilters);
         pickedUpCount += filtered.length;
-        filtered.forEach((loan) => { if (loan.isTraveler) travelerEvents += 1; else if (loan.userType === 'Contractor') contractorEvents += 1; else employeeEvents += 1; });
+        filtered.forEach((loan) => { if (loan.isTraveler) travelerEvents += 1; else if (loan.userType === 'Contractor') contractorEvents += 1; else if (loan.userType === 'VIP') vipEvents += 1; else employeeEvents += 1; });
       }
     });
 
@@ -192,7 +196,7 @@ export default function InOutCalendar({
           if (l.isOverdue) overdueCount += 1;
           if (l.isReturned) completedReturns += 1;
           if (l.isTraveler) travelerEvents += 1;
-          else if (l.userType === 'Contractor') contractorEvents += 1; else employeeEvents += 1;
+          else if (l.userType === 'Contractor') contractorEvents += 1; else if (l.userType === 'VIP') vipEvents += 1; else employeeEvents += 1;
         });
       }
     });
@@ -205,6 +209,7 @@ export default function InOutCalendar({
       travelerEvents,
       employeeEvents,
       contractorEvents,
+      vipEvents,
       total: outgoingCount + incomingCount + pickedUpCount,
       pickedUpCount,
     };
@@ -284,6 +289,8 @@ export default function InOutCalendar({
             </button>
             <button type="button" className={`cal-filter-pill ${requesterTypeFilter === 'Contractor' ? 'active' : ''}`}
               onClick={() => { setRequesterTypeFilter('Contractor'); setSelectedRequester('ALL'); }}>Contractors ({requesterCounts.contractors})</button>
+            <button type="button" className={`cal-filter-pill ${requesterTypeFilter === 'VIP' ? 'active' : ''}`}
+              onClick={() => { setRequesterTypeFilter('VIP'); setSelectedRequester('ALL'); }}>VIPs ({requesterCounts.vips})</button>
           </div>
         </div>
 
@@ -459,7 +466,7 @@ export default function InOutCalendar({
             💼 {monthStats.travelerEvents} Business Traveler
           </span>
           <span className="requester-mix-pill employee-mix">
-            🏢 {monthStats.employeeEvents} SPE Employee / {monthStats.contractorEvents} Contractor
+            🏢 {monthStats.employeeEvents} SPE Employee / {monthStats.contractorEvents} Contractor / {monthStats.vipEvents} VIP
           </span>
         </div>
       </div>

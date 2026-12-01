@@ -16,13 +16,17 @@ export function canRecordReturn(record) {
   return Boolean(record && (record.pickupDate || record.pickup_date || record.returnDate || record.return_date || record.returnedDate || record.returned_date || record.status === 'Returned'));
 }
 
-export const BORROWER_TYPES = ['Business traveler', 'Employee', 'Contractor'];
+export const BORROWER_TYPES = ['Business traveler', 'Employee', 'Contractor', 'VIP'];
 export function borrowerType(value) {
   const text = String(value || 'Business traveler').trim().toLowerCase();
   return BORROWER_TYPES.find((type) => type.toLowerCase() === text) || 'Employee';
 }
 export function tracksEndDate(value) {
-  return ['Business traveler', 'Contractor'].includes(borrowerType(value));
+  return ['Business traveler', 'Contractor', 'VIP'].includes(borrowerType(value));
+}
+
+export function requiresKnoxId(value) {
+  return borrowerType(value) !== 'VIP';
 }
 
 /** One custody status policy for employee assignments and dated loans. */

@@ -5,7 +5,7 @@ export default function AssigneeFields({ form, onChange, errors = {}, idPrefix =
   const fields = [
     { key: 'assigneeType', label: 'Assignee type' },
     { key: 'assignee', label: 'Assignee', optional: true, placeholder: 'Full name or username' },
-    { key: 'knoxId', label: 'Knox ID', required: true, placeholder: 'e.g. wnjef.123 or KNOX-1234' },
+    { key: 'knoxId', label: 'Knox ID', required: form.assigneeType !== 'VIP', placeholder: 'e.g. wnjef.123 or KNOX-1234' },
   ];
   return <>
     {fields.map(({ key, label, optional, required, placeholder }) => <div className="field" key={key}>

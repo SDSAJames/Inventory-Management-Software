@@ -1,7 +1,7 @@
 import { trimDirectoryFields } from '../../shared/directoryFields.js';
 import { randomUUID } from 'node:crypto';
 import { splitLoanEquipment, equipmentForTransferredPickup } from '../../shared/loanTransfer.js';
-import { borrowerType, tracksEndDate, custodyStatusForBorrower, isLoanReturned } from '../../shared/loanRules.js';
+import { borrowerType, tracksEndDate, custodyStatusForBorrower, isLoanReturned, requiresKnoxId } from '../../shared/loanRules.js';
 import { normalizeLocation } from '../../shared/assetRules.js';
 import { formatCalendarDateTime } from '../../shared/dateTime.js';
 import { ensureLocation } from './assetLocations.js';
@@ -12,7 +12,11 @@ export function transferLoan(database, id, { knoxId, assignee = '', assigneeType
   const schedule = scheduleId ? database.prepare('SELECT * FROM loans WHERE id = ?').get(scheduleId) : null;
   if (scheduleId && (!schedule || schedule.pickup_date || isLoanReturned(schedule))) throw new Error('Choose an outstanding schedule awaiting pickup');
   const targetKnox = String(schedule ? schedule.knox_id : knoxId || '').trim();
-  if (!targetKnox || targetKnox.toLowerCase() === String(source.knox_id).toLowerCase()) throw new Error('Enter a different new owner Knox ID');
+  const targetAssignee = String(schedule ? schedule.assignee || '' : assignee).trim();
+  const targetType = borrowerType(schedule ? schedule.assignee_type : assigneeType);
+  const sameKnox = targetKnox && targetKnox.toLowerCase() === String(source.knox_id || '').trim().toLowerCase();
+  const sameNamedOwner = !targetKnox && targetAssignee && targetAssignee.toLowerCase() === String(source.assignee || '').trim().toLowerCase();
+  if ((requiresKnoxId(targetType) && !targetKnox) || sameKnox || sameNamedOwner) throw new Error(requiresKnoxId(targetType) ? 'Enter a different new owner Knox ID' : 'Choose a different owner');
   const equipment = { ...JSON.parse(source.equipment_json || '{}'), Laptop: source.asset_code || '', Others: source.others || '' };
   const { remaining, transferred, complete } = splitLoanEquipment(equipment, selection);
   const recordedAt = new Date().toISOString();
@@ -21,8 +25,6 @@ export function transferLoan(database, id, { knoxId, assignee = '', assigneeType
   const localTimestamp = formatCalendarDateTime(now, { timeZone });
   const zoneLabel = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'short' }).formatToParts(new Date(now)).find((part) => part.type === 'timeZoneName').value;
   const transferTime = `${localTimestamp} ${zoneLabel}`;
-  const targetAssignee = String(schedule ? schedule.assignee || '' : assignee).trim();
-  const targetType = borrowerType(schedule ? schedule.assignee_type : assigneeType);
   const targetLocation = normalizeLocation(String(location ?? '').trim() || schedule?.location || source.location || '', '');
   const targetStart = startDate ?? schedule?.start_date ?? localTimestamp.slice(0, 10);
   const targetEnd = tracksEndDate(targetType) ? endDate ?? schedule?.end_date ?? '' : '';
@@ -55,6 +57,7 @@ export function transferLoan(database, id, { knoxId, assignee = '', assigneeType
     knox_id: targetKnox,
     assignee: targetAssignee,
     assignee_type: targetType,
+    department: targetType === 'Employee' ? schedule?.department || source.department || '' : '',
     ...(database.prepare('PRAGMA table_info(loans)').all().some((column) => column.name === 'location') ? { location: targetLocation } : {}),
     end_date: targetEnd,
     pickup_date: now,

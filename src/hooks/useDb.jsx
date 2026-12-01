@@ -354,12 +354,12 @@ export function DbProvider({ children }) {
       const handoverAssetCodes = new Set(
         effectiveLoan.pickupDate
           ? [assetUpdates?.code, effectiveLoan.equipment?.Monitor]
-              .map((code) => String(code || '').trim())
+              .map((code) => String(code || '').trim().toLowerCase())
               .filter((code) => code && code !== '0')
           : [],
       );
       const nextAssets = prev.assets.map((a) => {
-        if (!handoverAssetCodes.has(a.code)) return a;
+        if (!handoverAssetCodes.has(String(a.code || '').trim().toLowerCase())) return a;
         const history = createOwnershipEntry({
           previousOwner: a.owner || DEFAULT_OWNER,
           newOwner: owner,
@@ -468,12 +468,12 @@ export function DbProvider({ children }) {
       const owner = details.assignee || loan.assignee || '';
       const ownerLocation = details.department || loan.department || details.location || loan.location || '';
       const handoverAssetCodes = new Set(
-        [effectiveAssetCode, details.equipment?.Monitor]
-          .map((code) => String(code || '').trim())
+        [effectiveAssetCode, details.equipment && Object.hasOwn(details.equipment, 'Monitor') ? details.equipment.Monitor : loan.equipment?.Monitor]
+          .map((code) => String(code || '').trim().toLowerCase())
           .filter((code) => code && code !== '0'),
       );
       const nextAssets = prev.assets.map((a) => {
-        if (!handoverAssetCodes.has(a.code)) return a;
+        if (!handoverAssetCodes.has(String(a.code || '').trim().toLowerCase())) return a;
         const history = createOwnershipEntry({
           previousOwner: a.owner || DEFAULT_OWNER,
           newOwner: owner,

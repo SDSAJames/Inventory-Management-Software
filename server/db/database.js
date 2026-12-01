@@ -420,7 +420,7 @@ export function reconcileAllAssetsInDb() {
       } else if (activeLoan) {
         newStatus = custodyStatusForBorrower(activeLoan.assignee_type);
         newOwner = activeLoan.assignee || asset.owner || '';
-        newDept = activeLoan.department || asset.department || '';
+        newDept = String(activeLoan.assignee_type || '').toLowerCase() === 'employee' ? activeLoan.department || asset.department || '' : '';
         newLoc = asset.location || activeLoan.department || activeLoan.location || '';
       } else if (asset.status === 'On loan') {
         // Asset marked 'On loan' but has no active picked-up loan

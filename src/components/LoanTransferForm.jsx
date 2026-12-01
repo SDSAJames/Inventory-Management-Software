@@ -22,7 +22,14 @@ export default function LoanTransferForm({ loan, onClose }) {
   const [startDate, setStartDate] = useState(todayIso);
   const [endDate, setEndDate] = useState('');
   const [transferDate, setTransferDate] = useState(nowLocalIso);
-  const schedules = db.loans.filter((record) => !record.pickupDate && !isLoanReturned(record) && record.id !== loan.id && String(record.knoxId || '').trim().toLowerCase() !== String(loan.knoxId || '').trim().toLowerCase());
+  const schedules = db.loans.filter((record) => {
+    if (record.pickupDate || isLoanReturned(record) || record.id === loan.id) return false;
+    const recordKnox = String(record.knoxId || '').trim().toLowerCase();
+    const sourceKnox = String(loan.knoxId || '').trim().toLowerCase();
+    const sameKnox = recordKnox && sourceKnox && recordKnox === sourceKnox;
+    const sameNameWithoutTwoKnoxIds = (!recordKnox || !sourceKnox) && String(record.assignee || '').trim().toLowerCase() === String(loan.assignee || '').trim().toLowerCase();
+    return !sameKnox && !sameNameWithoutTwoKnoxIds;
+  });
   const scheduleQuery = scheduleSearch.trim().toLowerCase();
   const matchingSchedules = schedules.filter((record) => [record.knoxId, record.assignee].some((value) => String(value || '').toLowerCase().includes(scheduleQuery)));
   const selectedSchedule = schedules.find((record) => record.id === scheduleId);

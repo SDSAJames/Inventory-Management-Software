@@ -2,10 +2,10 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Specification Version** | **v1.26.0** |
+| **Specification Version** | **v1.27.6** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Specification Status** | Approved / Production Architecture |
-| **Release Date** | November 24, 2026 |
+| **Release Date** | December 1, 2026 |
 | **Target Runtime** | Corporate Intranet Server & Modern Browsers (Chromium 100+, Firefox 100+, Safari 16+) |
 | **Source Repository** | [Inventory-Management-Software](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software) |
 | **Related Documents** | [Software Design Document.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/Software%20Design%20Document.md), [PATCH_NOTES.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/PATCH_NOTES.md) |
@@ -544,9 +544,13 @@ AssetRegisterTable wraps AssetTable with showDepartment=true and showUpdatedDate
 
 ensureAssetActivity adds latest_change JSON and changed_at TEXT to assets and installs insert/update triggers. Watched business fields produce one old/new delta array and a UTC timestamp from SQLite; reads, unchanged writes and metadata-only updates do not replace it. Asset API/export mapping exposes latestChange and changedAt. Write responses refresh metadata in the client, while snapshots and raw undo retain saved metadata. Overview's shared table sorts by the recorded change timestamp and presents a local timestamp through seconds; legacy date-only values explicitly indicate missing time. assetMix groups Laptop and parenthesized Laptop variants without mutating model categories.
 
-### Contractor identity and due-date policy
+### Contractor and VIP identity and due-date policy
 
-shared/loanRules.js exports BORROWER_TYPES, borrowerType and tracksEndDate. isBusinessTravelerType remains a strict traveler predicate for traveler-specific views. Due-date handling across client forms, grouping, overdue checks, custody status, server serialization and transfers uses tracksEndDate, true for Contractor and Business traveler. Shared AssigneeFields renders all three options. Calendar presentation uses distinct borrower labels and Contractor filtering/counts. The existing loan spreadsheet type column accepts Contractor alongside legacy 1/0 and named type values; exports preserve contractor identity and due dates. Regression tests exercise API create/edit/pickup/transfer, spreadsheet round trips, Overview grouping and transactional activity timestamps.
+shared/loanRules.js exports BORROWER_TYPES, borrowerType, requiresKnoxId and tracksEndDate. isBusinessTravelerType remains a strict traveler predicate for traveler-specific views. Due-date handling across client forms, grouping, overdue checks, custody status, server serialization and transfers uses tracksEndDate, true for Contractor, VIP and Business traveler. VIP does not require a Knox ID. Department is accepted only for Employee records; shared forms keep the Department field visible and disabled for other borrower types. Calendar presentation uses distinct borrower labels and type filters. The loan spreadsheet type column preserves Contractor and VIP alongside legacy 1/0 and named type values. Asset category matching accepts Laptop subtypes for general Laptop selectors, including autocomplete and validation. Pickup synchronizes owner location for all registered devices, including monitors, using case-insensitive asset-number matching.
+
+DateInput renders keyboard-accessible month / day / year segments, with datetime fields continuing into hour and minute (and seconds when configured). Blank date values initialize their year from the local current year but do not emit a saved value until all required segments are valid. Its native picker remains available. ScheduleDueDateInput shares the same control.
+
+LoanForm supports additional complete Business traveler schedules. The additional cards are rendered after the primary schedule's fields, with Add user following the cards. Each added form initializes with the primary form's location, start date, due date, and Laptop/PC and Monitor request flags, and has independent identity, pickup, asset, accessory, monitor and notes fields. Each is validated and saved as a separate loan record. The Department field is omitted for Business traveler records.
 
 ### Assignment activity attribution and date integrity
 
@@ -599,3 +603,5 @@ The saved-change undo availability check also detects asset IDs that would be re
 POST /api/loans/:id/swap accepts a counterpart record ID and separate equipment selections for both users. It updates both custody records, asset owners and ownership history within one SQLite savepoint.
 
 The equipment swap UI filters active counterpart records by assignee, Knox ID, and borrower type; expanded detail actions wrap in a separate responsive row.
+
+Active loan edits record owner changes for assigned laptop and monitor assets; return and pickup-reversal workflows record transitions back to IT. Loan department is retained only for Employee records, with server-side sanitization.

@@ -29,7 +29,10 @@ function LoanEditor({ loan, db, updateLoan, onClose }) {
   const issuedDraft = { ...loan, ...buildLoanFormData(form, { equipment, includeReturn: true }) };
 
   const updateField = (field, value) => {
-    setForm((prev) => updateLoanFormField(prev, field, value));
+    setForm((prev) => {
+      const next = updateLoanFormField(prev, field, value);
+      return field === 'assigneeType' && value !== 'Employee' ? { ...next, department: '' } : next;
+    });
   };
 
 

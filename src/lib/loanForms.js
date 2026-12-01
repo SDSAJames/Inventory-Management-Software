@@ -1,4 +1,5 @@
 import { trimDirectoryFields, trimDirectoryValue } from '../../shared/directoryFields.js';
+import { requiresKnoxId } from '../../shared/loanRules.js';
 import { getLoanLocation } from '../../shared/loanLocations.js';
 import { normalizePcRecord, pcAssetCode } from '../../shared/pcReferences.js';
 import { buildIpAddress, ipAddressToForm, isIpAddressInvalid } from './ipAddress.js';
@@ -29,7 +30,7 @@ export function createLoanForm(record, assigneeType = 'Business traveler') {
 
 export function loanFormErrors(form, { assets = [], validateDevices = false, confirmPickup = false } = {}) {
   const errors = {};
-  if (!form.knoxId.trim()) errors.knoxId = 'Knox ID is required';
+  if (requiresKnoxId(form.assigneeType) && !form.knoxId.trim()) errors.knoxId = 'Knox ID is required';
   if (confirmPickup && form.pickedUp && !form.pickupDate) errors.pickupDate = 'Enter the pickup date or uncheck Picked up';
   if (validateDevices) {
     const pc = findAssetByCode(assets, pcAssetCode(form.assetCode));

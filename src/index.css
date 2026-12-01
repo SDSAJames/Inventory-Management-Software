@@ -752,6 +752,8 @@ tbody tr:hover { background: #f8fafc; }
 .field .directory-combobox input { padding-right: 38px; }
 .directory-combobox-toggle { position: absolute; right: 1px; top: 1px; bottom: 1px; width: 34px; border: 0; border-radius: 0 6px 6px 0; background: transparent; color: var(--muted); cursor: pointer; }
 .directory-combobox-toggle:hover { background: #edf5ff; color: var(--blue); }
+.directory-combobox.is-disabled input { background: #f1f5f9; color: #64748b; cursor: not-allowed; }
+.directory-combobox-toggle:disabled { cursor: not-allowed; }
 .directory-combobox-options { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 60; max-height: 220px; overflow-y: auto; padding: 4px; background: white; border: 1px solid #cbd5e1; border-radius: 6px; box-shadow: var(--shadow-sm); }
 .directory-combobox-options button { display: block; width: 100%; padding: 9px 10px; border: 0; border-radius: 4px; text-align: left; background: white; color: var(--ink); cursor: pointer; font: inherit; }
 .directory-combobox-options button:hover, .directory-combobox-options button.active, .directory-combobox-options button[aria-selected="true"] { background: #edf5ff; color: var(--blue); }
@@ -767,6 +769,21 @@ tbody tr:hover { background: #f8fafc; }
   background: white;
   font-size: 12px;
 }
+.date-input-control { position: relative; display: flex; align-items: center; gap: 4px; width: 100%; min-width: 0; min-height: 38px; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 6px; color: var(--ink); background: white; font-size: 12px; }
+.date-input-control:focus-within { outline: 2px solid #93b4ff; outline-offset: 1px; border-color: var(--blue); }
+.date-input-control > .date-input-part { flex: 0 1 2.7ch; width: 2.7ch; min-width: 2.2ch; padding: 2px 0; border: 0; border-radius: 0; outline: 0; box-shadow: none; text-align: center; background: transparent; color: inherit; font: inherit; font-variant-numeric: tabular-nums; }
+.date-input-control > .date-input-year { flex-basis: 4.8ch; width: 4.8ch; min-width: 4.5ch; }
+.date-input-control > .date-input-part:focus { outline: none; box-shadow: none; }
+.field .date-input-control > .date-input-part { flex: 0 0 auto; padding: 2px 0 !important; min-height: 0 !important; color: #1e293b !important; caret-color: #1e293b; }
+.field .date-input-control > .date-input-year { width: 5.4ch; min-width: 5.4ch; }
+.date-input-control > .date-input-picker-button { flex: 0 0 26px; width: 26px; height: 26px; margin-left: auto; padding: 0; border: 0; border-radius: 4px; color: var(--muted); background: transparent; cursor: pointer; }
+.date-input-control > .date-input-picker-button:hover { color: var(--blue); background: #edf5ff; }
+.date-input-control > .date-input-picker-button:disabled { cursor: not-allowed; }
+.date-input-control > .date-input-native-picker { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; clip-path: inset(50%); }
+.date-input-control:has(.date-input-part:disabled) { background: #f1f5f9; color: #64748b; }
+.date-input-control.inline-input { min-width: 145px; min-height: 30px; padding: 2px 5px; gap: 2px; border-radius: 4px; font-size: 11px; }
+.date-input-control.inline-input > .date-input-picker-button { flex-basis: 20px; width: 20px; height: 22px; }
+.timestamp-input-row .date-input-control { flex: 1; }
 .field textarea { min-height: 80px; resize: vertical; overflow-wrap: anywhere; white-space: pre-wrap; }
 .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
@@ -915,6 +932,12 @@ tbody tr:hover { background: #f8fafc; }
 /* ── Equipment fields ─────────────────────────────────── */
 .modal.loan-entry-modal { margin-top: 0; padding: 18px 24px; }
 .loan-entry .modal-header-section { padding-right: 36px; }
+.loan-entry .primary-schedule-section { padding: 14px; border: 1px solid #d7e3f1; border-radius: 10px; background: #f3f7fc; }
+.loan-entry .additional-traveler-form { margin-top: 14px; padding: 14px; border: 1px solid #b9cce4; border-radius: 9px; background: #eaf2fc; }
+.loan-entry .additional-traveler-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.loan-entry .additional-traveler-heading h3 { margin: 0; font-size: 15px; color: #173b69; }
+.loan-entry .additional-traveler-form .form-grid { padding: 0; border: 0; background: transparent; }
+.loan-entry .add-traveler-button { display: block; width: 100%; margin-top: 14px; }
 .loan-entry .form-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px 12px; }
 .loan-entry .field, .loan-entry .ip-field { gap: 4px; align-content: start; }
 .loan-entry .field input:not([type="checkbox"]),

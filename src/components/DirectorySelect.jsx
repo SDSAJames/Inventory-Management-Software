@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { trimDirectoryValue } from '../../shared/directoryFields.js';
 import { sortDirectoryOptions } from '../lib/directoryOptions';
 
-function DirectoryCombobox({ id, label, options, value, onChange, placeholder }) {
+function DirectoryCombobox({ id, label, options, value, onChange, placeholder, disabled = false }) {
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState('');
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -16,10 +16,10 @@ function DirectoryCombobox({ id, label, options, value, onChange, placeholder })
     setFilter('');
     setActiveIndex(-1);
   };
-  return <div className="directory-combobox" onBlur={(event) => {
+  return <div className={`directory-combobox${disabled ? ' is-disabled' : ''}`} onBlur={(event) => {
     if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
   }}>
-    <input ref={inputRef} id={id} type="text" role="combobox" autoComplete="off"
+    <input ref={inputRef} id={id} type="text" role="combobox" autoComplete="off" disabled={disabled}
       aria-autocomplete="list" aria-expanded={open} aria-controls={listId}
       aria-activedescendant={open && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
       onFocus={() => { setFilter(''); setOpen(true); setActiveIndex(-1); }}
@@ -39,7 +39,7 @@ function DirectoryCombobox({ id, label, options, value, onChange, placeholder })
         }
         if (event.key === 'Enter' && open && matches[activeIndex]) { event.preventDefault(); choose(matches[activeIndex]); }
       }} />
-    <button type="button" className="directory-combobox-toggle" aria-label={`Show ${label.toLowerCase()} options`} aria-expanded={open} aria-controls={listId}
+    <button type="button" className="directory-combobox-toggle" aria-label={`Show ${label.toLowerCase()} options`} aria-expanded={open} aria-controls={listId} disabled={disabled}
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => { setFilter(''); setActiveIndex(-1); setOpen(!open); inputRef.current?.focus(); }}>▾</button>
     {open && <div id={listId} role="listbox" aria-label={`${label} options`} className="directory-combobox-options">
@@ -51,12 +51,12 @@ function DirectoryCombobox({ id, label, options, value, onChange, placeholder })
   </div>;
 }
 
-export default function DirectorySelect({ id, label, options = [], value, onChange, placeholder, preserveCurrentValue = false, allowCustom = false, labelAction }) {
+export default function DirectorySelect({ id, label, options = [], value, onChange, placeholder, preserveCurrentValue = false, allowCustom = false, labelAction, disabled = false }) {
   options = sortDirectoryOptions([...new Set((preserveCurrentValue && value && !options.includes(value) ? [...options, value] : options).map(trimDirectoryValue).filter(Boolean))]);
   return (
     <div className="field">
       {labelAction ? <div className="asset-category-label"><label htmlFor={id}>{label}</label>{labelAction}</div> : <label htmlFor={id}>{label}</label>}
-      {allowCustom ? <DirectoryCombobox id={id} label={label} options={options} value={value} onChange={onChange} placeholder={placeholder} /> : <select id={id} value={value} onChange={onChange}>
+      {allowCustom ? <DirectoryCombobox id={id} label={label} options={options} value={value} onChange={onChange} placeholder={placeholder} disabled={disabled} /> : <select id={id} value={value} onChange={onChange} disabled={disabled}>
         <option value="">{placeholder || `Select ${label.toLowerCase()}`}</option>
         {options.map((option) => <option key={option} value={option}>{option}</option>)}
       </select>}

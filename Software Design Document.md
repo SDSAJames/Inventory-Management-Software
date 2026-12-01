@@ -2,10 +2,10 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Document Version** | **v1.26.0** |
+| **Document Version** | **v1.27.6** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Document Status** | Approved / Production Specification |
-| **Release Date** | November 24, 2026 |
+| **Release Date** | December 1, 2026 |
 | **Target Environment** | Corporate Intranet Server (Multi-Host Network Deployment) |
 | **Tech Stack** | Node.js 22+, Express 5, SQLite (`node:sqlite`), React 19, Vite 6, React Router 7, Vanilla CSS |
 | **Related Documents** | [Technical Specification.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/Technical%20Specification.md), [PATCH_NOTES.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/PATCH_NOTES.md) |
@@ -427,7 +427,11 @@ The shared Assets and MES register table, including MES location drilldowns, ord
 
 Overview groups parenthesized Laptop category variants for chart presentation only. Its asset list shows each asset's latest field changes and a fixed saved timestamp. Existing records with no recorded detail are identified explicitly. Activity metadata participates in the same write transaction and survives database restore and undo.
 
-Contractor is a third borrower identity. Employees retain indefinite assignment rules; contractors and business travelers share due-date loan behavior, including overdue checks and transfer date validation. Borrower identity stays separate from due-date eligibility so contractor labels, filters and spreadsheet round trips remain distinct.
+Contractor and VIP are borrower identities alongside Employee and Business traveler. Employees retain indefinite assignment rules; contractors, VIPs and business travelers share due-date loan behavior, including overdue checks and transfer date validation. VIP does not require a Knox ID. Department is limited to Employee records. Borrower identity stays separate from due-date eligibility so labels, filters and spreadsheet round trips remain distinct. Laptop category subtypes match general Laptop selectors so all laptop assets can be assigned by asset number. A pickup synchronizes both the laptop and registered monitor to the owner's location.
+
+Shared date entry uses month, day and year controls in Tab order, followed by time controls where applicable. Blank controls show the current year without persisting partial values; the native calendar picker remains available.
+
+Business traveler loan entry supports additional complete traveler schedules. The primary schedule fields appear first; additional cards and the Add user action follow those fields. New schedules inherit the primary location and date range and Laptop/PC and Monitor request flags, while identity, pickup, asset selection and notes are managed independently. Each traveler is saved as a separate record. The Department field is hidden for Business travelers.
 
 ### Assignment activity, unknown dates and location distribution
 
@@ -461,4 +465,4 @@ In & Out and Business Travelers calendars share the same visibility controls and
 
 ## 9. Version Control & History
 
-Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.26.0**.
+Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.27.6**.

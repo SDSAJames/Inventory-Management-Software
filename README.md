@@ -1,4 +1,4 @@
-# StarPlus Energy Asset Management System (v1.26.0)
+# StarPlus Energy Asset Management System (v1.27.6)
 
 > **High-reliability IT equipment asset index and custody management portal.**  
 > Built for StarPlus Energy operations deployed on a corporate intranet server, accessible by workstations across the company network with centralized SQLite database persistence, tab-delimited TXT data import (extracted from Excel), 1:1 Excel XLSX export interoperability, and real-time state synchronization.
@@ -210,7 +210,11 @@ The Assets and MES registers, including expanded MES location asset lists, displ
 
 **Overview updates:** Asset mix combines parenthesized Laptop variants (including Laptop(others) and Laptop(vendor A)) under Laptop without changing their saved categories. The asset list shows the latest actual change, before/after values, and its saved local date/time through seconds. Older records without this metadata are marked as details or time not recorded. Restart the backend after upgrading to enable automatic change recording; existing history is preserved.
 
-**Contractor borrowers:** Choose Contractor in assignment/loan creation, editing or transfer. Contractors have due dates, overdue handling and On loan equipment custody like business travelers. A schedule still changes inventory only after pickup. Contractor transfers require valid start and end dates. In & Out Calendar includes a separate Contractor filter and counts. Contractor remains distinct from Employee and Business traveler; the Business Travelers page retains its traveler scope. Existing loan spreadsheet exports use Contractor in the Business Traveler column for contractor records, while 1/0 still represent traveler/employee.
+**Contractor and VIP borrowers:** Choose Contractor or VIP in assignment/loan creation, editing or transfer. Both have due dates, overdue handling and On loan equipment custody like business travelers. VIP does not require a Knox ID and has a dedicated In & Out Calendar filter. A schedule still changes inventory only after pickup. These borrower types remain distinct from Employee and Business traveler; the Business Travelers page retains its traveler scope. Spreadsheet exports preserve Contractor and VIP as named borrower types, while legacy 1/0 values still represent traveler/employee. Department is enabled only for Employee records and remains visible but disabled for other borrower types.
+
+**Date entry:** Date controls use month, day, year Tab order throughout assignment, return, asset and transfer forms. Blank dates show the current year, and datetime controls continue from date segments into time segments. The calendar picker remains available.
+
+**Multiple business travelers:** In the Record assignment or loan form, select Business traveler and use **Add user** below the primary schedule fields to append complete traveler schedules. Each new traveler gets identity, date, pickup, location, equipment and notes fields. Location and date range start with the primary traveler’s values, Laptop/PC and Monitor request choices are copied, and asset selection stays independent. Department is hidden for Business travelers.
 
 **Recent assignment updates and editors:** Overview shows the newest asset or linked assignment/pickup change, including borrower-type edits such as Business traveler → Contractor, its saved time, and **Changed by** (signed-in name and Knox ID/username). Earlier records without an editor show Not recorded. Changes without a recorded time, including legacy date-only values, display no date and follow dated records in the default recent list. Automatic reconciliation and restore do not stamp today onto old records.
 
@@ -229,3 +233,5 @@ Employee custody stays **Assigned** through editing, return reverts and reconcil
 Active custody details include a separate Swap equipment action. Select items in both directions; unselected equipment stays with its user, and registered device ownership history is updated.
 
 Equipment swap partner selection is searchable by assignee name, Knox ID, or borrower type. Expanded custody actions wrap beneath the borrower header for better alignment.
+
+Changing the owner on an active assignment or loan records the new owner for both laptop and monitor assets. At pickup, both registered devices follow the owner's location, including an Employee's department, even if a monitor asset number differs in letter case. Returns and pickup reversals are also recorded in ownership history. Department is available only for Employee records and is visibly disabled for other borrower types. VIP records do not require a Knox ID. Laptop category variants remain searchable in assignment pickers.

@@ -6,6 +6,149 @@ This file is generated from [`src/data/patchHistory.js`](src/data/patchHistory.j
 
 The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.27.6] — 2026-12-01
+
+### Improve Traveler Form Sections and Date Entry
+
+Improve date segment visibility and distinguish traveler form sections.
+
+#### Highlights
+- Make month, day and year readable and editable.
+- Copy Laptop/PC and Monitor request choices to added travelers.
+
+#### Assignment Forms
+
+- Correct date segment sizing and text color so the year is fully visible and editable.
+- Add distinct backgrounds to the primary schedule and additional traveler cards.
+- Remove user-type guidance from the Due date field label.
+- Initialize new traveler forms with the primary Laptop/PC and Monitor request choices.
+
+---
+
+## [1.27.6] — 2026-12-01
+
+### Move Additional Travelers After Primary Form
+
+Place all added traveler cards after the primary traveler fields and keep Add user at the end.
+
+#### Highlights
+- Keep primary schedule fields together.
+- Add more travelers after the complete primary assignment form.
+
+#### Business Traveler Scheduling
+
+- Move the additional traveler list and Add user control below the primary assignment, pickup, location, equipment and notes fields.
+
+---
+
+## [1.27.6] — 2026-12-01
+
+### Place Add User After Traveler Forms
+
+Move the Add user control below the complete additional traveler cards.
+
+#### Highlights
+- Keep the add action at the end of the traveler list.
+- Leave each traveler’s schedule and equipment fields together.
+
+#### Business Traveler Scheduling
+
+- Position Add user after all additional traveler forms so it does not interrupt their fields.
+
+---
+
+## [1.27.6] — 2026-12-01
+
+### Give Added Travelers Complete Schedule Forms
+
+Provide each additional traveler with independent dates, pickup, location, and equipment fields.
+
+#### Highlights
+- Keep the copied schedule period and location as defaults.
+- Choose equipment independently for each traveler.
+
+#### Business Traveler Scheduling
+
+- Show complete identity, date, pickup, location, equipment and notes fields for each additional traveler.
+- Initialize each added traveler with the primary schedule location and date range while keeping equipment selection independent.
+- Validate and save each traveler as a separate schedule record.
+
+---
+
+## [1.27.6] — 2026-12-01
+
+### Add Shared-Trip Business Traveler Schedules
+
+Add additional business traveler schedules that reuse the main traveler’s location and date period.
+
+#### Highlights
+- Add traveler users from the assignment or loan form.
+- Hide Department for Business travelers.
+
+#### Business Traveler Scheduling
+
+- Add additional business travelers with the same location and scheduled start and due dates as the primary form.
+- Save each additional traveler as a separate schedule with independent identity and no duplicated equipment assignment.
+- Hide Department when Business traveler is selected.
+
+---
+
+## [1.27.6] — 2026-12-01
+
+### Standardize Keyboard-Friendly Date Fields
+
+Make date entry consistent across the app, with month, day and year in predictable Tab order.
+
+#### Highlights
+- Tab through month, day, year, then time when present.
+- Prefill the current year in blank date fields, including equipment transfers.
+
+#### Date Entry
+
+- Replace locale-dependent date segments with shared month / day / year fields and retain the native calendar picker.
+- Use the same date control for scheduled due dates, transfer windows, assignments, returns and asset forms.
+- Show the current year in blank date fields without saving an incomplete date.
+
+---
+
+## [1.27.6] — 2026-11-30
+
+### Add VIP Custody and Laptop Variant Search
+
+Add VIP loans without a Knox ID, clarify employee-only departments, and include laptop subtypes in assignment search.
+
+#### Highlights
+- Make Knox ID optional for VIPs and include VIPs in calendar filtering.
+- Disable Department for non-Employees.
+- Update laptop and monitor locations on pickup and find Laptop subtype assets such as SPE-0037A in assignment pickers.
+
+#### Assignments & Pickups
+
+- Add VIP as a dated loan borrower type; Knox ID is optional in create, edit and transfer flows.
+- Keep Department visible but disabled for Business traveler, Contractor and VIP records; only Employee records can save a department.
+- Match Laptop category variants in asset pickers and device validation so specific laptop types remain searchable.
+- Preserve VIP borrower identity in spreadsheet exports and provide a VIP filter in In & Out Calendar.
+- Update every registered device in a pickup, including the monitor, to the owner location using case-insensitive asset matching.
+
+---
+
+## [1.27.6] — 2026-11-25
+
+### Track Edited Custody and Employee Departments
+
+Record owner changes for active laptop and monitor custody and restrict departments to employees.
+
+#### Highlights
+- Log owner changes from active-loan edits and pickup reversals.
+- Show and save departments only for Employee records.
+
+#### Asset Custody
+
+- Write ownership-history events when editing the owner of active custody, including its registered monitor; retain return and pickup-reversal events.
+- Restrict department values to Employee assignments in create, edit, and pickup flows, with server-side enforcement.
+
+---
+
 ## [1.26.0] — 2026-11-24
 
 ### Search Swap Users and Refine Custody Actions

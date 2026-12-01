@@ -1,4 +1,4 @@
-import { custodyStatusForBorrower } from '../../shared/loanRules.js';
+import { custodyStatusForBorrower, requiresKnoxId } from '../../shared/loanRules.js';
 import { loanAssetActivity } from '../lib/assetActivity.js';
 import { getLoanLocation } from '../../shared/loanLocations.js';
 import { DEFAULT_OWNER } from "../../shared/referenceData.js";
@@ -206,7 +206,8 @@ loansRouter.post('/', authenticate, (req, res) => {
   const effectiveAssetCode = String(assetCode || equipment?.Laptop || '').trim();
   const effectiveAssignee = String(assignee || '').trim();
   const effectiveKnoxId = String(knoxId || '').trim();
-  if (!effectiveKnoxId) {
+  const effectiveDepartment = String(assigneeType || '').toLowerCase() === 'employee' ? String(department || '').trim() : '';
+  if (requiresKnoxId(assigneeType) && !effectiveKnoxId) {
     return res.status(400).json({ success: false, error: 'Knox ID is required.' });
   }
 
@@ -217,7 +218,7 @@ loansRouter.post('/', authenticate, (req, res) => {
 
   const effectiveEndDate = tracksEndDate(assigneeType) ? endDate : '';
   const effectiveLocation = getLoanLocation({ location, pickupDate });
-  const ownerLocation = String(department || '').trim() || effectiveLocation;
+  const ownerLocation = effectiveDepartment || effectiveLocation;
   const id = req.body.id || `loan-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
   const now = new Date().toISOString();
   const initialStatus = pickupDate ? (effectiveEndDate && effectiveEndDate < todayIso() ? 'Overdue' : 'Active') : 'Scheduled';
@@ -236,7 +237,7 @@ loansRouter.post('/', authenticate, (req, res) => {
       id,
       effectiveAssetCode,
       effectiveAssignee,
-      department.trim(),
+      effectiveDepartment,
       effectiveKnoxId,
       effectiveLocation,
       ip.trim(),
@@ -265,7 +266,7 @@ loansRouter.post('/', authenticate, (req, res) => {
           UPDATE assets
           SET status = ?, owner = ?, location = ?, department = ?, updated = ?
           WHERE code = ?
-        `).run(assetStatus, effectiveAssignee, normalizeLocation(ownerLocation), department.trim(), todayIso(), effectiveAssetCode);
+        `).run(assetStatus, effectiveAssignee, normalizeLocation(ownerLocation), effectiveDepartment, todayIso(), effectiveAssetCode);
 
         db.prepare(`
           INSERT INTO ownership_history (id, asset_code, previous_owner, new_owner, date, reason, notes, created_at)
@@ -294,7 +295,7 @@ loansRouter.post('/', authenticate, (req, res) => {
         pickupDate ? assetStatus : 'Available',
         normalizeLocation(ownerLocation),
         pickupDate ? effectiveAssignee : DEFAULT_OWNER,
-        department.trim(),
+        effectiveDepartment,
         todayIso(),
         now
       );
@@ -318,20 +319,20 @@ loansRouter.post('/', authenticate, (req, res) => {
 
     const monitorCode = String(mergedEquipment.Monitor || '').trim();
     if (pickupDate && monitorCode && monitorCode !== '0' && monitorCode !== effectiveAssetCode) {
-      const monitor = db.prepare('SELECT id, owner FROM assets WHERE code = ?').get(monitorCode);
+      const monitor = db.prepare('SELECT id, code, owner FROM assets WHERE code = ? COLLATE NOCASE').get(monitorCode);
       if (monitor) {
         db.prepare(`
           UPDATE assets
           SET status = ?, owner = ?, location = ?, department = ?, updated = ?
-          WHERE code = ?
-        `).run(assetStatus, effectiveAssignee, normalizeLocation(ownerLocation), department.trim(), todayIso(), monitorCode);
+          WHERE id = ?
+        `).run(assetStatus, effectiveAssignee, normalizeLocation(ownerLocation), effectiveDepartment, todayIso(), monitor.id);
 
         db.prepare(`
           INSERT INTO ownership_history (id, asset_code, previous_owner, new_owner, date, reason, notes, created_at)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         `).run(
           `hist-${randomUUID()}`,
-          monitorCode,
+          monitor.code,
           monitor.owner || 'None',
           effectiveAssignee,
           pickupDate,
@@ -346,11 +347,11 @@ loansRouter.post('/', authenticate, (req, res) => {
     const existingEmp = effectiveAssignee
       ? db.prepare('SELECT id FROM employees WHERE LOWER(name) = LOWER(?)').get(effectiveAssignee)
       : null;
-    if (effectiveAssignee && !existingEmp) {
+    if (effectiveAssignee && assigneeType === 'Employee' && !existingEmp) {
       db.prepare(`
         INSERT INTO employees (id, name, department, position, knox_id, created_at)
         VALUES (?, ?, ?, ?, ?, ?)
-      `).run(`emp-${randomUUID()}`, effectiveAssignee, department.trim(), assigneeType, effectiveKnoxId, now);
+      `).run(`emp-${randomUUID()}`, effectiveAssignee, effectiveDepartment, assigneeType, effectiveKnoxId, now);
     }
 
     db.exec('COMMIT;');
@@ -399,7 +400,8 @@ loansRouter.put('/:id', authenticate, (req, res) => {
 
   const effectiveAssetCode = loanAssetCodeForUpdate(req.body, existing);
   const effectiveLocation = getLoanLocation({ location, pickupDate });
-  const ownerLocation = String(department || '').trim() || effectiveLocation;
+  const effectiveDepartment = String(assigneeType || '').toLowerCase() === 'employee' ? String(department || '').trim() : '';
+  const ownerLocation = effectiveDepartment || effectiveLocation;
   const effectiveEndDate = tracksEndDate(assigneeType) ? endDate : '';
   const mergedEquipment = {
     ...equipment,
@@ -448,7 +450,7 @@ loansRouter.put('/:id', authenticate, (req, res) => {
     `).run(
       effectiveAssetCode,
       String(assignee ?? '').trim(),
-      String(department ?? '').trim(),
+      effectiveDepartment,
       String(knoxId ?? '').trim(),
       effectiveLocation,
       String(ip ?? '').trim(),
@@ -488,19 +490,28 @@ loansRouter.put('/:id', authenticate, (req, res) => {
       ? syncEditedReturnDevices(db, existing, db.prepare('SELECT * FROM loans WHERE id = ?').get(existing.id), today)
       : [];
     const currentCode = effectiveAssetCode;
-    if (currentCode && !hasReturn && computedStatus !== 'Transferred') {
+    if (!hasReturn && computedStatus !== 'Transferred') {
       if (hasPickup) {
-        const asset = db.prepare('SELECT status FROM assets WHERE code = ?').get(currentCode);
-        const targetStatus = getAssetStatusForLoanEdit(asset?.status, existing, {
-          assetCode: currentCode, assigneeType, pickupDate, returnDate, status: computedStatus, isArchived: Boolean(isArchived),
-        });
-        db.prepare(`
-          UPDATE assets
-          SET status = ?, owner = ?, location = ?, department = ?, updated = ?
-          WHERE code = ?
-        `).run(targetStatus, String(assignee ?? '').trim(), assetLocationForWrite(db, targetStatus, String(department ?? '').trim() || effectiveLocation), String(department ?? '').trim(), today, currentCode);
+        const nextOwner = String(assignee ?? '').trim() || String(knoxId ?? '').trim();
+        const assignedCodes = new Set([currentCode, mergedEquipment.Monitor].map((code) => String(code || '').trim()).filter((code) => code && code !== '0' && code !== '1'));
+        for (const code of assignedCodes) {
+          const asset = db.prepare('SELECT * FROM assets WHERE code = ? COLLATE NOCASE').get(code);
+          if (!asset) continue;
+          const targetStatus = getAssetStatusForLoanEdit(asset.status, existing, {
+            assetCode: code, assigneeType, pickupDate, returnDate, status: computedStatus, isArchived: Boolean(isArchived),
+          });
+          const targetLocation = assetLocationForWrite(db, targetStatus, effectiveDepartment || effectiveLocation);
+          db.prepare(`UPDATE assets SET status = ?, owner = ?, location = ?, department = ?, updated = ? WHERE id = ?`)
+            .run(targetStatus, nextOwner, targetLocation, effectiveDepartment, today, asset.id);
+          if (String(asset.owner || '') !== nextOwner) {
+            db.prepare(`INSERT INTO ownership_history (id, asset_code, previous_owner, new_owner, date, reason, notes, created_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+              .run(`hist-${randomUUID()}`, asset.code, asset.owner || DEFAULT_OWNER, nextOwner, pickupDate || today,
+                'Loan Owner Changed', `Custody owner updated from loan record ${existing.id}`, new Date().toISOString());
+          }
+        }
       } else if (existing.pickup_date || existing.return_date || existing.returned_date) {
-        returnAssetToIt(db, currentCode, today);
+        if (currentCode) returnAssetToIt(db, currentCode, today);
       }
     }
 
@@ -548,16 +559,14 @@ loansRouter.post('/:id/pickup', authenticate, (req, res) => {
   const effectiveStartDate = startDate !== undefined ? startDate : loan.start_date;
   const nextStatus = effectiveEndDate && effectiveEndDate < todayIso() ? 'Overdue' : 'Active';
 
-  let nextEquipmentJson = loan.equipment_json;
-  if (equipment) {
-    const prevEq = loan.equipment_json ? JSON.parse(loan.equipment_json) : {};
-    nextEquipmentJson = JSON.stringify({ ...prevEq, ...equipment, Laptop: effectiveAssetCode });
-  }
+  const previousEquipment = loan.equipment_json ? JSON.parse(loan.equipment_json) : {};
+  const nextEquipment = { ...previousEquipment, ...(equipment || {}), Laptop: effectiveAssetCode };
+  const nextEquipmentJson = JSON.stringify(nextEquipment);
 
   const nextNote = note !== undefined ? note : loan.note;
   const nextOthers = others !== undefined ? others : loan.others;
   const nextLocation = normalizeLocation(location !== undefined ? location : loan.location);
-  const nextDepartment = String(req.body?.department ?? loan.department ?? '').trim();
+  const nextDepartment = String(loan.assignee_type || '').toLowerCase() === 'employee' ? String(req.body?.department ?? loan.department ?? '').trim() : '';
   const nextOwnerLocation = nextDepartment || nextLocation;
 
   db.exec('BEGIN TRANSACTION;');
@@ -588,26 +597,26 @@ loansRouter.post('/:id/pickup', authenticate, (req, res) => {
 
     // Update every registered device in the handover and record custody history.
     const handoverAssetCodes = new Set(
-      [effectiveAssetCode, equipment?.Monitor]
+      [effectiveAssetCode, nextEquipment.Monitor]
         .map((code) => String(code || '').trim())
         .filter((code) => code && code !== '0'),
     );
     const assetStatus = custodyStatusForBorrower(loan.assignee_type);
     for (const assetCode of handoverAssetCodes) {
-      const asset = db.prepare('SELECT id, owner FROM assets WHERE code = ?').get(assetCode);
+      const asset = db.prepare('SELECT id, code, owner FROM assets WHERE code = ? COLLATE NOCASE').get(assetCode);
       if (!asset) continue;
       db.prepare(`
         UPDATE assets
         SET status = ?, owner = ?, location = ?, department = ?, updated = ?
-        WHERE code = ?
-      `).run(assetStatus, loan.assignee, nextOwnerLocation, nextDepartment, todayIso(), assetCode);
+        WHERE id = ?
+      `).run(assetStatus, loan.assignee, nextOwnerLocation, nextDepartment, todayIso(), asset.id);
 
       db.prepare(`
         INSERT INTO ownership_history (id, asset_code, previous_owner, new_owner, date, reason, notes, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         `hist-${randomUUID()}`,
-        assetCode,
+        asset.code,
         asset.owner || 'None',
         loan.assignee,
         pickupDate,
@@ -657,7 +666,14 @@ loansRouter.post('/:id/revert-pickup', authenticate, (req, res) => {
     `).get(loan.asset_code, loan.id);
 
     if (!otherActive) {
+      const returnedAsset = db.prepare('SELECT * FROM assets WHERE code = ?').get(loan.asset_code);
       returnAssetToIt(db, loan.asset_code, todayIso());
+      if (returnedAsset && returnedAsset.owner !== DEFAULT_OWNER) {
+        db.prepare(`INSERT INTO ownership_history (id, asset_code, previous_owner, new_owner, date, reason, notes, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(`hist-${randomUUID()}`, returnedAsset.code, returnedAsset.owner, DEFAULT_OWNER, now,
+          'Pickup Reverted', `Pickup was reverted to Scheduled by ${req.user.username}`, now);
+      }
     }
 
     db.exec('COMMIT;');
