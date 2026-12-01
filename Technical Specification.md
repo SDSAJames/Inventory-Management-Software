@@ -2,7 +2,7 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Specification Version** | **v1.27.6** |
+| **Specification Version** | **v1.27.7** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Specification Status** | Approved / Production Architecture |
 | **Release Date** | December 1, 2026 |
@@ -549,6 +549,8 @@ ensureAssetActivity adds latest_change JSON and changed_at TEXT to assets and in
 shared/loanRules.js exports BORROWER_TYPES, borrowerType, requiresKnoxId and tracksEndDate. isBusinessTravelerType remains a strict traveler predicate for traveler-specific views. Due-date handling across client forms, grouping, overdue checks, custody status, server serialization and transfers uses tracksEndDate, true for Contractor, VIP and Business traveler. VIP does not require a Knox ID. Department is accepted only for Employee records; shared forms keep the Department field visible and disabled for other borrower types. Calendar presentation uses distinct borrower labels and type filters. The loan spreadsheet type column preserves Contractor and VIP alongside legacy 1/0 and named type values. Asset category matching accepts Laptop subtypes for general Laptop selectors, including autocomplete and validation. Pickup synchronizes owner location for all registered devices, including monitors, using case-insensitive asset-number matching.
 
 DateInput renders keyboard-accessible month / day / year segments, with datetime fields continuing into hour and minute (and seconds when configured). Blank date values initialize their year from the local current year but do not emit a saved value until all required segments are valid. Its native picker remains available. ScheduleDueDateInput shares the same control.
+
+Overview passes location selection from the location distribution chart and legend into its asset table filter. The full Assets page accepts a `location` query parameter as its initial Location search. Asset issued, purchase and warranty dates all use DateInput, with legacy asset date strings normalized before display.
 
 LoanForm supports additional complete Business traveler schedules. The additional cards are rendered after the primary schedule's fields, with Add user following the cards. Each added form initializes with the primary form's location, start date, due date, and Laptop/PC and Monitor request flags, and has independent identity, pickup, asset, accessory, monitor and notes fields. Each is validated and saved as a separate loan record. The Department field is omitted for Business traveler records.
 

@@ -9,6 +9,20 @@ export const PATCH_HISTORY = [
   {
     version: APP_VERSION,
     date: '2026-12-01',
+    title: 'Drill into Asset Locations and Standardize Asset Dates',
+    tag: 'Patch',
+    type: 'patch',
+    summary: 'Filter Overview assets by clicked location and use the shared date controls in asset details.',
+    highlights: ['Click a location to list its assets.', 'Use matching date fields for issue, purchase and warranty dates.'],
+    sections: [{ heading: 'Overview and Asset Details', badge: 'UI', items: [
+      'Make location chart segments and legend entries filter the Overview asset table, with an option to clear the selection.',
+      'Carry selected locations into the full asset register.',
+      'Replace free-text purchase and warranty dates with the shared date input used for issue dates.',
+    ] }],
+  },
+  {
+    version: APP_VERSION,
+    date: '2026-12-01',
     title: 'Improve Traveler Form Sections and Date Entry',
     tag: 'Patch',
     type: 'patch',

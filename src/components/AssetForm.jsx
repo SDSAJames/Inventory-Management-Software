@@ -13,7 +13,7 @@ import { useToast } from '../hooks/useToast';
 import { useAuth } from '../hooks/useAuth';
 import { getAssetLocation, getHolderReturnChanges, normalizeAvailableAsset } from '../../shared/assetRules.js';
 
-import { getAssetDateError, formatAssetDate, normalizeAssetDates } from '../../shared/assetDates.js';
+import { getAssetDateError, normalizeAssetDates } from '../../shared/assetDates.js';
 
 const ASSET_DATE_FORMAT = 'DD-MM-YYYY';
 
@@ -52,7 +52,7 @@ export default function AssetForm({ assetId, onClose, onOpenChangeOwner, default
   const [form, setForm] = useRecordDraft({
     recordId: assetId,
     record: existing,
-    toDraft: (asset) => ({ ...asset, purchaseDate: formatAssetDate(asset.purchaseDate, ASSET_DATE_FORMAT), warrantyExpirationDate: formatAssetDate(asset.warrantyExpirationDate, ASSET_DATE_FORMAT) }),
+    toDraft: (asset) => ({ ...asset, ...normalizeAssetDates(asset, ASSET_DATE_FORMAT) }),
     makeBlank,
     forceFields: (previous, next) => previous && previous.owner !== next.owner
       ? ['owner', 'status', 'location', 'department', 'issuedName', 'issuedDate'] : [],
@@ -336,8 +336,8 @@ export default function AssetForm({ assetId, onClose, onOpenChangeOwner, default
               <label htmlFor="issuedDate">Issued date</label>
               <DateInput id="issuedDate" type="date" value={form.issuedDate || ''} onChange={set('issuedDate')} />
             </div>
-            <div className="field"><label htmlFor="purchaseDate">Purchase date <span className="field-hint">({ASSET_DATE_FORMAT})</span></label><input id="purchaseDate" type="text" inputMode="numeric" maxLength={10} placeholder="07-10-2023" value={form.purchaseDate || ''} onChange={set('purchaseDate')} /></div>
-            <div className="field"><label htmlFor="warrantyExpirationDate">Warranty expiration date <span className="field-hint">({ASSET_DATE_FORMAT})</span></label><input id="warrantyExpirationDate" type="text" inputMode="numeric" maxLength={10} placeholder="07-10-2026" value={form.warrantyExpirationDate || ''} onChange={set('warrantyExpirationDate')} /></div>
+            <div className="field"><label htmlFor="purchaseDate">Purchase date</label><DateInput id="purchaseDate" type="date" value={form.purchaseDate || ''} onChange={set('purchaseDate')} /></div>
+            <div className="field"><label htmlFor="warrantyExpirationDate">Warranty expiration date</label><DateInput id="warrantyExpirationDate" type="date" value={form.warrantyExpirationDate || ''} onChange={set('warrantyExpirationDate')} /></div>
             <div className="field col-span-2">
               <label htmlFor="notes">Notes</label>
               <input id="notes" value={form.notes} onChange={set('notes')} placeholder="Optional notes or asset condition" />

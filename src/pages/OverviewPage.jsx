@@ -13,6 +13,7 @@ import Modal from '../components/Modal';
 import LoanForm from '../components/LoanForm';
 import AssetForm from '../components/AssetForm';
 import ChangeOwnerModal from '../components/ChangeOwnerModal';
+import { getAssetLocation } from '../../shared/assetRules.js';
 
 export default function OverviewPage() {
   const { db } = useDb();
@@ -22,6 +23,7 @@ export default function OverviewPage() {
   const [modal, setModal] = useState(null); // 'asset' | 'loan' | assetId | null
   const [ownerTargetAsset, setOwnerTargetAsset] = useState(null);
   const [activeFilter, setActiveFilter] = useState('recent');
+  const [selectedLocation, setSelectedLocation] = useState('');
 
   const categories = useMemo(() => assetMix(db.assets), [db.assets]);
   const locations = useMemo(() => assetLocationMix(db.assets), [db.assets]);
@@ -29,7 +31,9 @@ export default function OverviewPage() {
   const { assetGroups, overdue, unreturned, currentTravelers } = useMemo(
     () => overviewDashboardMetrics(overviewAssets, db.loans), [overviewAssets, db.loans],
   );
-  const displayedAssets = assetGroups[activeFilter] || overviewAssets;
+  const displayedAssets = selectedLocation
+    ? overviewAssets.filter((asset) => (getAssetLocation(asset.status, asset.location, '') || 'Unspecified').toLowerCase() === selectedLocation.toLowerCase())
+    : assetGroups[activeFilter] || overviewAssets;
   const assetCards = [
     { key: 'all', label: 'Total assets', note: 'All inventory assets' },
     { key: 'available', label: 'Available now', note: 'Assets ready to assign' },
@@ -52,6 +56,13 @@ export default function OverviewPage() {
     linkTarget: '/assets',
     linkText: 'View full register →',
   };
+  const displayMeta = selectedLocation ? {
+    title: `${selectedLocation} assets`,
+    badge: `${displayedAssets.length} items`,
+    subtitle: `All inventory assets currently at ${selectedLocation}`,
+    linkTarget: '/assets?location=' + encodeURIComponent(selectedLocation),
+    linkText: 'Open asset register →',
+  } : filterMeta;
 
   return (
     <>
@@ -74,7 +85,7 @@ export default function OverviewPage() {
             </div>
             <div>
               <div className="panel-heading"><h3>Asset locations</h3></div>
-              <LocationDistribution items={locations} />
+              <LocationDistribution items={locations} onSelectLocation={(location) => { setSelectedLocation(location); setActiveFilter('all'); }} />
             </div>
             <div className="stat-grid overview-stats" aria-label="Asset summary">
               {assetCards.map(({ key, label, note, variant }) => <StatCard
@@ -105,17 +116,18 @@ export default function OverviewPage() {
           <div className="panel-heading" style={{ flexWrap: 'wrap', gap: '8px', alignItems: 'flex-start' }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <h3 style={{ margin: 0 }}>{filterMeta.title}</h3>
+                <h3 style={{ margin: 0 }}>{displayMeta.title}</h3>
                 <span className="batch-chip" style={{ fontSize: '11px', fontWeight: 'bold' }}>
-                  {filterMeta.badge}
+                  {displayMeta.badge}
                 </span>
               </div>
               <p style={{ margin: '3px 0 0', fontSize: '11px', color: 'var(--muted)' }}>
-                {filterMeta.subtitle}
+                {displayMeta.subtitle}
               </p>
             </div>
             <div className="overview-panel-actions" style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-              {activeFilter !== 'recent' && (
+              {selectedLocation && <button type="button" className="text-button" onClick={() => setSelectedLocation('')}>Show all locations</button>}
+              {!selectedLocation && activeFilter !== 'recent' && (
                 <button
                   type="button"
                   className="text-button"
@@ -129,9 +141,9 @@ export default function OverviewPage() {
               <button
                 type="button"
                 className="text-button"
-                onClick={() => navigate(filterMeta.linkTarget)}
+                onClick={() => navigate(displayMeta.linkTarget)}
               >
-                {filterMeta.linkText}
+                {displayMeta.linkText}
               </button>
             </div>
           </div>

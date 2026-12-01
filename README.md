@@ -1,4 +1,4 @@
-# StarPlus Energy Asset Management System (v1.27.6)
+# StarPlus Energy Asset Management System (v1.27.7)
 
 > **High-reliability IT equipment asset index and custody management portal.**  
 > Built for StarPlus Energy operations deployed on a corporate intranet server, accessible by workstations across the company network with centralized SQLite database persistence, tab-delimited TXT data import (extracted from Excel), 1:1 Excel XLSX export interoperability, and real-time state synchronization.
@@ -213,6 +213,8 @@ The Assets and MES registers, including expanded MES location asset lists, displ
 **Contractor and VIP borrowers:** Choose Contractor or VIP in assignment/loan creation, editing or transfer. Both have due dates, overdue handling and On loan equipment custody like business travelers. VIP does not require a Knox ID and has a dedicated In & Out Calendar filter. A schedule still changes inventory only after pickup. These borrower types remain distinct from Employee and Business traveler; the Business Travelers page retains its traveler scope. Spreadsheet exports preserve Contractor and VIP as named borrower types, while legacy 1/0 values still represent traveler/employee. Department is enabled only for Employee records and remains visible but disabled for other borrower types.
 
 **Date entry:** Date controls use month, day, year Tab order throughout assignment, return, asset and transfer forms. Blank dates show the current year, and datetime controls continue from date segments into time segments. The calendar picker remains available.
+
+**Overview location drilldown:** Click a location in the Asset locations chart or legend to filter the Overview asset table to that location. Use **Show all locations** to clear the filter, or open the filtered asset register.
 
 **Multiple business travelers:** In the Record assignment or loan form, select Business traveler and use **Add user** below the primary schedule fields to append complete traveler schedules. Each new traveler gets identity, date, pickup, location, equipment and notes fields. Location and date range start with the primary traveler’s values, Laptop/PC and Monitor request choices are copied, and asset selection stays independent. Department is hidden for Business travelers.
 

@@ -2,7 +2,7 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Document Version** | **v1.27.6** |
+| **Document Version** | **v1.27.7** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Document Status** | Approved / Production Specification |
 | **Release Date** | December 1, 2026 |
@@ -431,6 +431,8 @@ Contractor and VIP are borrower identities alongside Employee and Business trave
 
 Shared date entry uses month, day and year controls in Tab order, followed by time controls where applicable. Blank controls show the current year without persisting partial values; the native calendar picker remains available.
 
+Overview location chart selections filter the asset table to all assets at that location. The full asset register can open with the location search preset. Asset issue, purchase and warranty dates share the same date-entry component.
+
 Business traveler loan entry supports additional complete traveler schedules. The primary schedule fields appear first; additional cards and the Add user action follow those fields. New schedules inherit the primary location and date range and Laptop/PC and Monitor request flags, while identity, pickup, asset selection and notes are managed independently. Each traveler is saved as a separate record. The Department field is hidden for Business travelers.
 
 ### Assignment activity, unknown dates and location distribution
@@ -465,4 +467,4 @@ In & Out and Business Travelers calendars share the same visibility controls and
 
 ## 9. Version Control & History
 
-Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.27.6**.
+Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.27.7**.

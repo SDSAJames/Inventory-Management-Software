@@ -42,6 +42,11 @@ export default function AssetsPage({ mes = false }) {
     if (s) {
       setFilterStatus(s);
     }
+    const location = searchParams.get('location');
+    if (location) {
+      setSearchField('Location');
+      setSearchTerm(location);
+    }
   }, [searchParams]);
 
   // Passive verification and synchronization with loan records

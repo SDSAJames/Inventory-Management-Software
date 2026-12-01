@@ -12,7 +12,7 @@ function arcPath(start, share) {
 }
 
 /** Shared category/location diagram with matching segment and legend feedback. */
-export default function DistributionChart({ items = [], label = 'Asset mix', emptyMessage = 'No assets to display.', collapsedLegendLimit }) {
+export default function DistributionChart({ items = [], label = 'Asset mix', emptyMessage = 'No assets to display.', collapsedLegendLimit, onItemSelect }) {
   const [activeLabel, setActiveLabel] = useState(null);
   const [expanded, setExpanded] = useState(false);
   const values = items.filter((item) => item.count > 0);
@@ -29,7 +29,7 @@ export default function DistributionChart({ items = [], label = 'Asset mix', emp
     onMouseLeave: () => setActiveLabel(null),
     onFocus: () => setActiveLabel(item.label),
     onBlur: () => setActiveLabel(null),
-    onClick: () => setActiveLabel(item.label),
+    onClick: () => { setActiveLabel(item.label); onItemSelect?.(item.label); },
   });
   let offset = 0;
   return <div className="location-distribution">
@@ -41,7 +41,7 @@ export default function DistributionChart({ items = [], label = 'Asset mix', emp
           className="distribution-segment" strokeWidth={active?.label === item.label ? 17 : 13}
           opacity={active && active.label !== item.label ? 0.35 : 1} tabIndex={0} role="button"
           aria-label={details(item)} aria-describedby={detailId} {...interaction(item)}
-          onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setActiveLabel(item.label); } }}>
+          onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setActiveLabel(item.label); onItemSelect?.(item.label); } }}>
           <title>{details(item)}</title>
         </path>;
       })}

@@ -6,7 +6,25 @@ This file is generated from [`src/data/patchHistory.js`](src/data/patchHistory.j
 
 The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.27.6] — 2026-12-01
+## [1.27.7] — 2026-12-01
+
+### Drill into Asset Locations and Standardize Asset Dates
+
+Filter Overview assets by clicked location and use the shared date controls in asset details.
+
+#### Highlights
+- Click a location to list its assets.
+- Use matching date fields for issue, purchase and warranty dates.
+
+#### Overview and Asset Details
+
+- Make location chart segments and legend entries filter the Overview asset table, with an option to clear the selection.
+- Carry selected locations into the full asset register.
+- Replace free-text purchase and warranty dates with the shared date input used for issue dates.
+
+---
+
+## [1.27.7] — 2026-12-01
 
 ### Improve Traveler Form Sections and Date Entry
 
@@ -25,7 +43,7 @@ Improve date segment visibility and distinguish traveler form sections.
 
 ---
 
-## [1.27.6] — 2026-12-01
+## [1.27.7] — 2026-12-01
 
 ### Move Additional Travelers After Primary Form
 
@@ -41,7 +59,7 @@ Place all added traveler cards after the primary traveler fields and keep Add us
 
 ---
 
-## [1.27.6] — 2026-12-01
+## [1.27.7] — 2026-12-01
 
 ### Place Add User After Traveler Forms
 
@@ -57,7 +75,7 @@ Move the Add user control below the complete additional traveler cards.
 
 ---
 
-## [1.27.6] — 2026-12-01
+## [1.27.7] — 2026-12-01
 
 ### Give Added Travelers Complete Schedule Forms
 
@@ -75,7 +93,7 @@ Provide each additional traveler with independent dates, pickup, location, and e
 
 ---
 
-## [1.27.6] — 2026-12-01
+## [1.27.7] — 2026-12-01
 
 ### Add Shared-Trip Business Traveler Schedules
 
@@ -93,7 +111,7 @@ Add additional business traveler schedules that reuse the main traveler’s loca
 
 ---
 
-## [1.27.6] — 2026-12-01
+## [1.27.7] — 2026-12-01
 
 ### Standardize Keyboard-Friendly Date Fields
 
@@ -111,7 +129,7 @@ Make date entry consistent across the app, with month, day and year in predictab
 
 ---
 
-## [1.27.6] — 2026-11-30
+## [1.27.7] — 2026-11-30
 
 ### Add VIP Custody and Laptop Variant Search
 
@@ -132,7 +150,7 @@ Add VIP loans without a Knox ID, clarify employee-only departments, and include 
 
 ---
 
-## [1.27.6] — 2026-11-25
+## [1.27.7] — 2026-11-25
 
 ### Track Edited Custody and Employee Departments
 
