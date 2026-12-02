@@ -1,4 +1,4 @@
-# StarPlus Energy Asset Management System (v1.27.7)
+# StarPlus Energy Asset Management System (v1.27.9)
 
 > **High-reliability IT equipment asset index and custody management portal.**  
 > Built for StarPlus Energy operations deployed on a corporate intranet server, accessible by workstations across the company network with centralized SQLite database persistence, tab-delimited TXT data import (extracted from Excel), 1:1 Excel XLSX export interoperability, and real-time state synchronization.
@@ -214,7 +214,13 @@ The Assets and MES registers, including expanded MES location asset lists, displ
 
 **Date entry:** Date controls use month, day, year Tab order throughout assignment, return, asset and transfer forms. Blank dates show the current year, and datetime controls continue from date segments into time segments. The calendar picker remains available.
 
+Click or Tab into a date segment to select its current value; typing immediately replaces that segment.
+
 **Overview location drilldown:** Click a location in the Asset locations chart or legend to filter the Overview asset table to that location. Use **Show all locations** to clear the filter, or open the filtered asset register.
+
+**Overview change history:** The Latest change column expands equipment updates into named item changes and before/after values, such as **Keyboard: 0 → 1**, instead of showing the raw equipment JSON.
+
+**Transfer date/time:** Enter the date and 24-hour time directly as `MM/DD/YYYY HH:mm`, or use the adjacent calendar picker.
 
 **Multiple business travelers:** In the Record assignment or loan form, select Business traveler and use **Add user** below the primary schedule fields to append complete traveler schedules. Each new traveler gets identity, date, pickup, location, equipment and notes fields. Location and date range start with the primary traveler’s values, Laptop/PC and Monitor request choices are copied, and asset selection stays independent. Department is hidden for Business travelers.
 

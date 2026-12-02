@@ -2,10 +2,10 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Document Version** | **v1.27.7** |
+| **Document Version** | **v1.27.9** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Document Status** | Approved / Production Specification |
-| **Release Date** | December 1, 2026 |
+| **Release Date** | December 2, 2026 |
 | **Target Environment** | Corporate Intranet Server (Multi-Host Network Deployment) |
 | **Tech Stack** | Node.js 22+, Express 5, SQLite (`node:sqlite`), React 19, Vite 6, React Router 7, Vanilla CSS |
 | **Related Documents** | [Technical Specification.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/Technical%20Specification.md), [PATCH_NOTES.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/PATCH_NOTES.md) |
@@ -431,7 +431,11 @@ Contractor and VIP are borrower identities alongside Employee and Business trave
 
 Shared date entry uses month, day and year controls in Tab order, followed by time controls where applicable. Blank controls show the current year without persisting partial values; the native calendar picker remains available.
 
+Focusing a date/time segment selects its current text so direct typing overwrites the existing value.
+
 Overview location chart selections filter the asset table to all assets at that location. The full asset register can open with the location search preset. Asset issue, purchase and warranty dates share the same date-entry component.
+
+Overview activity expands equipment changes into labeled before/after values and preserves numeric zero. Equipment transfers accept manually typed month/day/year and 24-hour time alongside the native picker.
 
 Business traveler loan entry supports additional complete traveler schedules. The primary schedule fields appear first; additional cards and the Add user action follow those fields. New schedules inherit the primary location and date range and Laptop/PC and Monitor request flags, while identity, pickup, asset selection and notes are managed independently. Each traveler is saved as a separate record. The Department field is hidden for Business travelers.
 
@@ -467,4 +471,4 @@ In & Out and Business Travelers calendars share the same visibility controls and
 
 ## 9. Version Control & History
 
-Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.27.7**.
+Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.27.9**.

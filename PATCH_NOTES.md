@@ -6,6 +6,39 @@ This file is generated from [`src/data/patchHistory.js`](src/data/patchHistory.j
 
 The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.27.9] — 2026-12-02
+
+### Replace Date Segments on Focus
+
+Select existing date input values on focus so new typing overwrites them immediately.
+
+#### Highlights
+- Overwrite month, day, year and time segments by typing.
+- Apply the same behavior to transfer date/time entry.
+
+#### Date Entry
+
+- Select the focused date/time segment contents to make replacement typing direct and predictable.
+
+---
+
+## [1.27.9] — 2026-12-02
+
+### Clarify Transfer Dates and Equipment Change History
+
+Allow direct transfer date entry and show individual equipment changes in Overview activity.
+
+#### Highlights
+- Type transfer date/time as MM/DD/YYYY HH:mm.
+- Show equipment differences as named values such as Keyboard: 0 → 1.
+
+#### Transfer and Overview
+
+- Add a visible manual date/time field to equipment transfers and retain the date picker.
+- Expand equipment JSON activity into individual labeled changes, preserving zero values and avoiding raw JSON summaries.
+
+---
+
 ## [1.27.7] — 2026-12-01
 
 ### Drill into Asset Locations and Standardize Asset Dates
@@ -24,7 +57,7 @@ Filter Overview assets by clicked location and use the shared date controls in a
 
 ---
 
-## [1.27.7] — 2026-12-01
+## [1.27.6] — 2026-12-01
 
 ### Improve Traveler Form Sections and Date Entry
 
@@ -43,7 +76,7 @@ Improve date segment visibility and distinguish traveler form sections.
 
 ---
 
-## [1.27.7] — 2026-12-01
+## [1.27.5] — 2026-12-01
 
 ### Move Additional Travelers After Primary Form
 
@@ -59,7 +92,7 @@ Place all added traveler cards after the primary traveler fields and keep Add us
 
 ---
 
-## [1.27.7] — 2026-12-01
+## [1.27.4] — 2026-12-01
 
 ### Place Add User After Traveler Forms
 
@@ -75,7 +108,7 @@ Move the Add user control below the complete additional traveler cards.
 
 ---
 
-## [1.27.7] — 2026-12-01
+## [1.27.3] — 2026-12-01
 
 ### Give Added Travelers Complete Schedule Forms
 
@@ -93,7 +126,7 @@ Provide each additional traveler with independent dates, pickup, location, and e
 
 ---
 
-## [1.27.7] — 2026-12-01
+## [1.27.2] — 2026-12-01
 
 ### Add Shared-Trip Business Traveler Schedules
 
@@ -111,7 +144,7 @@ Add additional business traveler schedules that reuse the main traveler’s loca
 
 ---
 
-## [1.27.7] — 2026-12-01
+## [1.27.1] — 2026-12-01
 
 ### Standardize Keyboard-Friendly Date Fields
 
@@ -129,7 +162,7 @@ Make date entry consistent across the app, with month, day and year in predictab
 
 ---
 
-## [1.27.7] — 2026-11-30
+## [1.27.0] — 2026-11-30
 
 ### Add VIP Custody and Laptop Variant Search
 
@@ -150,7 +183,7 @@ Add VIP loans without a Knox ID, clarify employee-only departments, and include 
 
 ---
 
-## [1.27.7] — 2026-11-25
+## [1.26.1] — 2026-11-25
 
 ### Track Edited Custody and Employee Departments
 

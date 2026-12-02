@@ -8,6 +8,31 @@ import { APP_VERSION } from '../lib/constants.js';
 export const PATCH_HISTORY = [
   {
     version: APP_VERSION,
+    date: '2026-12-02',
+    title: 'Replace Date Segments on Focus',
+    tag: 'Patch',
+    type: 'patch',
+    summary: 'Select existing date input values on focus so new typing overwrites them immediately.',
+    highlights: ['Overwrite month, day, year and time segments by typing.', 'Apply the same behavior to transfer date/time entry.'],
+    sections: [{ heading: 'Date Entry', badge: 'Fix', items: [
+      'Select the focused date/time segment contents to make replacement typing direct and predictable.',
+    ] }],
+  },
+  {
+    version: APP_VERSION,
+    date: '2026-12-02',
+    title: 'Clarify Transfer Dates and Equipment Change History',
+    tag: 'Patch',
+    type: 'patch',
+    summary: 'Allow direct transfer date entry and show individual equipment changes in Overview activity.',
+    highlights: ['Type transfer date/time as MM/DD/YYYY HH:mm.', 'Show equipment differences as named values such as Keyboard: 0 → 1.'],
+    sections: [{ heading: 'Transfer and Overview', badge: 'Fix', items: [
+      'Add a visible manual date/time field to equipment transfers and retain the date picker.',
+      'Expand equipment JSON activity into individual labeled changes, preserving zero values and avoiding raw JSON summaries.',
+    ] }],
+  },
+  {
+    version: '1.27.7',
     date: '2026-12-01',
     title: 'Drill into Asset Locations and Standardize Asset Dates',
     tag: 'Patch',
@@ -21,7 +46,7 @@ export const PATCH_HISTORY = [
     ] }],
   },
   {
-    version: APP_VERSION,
+    version: '1.27.6',
     date: '2026-12-01',
     title: 'Improve Traveler Form Sections and Date Entry',
     tag: 'Patch',
@@ -36,7 +61,7 @@ export const PATCH_HISTORY = [
     ] }],
   },
   {
-    version: APP_VERSION,
+    version: '1.27.5',
     date: '2026-12-01',
     title: 'Move Additional Travelers After Primary Form',
     tag: 'Patch',
@@ -48,7 +73,7 @@ export const PATCH_HISTORY = [
     ] }],
   },
   {
-    version: APP_VERSION,
+    version: '1.27.4',
     date: '2026-12-01',
     title: 'Place Add User After Traveler Forms',
     tag: 'Patch',
@@ -60,7 +85,7 @@ export const PATCH_HISTORY = [
     ] }],
   },
   {
-    version: APP_VERSION,
+    version: '1.27.3',
     date: '2026-12-01',
     title: 'Give Added Travelers Complete Schedule Forms',
     tag: 'Patch',
@@ -74,7 +99,7 @@ export const PATCH_HISTORY = [
     ] }],
   },
   {
-    version: APP_VERSION,
+    version: '1.27.2',
     date: '2026-12-01',
     title: 'Add Shared-Trip Business Traveler Schedules',
     tag: 'Feature',
@@ -88,7 +113,7 @@ export const PATCH_HISTORY = [
     ] }],
   },
   {
-    version: APP_VERSION,
+    version: '1.27.1',
     date: '2026-12-01',
     title: 'Standardize Keyboard-Friendly Date Fields',
     tag: 'Patch',
@@ -102,7 +127,7 @@ export const PATCH_HISTORY = [
     ] }],
   },
   {
-    version: APP_VERSION,
+    version: '1.27.0',
     date: '2026-11-30',
     title: 'Add VIP Custody and Laptop Variant Search',
     tag: 'Minor',
@@ -118,7 +143,7 @@ export const PATCH_HISTORY = [
     ] }],
   },
   {
-    version: APP_VERSION,
+    version: '1.26.1',
     date: '2026-11-25',
     title: 'Track Edited Custody and Employee Departments',
     tag: 'Patch',

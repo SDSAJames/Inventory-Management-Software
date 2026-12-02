@@ -71,6 +71,7 @@ export default function DateInput({ type = 'date', id, min, max, value = '', onC
     required={required}
     disabled={disabled}
     value={parts[key]}
+    onFocus={(event) => event.currentTarget.select()}
     onChange={(event) => updatePart(key, event.target.value, maxLength)}
   />;
 

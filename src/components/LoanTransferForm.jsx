@@ -8,6 +8,7 @@ import { TRANSFER_ITEMS } from '../../shared/loanTransfer.js';
 import { isLoanReturned, tracksEndDate } from '../../shared/loanRules.js';
 import { todayIso, nowLocalIso } from '../lib/utils';
 import DirectorySelect from './DirectorySelect';
+import TransferDateTimeInput from './TransferDateTimeInput';
 export default function LoanTransferForm({ loan, onClose }) {
   const { db, setDb } = useDb();
   const equipment = { ...loan.equipment, Laptop: loan.assetCode || loan.equipment?.Laptop, Others: loan.others };
@@ -48,7 +49,9 @@ export default function LoanTransferForm({ loan, onClose }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const submit = async (event) => {
-    event.preventDefault(); setBusy(true); setError('');
+    event.preventDefault(); setError('');
+    if (!transferDate || Number.isNaN(Date.parse(transferDate))) { setError('Enter transfer date and time as MM/DD/YYYY HH:mm.'); return; }
+    setBusy(true);
     try {
       await api.loans.transfer(loan.id, { knoxId, assignee, assigneeType, location, selection, scheduleId: scheduleId || undefined, startDate, endDate, transferDate: new Date(transferDate).toISOString(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
       const result = await api.exchange.exportData();
@@ -56,7 +59,7 @@ export default function LoanTransferForm({ loan, onClose }) {
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   };
   return <form onSubmit={submit}><h2>Transfer equipment</h2><p>Select items moving to the new holder and record whether they are an employee assignment or a business-traveler or contractor loan. The previous holder's completed record is preserved.</p>
-    <div className="field"><label htmlFor="equipment-transfer-date">Transfer date &amp; time *</label><DateInput id="equipment-transfer-date" type="datetime-local" required value={transferDate} onChange={(event) => setTransferDate(event.target.value)} /></div>
+    <div className="field"><label htmlFor="equipment-transfer-date">Transfer date &amp; time *</label><TransferDateTimeInput id="equipment-transfer-date" required value={transferDate} onChange={setTransferDate} /></div>
     <div className="field">
       <label htmlFor="transfer-schedule-search">Search pickup schedules by Knox ID or name</label>
       <input id="transfer-schedule-search" type="search" value={scheduleSearch} onChange={(e) => setScheduleSearch(e.target.value)} placeholder="Enter all or part of a Knox ID or name" autoComplete="off" spellCheck={false} aria-controls="transfer-schedule" />

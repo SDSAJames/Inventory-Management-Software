@@ -13,11 +13,58 @@ export function assetMix(assets = []) {
 }
 
 const labels = { assignee_type: 'Borrower type', assignee: 'Assignee', knox_id: 'Knox ID', start_date: 'Start date', pickup_date: 'Pickup date', end_date: 'Due date', return_date: 'Return date', return_status: 'Return status', equipment_json: 'Equipment', returned_equipment_json: 'Returned equipment', others: 'Other equipment', note: 'Note', purpose: 'Purpose', ready_for_pickup: 'Pickup readiness', ip: 'IP address', code: 'Asset number', category: 'Category', model: 'Model', serial: 'Serial number', status: 'Status', owner: 'Current holder', department: 'Department', location: 'Location', purchase_date: 'Purchase date', warranty_expiration_date: 'Warranty expiration date', condition: 'Condition', notes: 'Notes' };
+
+const equipmentLabels = {
+  Laptop: 'Laptop', Adapter: 'Charging Adapter', Cable: 'Charging Cable', Dongle: 'Dongle',
+  Keyboard: 'Keyboard', Mouse: 'Mouse', Monitor: 'Monitor', 'Ethernet cable': 'Ethernet Cable', Others: 'Other equipment',
+};
+const quantityEquipmentKeys = ['Adapter', 'Cable', 'Dongle', 'Keyboard', 'Mouse', 'Ethernet cable'];
+
+function jsonObject(value) {
+  if (value && typeof value === 'object') return value;
+  try {
+    const parsed = JSON.parse(String(value || '{}'));
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch { return null; }
+}
+
+function displayChangeValue(value) {
+  if (value === null || value === undefined || value === '') return '—';
+  if (value === true) return 'Yes';
+  if (value === false) return 'No';
+  return String(value);
+}
+
+function equipmentChangeSummaries(previous, next, prefix = '') {
+  const before = jsonObject(previous), after = jsonObject(next);
+  if (!before || !after) return [`${prefix}Equipment details updated`];
+  const diffs = [];
+  const keys = new Set([...Object.keys(before), ...Object.keys(after), ...quantityEquipmentKeys]);
+  for (const key of keys) {
+    if (key === 'RequestedPC' || key === 'RequestedMonitor') continue;
+    const isQuantity = quantityEquipmentKeys.includes(key);
+    const oldValue = isQuantity ? (before[key] ?? 0) : (before[key] ?? '');
+    const newValue = isQuantity ? (after[key] ?? 0) : (after[key] ?? '');
+    if (String(oldValue) === String(newValue)) continue;
+    diffs.push(`${prefix}${equipmentLabels[key] || key}: ${displayChangeValue(oldValue)} → ${displayChangeValue(newValue)}`);
+  }
+  for (const [key, label] of [['RequestedPC', 'Laptop/PC requested'], ['RequestedMonitor', 'Monitor requested']]) {
+    if (Boolean(before[key]) !== Boolean(after[key])) diffs.push(`${prefix}${label}: ${before[key] ? 'Yes' : 'No'} → ${after[key] ? 'Yes' : 'No'}`);
+  }
+  return diffs.length ? diffs : [`${prefix}Equipment updated`];
+}
+
+function changeSummaries(change) {
+  if (change.field === 'equipment_json') return equipmentChangeSummaries(change.previous, change.next);
+  if (change.field === 'returned_equipment_json') return equipmentChangeSummaries(change.previous, change.next, 'Returned ');
+  const label = labels[change.field] || change.field;
+  return [`${label}: ${displayChangeValue(change.previous)} → ${displayChangeValue(change.next)}`];
+}
+
 export function latestAssetChange(asset) {
   let activity = asset.activitySuppressed ? null : asset.latestChange || asset.latest_change;
   try { if (typeof activity === 'string') activity = JSON.parse(activity); } catch { activity = null; }
-  const summary = activity?.kind === 'created' ? (asset.activitySource ? 'Record created' : 'Asset registered') : activity?.changes?.map(({ field, previous, next }) =>
-    `${labels[field] || field}: ${previous || '—'} → ${next || '—'}`).join('; ') || 'Earlier update; change details not recorded';
+  const summary = activity?.kind === 'created' ? (asset.activitySource ? 'Record created' : 'Asset registered') : activity?.changes?.flatMap(changeSummaries).join('; ') || 'Earlier update; change details not recorded';
   const rawTime = recordedActivityTime(asset);
   const seconds = rawTime.match(/[T ]\d{2}:\d{2}:(\d{2})/);
   let actor = asset.changedBy || asset.changed_by;
