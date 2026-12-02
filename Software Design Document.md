@@ -2,7 +2,7 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Document Version** | **v1.27.9** |
+| **Document Version** | **v1.28.0** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Document Status** | Approved / Production Specification |
 | **Release Date** | December 2, 2026 |
@@ -439,6 +439,8 @@ Overview activity expands equipment changes into labeled before/after values and
 
 Business traveler loan entry supports additional complete traveler schedules. The primary schedule fields appear first; additional cards and the Add user action follow those fields. New schedules inherit the primary location and date range and Laptop/PC and Monitor request flags, while identity, pickup, asset selection and notes are managed independently. Each traveler is saved as a separate record. The Department field is hidden for Business travelers.
 
+The All records assignment table shows and sorts by the saved loan modification timestamp. Records without that metadata are identified as Not recorded.
+
 ### Assignment activity, unknown dates and location distribution
 
 Recent updates combine the latest real asset change with activity on linked assignment/pickup records, including borrower type changes that leave asset status unchanged. Each saved activity includes the authenticated editor and fixed timestamp. No-op writes, maintenance and restore preserve earlier activity. Unknown times remain undated and sort after recorded times in the default recent list; editor details are not invented for legacy records.
@@ -471,4 +473,4 @@ In & Out and Business Travelers calendars share the same visibility controls and
 
 ## 9. Version Control & History
 
-Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.27.9**.
+Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.28.0**.

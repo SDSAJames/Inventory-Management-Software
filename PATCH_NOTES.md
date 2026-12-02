@@ -6,7 +6,24 @@ This file is generated from [`src/data/patchHistory.js`](src/data/patchHistory.j
 
 The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.27.9] — 2026-12-02
+## [1.28.0] — 2026-12-02
+
+### Show Last Modified in All Assignment Records
+
+Add a sortable modification timestamp to the All records table in Assignments & Pickups.
+
+#### Highlights
+- See each record’s last saved change date and time.
+- Mark legacy records without a saved timestamp as Not recorded.
+
+#### Assignments & Pickups
+
+- Add a sortable Last modified column to All records using each loan record’s saved activity timestamp.
+- Display Not recorded when an older record has no modification timestamp.
+
+---
+
+## [1.28.0] — 2026-12-02
 
 ### Replace Date Segments on Focus
 
@@ -22,7 +39,7 @@ Select existing date input values on focus so new typing overwrites them immedia
 
 ---
 
-## [1.27.9] — 2026-12-02
+## [1.28.0] — 2026-12-02
 
 ### Clarify Transfer Dates and Equipment Change History
 

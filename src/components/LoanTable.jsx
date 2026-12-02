@@ -36,6 +36,7 @@ const COLUMNS = [
   { key: 'endDate', label: 'End date', getValue: (l) => dateSortKey(getLoanEndDate(l)) },
   { key: 'returnDate', label: 'Return date', getValue: (l) => dateSortKey(l.returnDate || l.returnedDate) },
   { key: 'status', label: 'Status', getValue: (l) => STATUS_ORDER[getLoanStatus(l)] },
+  { key: 'lastModified', label: 'Last modified', getValue: (l) => dateSortKey(l.changedAt) },
 ];
 
 const CONTEXT_COLUMNS = [
@@ -72,6 +73,7 @@ export default function LoanTable({
   showPickupReadiness = scheduled,
   hideReturnDate = false,
   showLocation = false,
+  showLastModified = false,
   onTransferLoan,
   onSwapLoan,
   initialSort = { key: null, dir: 'asc' },
@@ -87,8 +89,8 @@ export default function LoanTable({
   const columns = useMemo(() => {
     const visibility = { pickupDate: showPickupDate, returnDate: showReturnDate, status: showStatus, location: showLocation };
     const visible = COLUMNS.filter((column) => visibility[column.key] !== false);
-    return [...CONTEXT_COLUMNS.filter((column) => column.key === 'readyForPickup' ? showPickupReadiness : scheduled), ...visible];
-  }, [scheduled, showPickupReadiness, showPickupDate, showReturnDate, showStatus, showLocation]);
+    return [...CONTEXT_COLUMNS.filter((column) => column.key === 'readyForPickup' ? showPickupReadiness : scheduled), ...visible, ...(showLastModified ? [COLUMNS.find((column) => column.key === 'lastModified')] : [])];
+  }, [scheduled, showPickupReadiness, showPickupDate, showReturnDate, showStatus, showLocation, showLastModified]);
   const totalColumns = columns.length + 1;
 
   // Keep the original position (No) attached to each loan, then apply sorting.
@@ -317,6 +319,7 @@ export default function LoanTable({
                       {statusLabel}
                     </span>
                   </td>)}
+                  {showLastModified && <td className="loan-last-modified">{readableLoanDate(draft.changedAt) || 'Not recorded'}</td>}
                 </tr>
               );
             }
@@ -444,6 +447,7 @@ export default function LoanTable({
                     </span>
                     {loan.returnStatus === 'Partial' && <span className="partial-return-badge" title={`Not returned: ${missingReturnItems.join(', ')}`}>Unreturned: {missingReturnItems.join(', ') || 'items outstanding'}</span>}
                   </td>)}
+                  {showLastModified && <td className="loan-last-modified">{readableLoanDate(loan.changedAt) || 'Not recorded'}</td>}
                 </tr>
 
                 {/* Expanded Loaner Information Panel */}

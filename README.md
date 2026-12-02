@@ -1,4 +1,4 @@
-# StarPlus Energy Asset Management System (v1.27.9)
+# StarPlus Energy Asset Management System (v1.28.0)
 
 > **High-reliability IT equipment asset index and custody management portal.**  
 > Built for StarPlus Energy operations deployed on a corporate intranet server, accessible by workstations across the company network with centralized SQLite database persistence, tab-delimited TXT data import (extracted from Excel), 1:1 Excel XLSX export interoperability, and real-time state synchronization.
@@ -223,6 +223,8 @@ Click or Tab into a date segment to select its current value; typing immediately
 **Transfer date/time:** Enter the date and 24-hour time directly as `MM/DD/YYYY HH:mm`, or use the adjacent calendar picker.
 
 **Multiple business travelers:** In the Record assignment or loan form, select Business traveler and use **Add user** below the primary schedule fields to append complete traveler schedules. Each new traveler gets identity, date, pickup, location, equipment and notes fields. Location and date range start with the primary traveler’s values, Laptop/PC and Monitor request choices are copied, and asset selection stays independent. Department is hidden for Business travelers.
+
+**All assignment records:** The All records table includes a sortable Last modified column showing the saved modification date and time. Older records without a stored timestamp display Not recorded.
 
 **Recent assignment updates and editors:** Overview shows the newest asset or linked assignment/pickup change, including borrower-type edits such as Business traveler → Contractor, its saved time, and **Changed by** (signed-in name and Knox ID/username). Earlier records without an editor show Not recorded. Changes without a recorded time, including legacy date-only values, display no date and follow dated records in the default recent list. Automatic reconciliation and restore do not stamp today onto old records.
 

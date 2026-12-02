@@ -703,6 +703,7 @@ export default function LoansPage() {
           showPickupReadiness={category === 'scheduled' || category === 'all'}
           hideReturnDate={category === 'overdue'}
           showLocation
+          showLastModified={category === 'all'}
           onTransferLoan={setTransferTarget}
           onSwapLoan={setSwapTarget}
           loans={displayedLoans}

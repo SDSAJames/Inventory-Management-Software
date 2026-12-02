@@ -9,6 +9,19 @@ export const PATCH_HISTORY = [
   {
     version: APP_VERSION,
     date: '2026-12-02',
+    title: 'Show Last Modified in All Assignment Records',
+    tag: 'Minor',
+    type: 'minor',
+    summary: 'Add a sortable modification timestamp to the All records table in Assignments & Pickups.',
+    highlights: ['See each record’s last saved change date and time.', 'Mark legacy records without a saved timestamp as Not recorded.'],
+    sections: [{ heading: 'Assignments & Pickups', badge: 'Feature', items: [
+      'Add a sortable Last modified column to All records using each loan record’s saved activity timestamp.',
+      'Display Not recorded when an older record has no modification timestamp.',
+    ] }],
+  },
+  {
+    version: APP_VERSION,
+    date: '2026-12-02',
     title: 'Replace Date Segments on Focus',
     tag: 'Patch',
     type: 'patch',
