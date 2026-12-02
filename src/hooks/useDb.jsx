@@ -569,7 +569,8 @@ export function DbProvider({ children }) {
         isArchived: true,
       };
       if (details.returnedEquipment) merged.returnedEquipment = details.returnedEquipment;
-      if (details.returnStatus) merged.returnStatus = details.returnStatus;
+      if (details.returnedEquipment) merged.returnStatus = getReturnStatus(issuedEquipment, details.returnedEquipment);
+      else if (details.returnStatus) merged.returnStatus = details.returnStatus;
       if (details.equipment) {
         merged.equipment = {
           ...(loan.equipment || {}),
@@ -614,7 +615,7 @@ export function DbProvider({ children }) {
         nextLoans = prev.loans.map((record) => record.id === id ? merged : record);
       }
       const expectedAssetCode = loan.assetCode || loan.equipment?.Laptop || '';
-      const returnedEquipment = details.returnedEquipment || {};
+      const returnedEquipment = partialSplit?.returned || details.returnedEquipment || {};
       const hasLaptopReturnDetail = Object.hasOwn(returnedEquipment, 'Laptop');
       const returnedLaptopCode = String(
         hasLaptopReturnDetail ? returnedEquipment.Laptop || '' : details.returnedAssetCode || expectedAssetCode,
@@ -622,10 +623,12 @@ export function DbProvider({ children }) {
       const returnedAssetCodes = new Set(
         [returnedLaptopCode, returnedEquipment.Monitor]
           .map((code) => String(code || '').trim())
-          .filter((code) => code && code !== '0'),
+          .filter((code) => code && code !== '0')
+          .map((code) => code.toLowerCase()),
       );
+      const isReturnedAsset = (code) => returnedAssetCodes.has(String(code || '').trim().toLowerCase());
       const nextAssets = prev.assets.map((a) => {
-        if (returnedAssetCodes.has(a.code)) {
+        if (isReturnedAsset(a.code)) {
           const returnEntry = createOwnershipEntry({
             previousOwner: a.owner || details.assignee || loan.assignee || 'Borrower',
             newOwner: DEFAULT_OWNER,
@@ -645,7 +648,7 @@ export function DbProvider({ children }) {
             updated: todayIso(),
           };
         }
-        if (a.code === expectedAssetCode && expectedAssetCode && !returnedAssetCodes.has(expectedAssetCode)) {
+        if (isReturnedAsset(expectedAssetCode) === false && expectedAssetCode && String(a.code || '').trim().toLowerCase() === String(expectedAssetCode).trim().toLowerCase()) {
           return {
             ...a,
             status: custodyStatusForBorrower(loan.assigneeType),

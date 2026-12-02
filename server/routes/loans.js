@@ -744,26 +744,27 @@ loansRouter.post('/:id/return', authenticate, (req, res) => {
     }
 
     // 2. Return the devices actually checked in, not necessarily the original laptop.
-    const hasLaptopReturnDetail = Boolean(returnedEquipment && Object.hasOwn(returnedEquipment, 'Laptop'));
+    const receivedForCustody = splitReturn?.returned || returnedEquipment || {};
+    const hasLaptopReturnDetail = Object.hasOwn(receivedForCustody, 'Laptop');
     const actualLaptopCode = String(
-      hasLaptopReturnDetail ? returnedEquipment.Laptop || '' : returnedAssetCode || loan.asset_code || '',
+      hasLaptopReturnDetail ? receivedForCustody.Laptop || '' : returnedAssetCode || loan.asset_code || '',
     ).trim();
     const returnedAssetCodes = new Set(
-      [actualLaptopCode, returnedEquipment?.Monitor]
+      [actualLaptopCode, receivedForCustody.Monitor]
         .map((code) => String(code || '').trim())
         .filter((code) => code && code !== '0'),
     );
     for (const assetCode of returnedAssetCodes) {
-      const asset = db.prepare('SELECT id, owner, status, location FROM assets WHERE code = ?').get(assetCode);
+      const asset = db.prepare('SELECT id, code, owner, status, location FROM assets WHERE code = ? COLLATE NOCASE').get(assetCode);
       if (!asset) continue;
-      returnAssetToIt(db, assetCode, todayIso());
+      returnAssetToIt(db, asset.code, todayIso());
 
       db.prepare(`
         INSERT INTO ownership_history (id, asset_code, previous_owner, new_owner, date, reason, notes, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         `hist-${randomUUID()}`,
-        assetCode,
+        asset.code,
         asset.owner || loan.assignee,
         DEFAULT_OWNER,
         returnDate,
@@ -774,7 +775,12 @@ loansRouter.post('/:id/return', authenticate, (req, res) => {
     }
 
     db.exec('COMMIT;');
-    logAudit('RETURN_LOAN', 'loans', loan.id, { returnDate, returnStatus, returnedEquipment: returnedEquipment || null }, req.user);
+    logAudit('RETURN_LOAN', 'loans', loan.id, {
+      returnDate,
+      returnStatus: returnedEquipment ? getReturnStatus(issuedEquipment, returnedEquipment) : returnStatus,
+      returnedEquipment: splitReturn?.returned || returnedEquipment || null,
+      remainingLoanId: remainingLoan?.id || null,
+    }, req.user);
 
     const updated = db.prepare('SELECT * FROM loans WHERE id = ?').get(loan.id);
     return res.json({

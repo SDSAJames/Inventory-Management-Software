@@ -9,6 +9,22 @@ export const PATCH_HISTORY = [
   {
     version: APP_VERSION,
     date: '2026-12-02',
+    title: 'Reconcile Partial Returns and Fix All Records Columns',
+    tag: 'Patch',
+    type: 'patch',
+    summary: 'Keep returned equipment, outstanding items, asset ownership history and table columns consistent.',
+    highlights: ['Convert older partial-return records into linked returned and unreturned records.', 'Remove the duplicate Last modified column in All records.'],
+    sections: [{ heading: 'Partial Returns', badge: 'Fix', items: [
+      'On startup, back up and split legacy partial-return records that still contain both returned and outstanding equipment.',
+      'Reconcile returned device ownership and add missing return history when the same borrower still holds the registered asset.',
+      'Match returned asset tags without case sensitivity so a checked-in laptop or monitor is not left on the unreturned record.',
+    ] }, { heading: 'Assignments & Pickups', badge: 'Fix', items: [
+      'Render the Last modified column once in All records, keeping each row aligned with its header.',
+    ] }],
+  },
+  {
+    version: '1.31.0',
+    date: '2026-12-02',
     title: 'Delete Restore Points and Fork Partial Returns',
     tag: 'Minor',
     type: 'minor',

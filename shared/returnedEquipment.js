@@ -50,7 +50,7 @@ export function splitReturnedEquipment(equipment = {}, returnedEquipment = {}) {
       continue;
     }
     if (DEVICE_KEYS.includes(key)) {
-      if (received && received !== '0') returned[key] = received;
+      if (received && received !== '0') returned[key] = equipmentCodeMatches(issued, received) ? issued : received;
       if (!equipmentCodeMatches(issued, received)) remaining[key] = issued;
       continue;
     }

@@ -13,6 +13,10 @@ import { accountKnoxId } from '../../shared/accountIdentity.js';
 import { config } from '../config.js';
 import { seed } from '../../src/data/seed.js';
 import { getDuplicateLoanIds, removeDuplicateLoans } from '../lib/loanDuplicates.js';
+import { splitPartialReturn } from '../lib/loanReturnSplit.js';
+import { returnAssetToIt } from '../lib/assetLoans.js';
+import { DEVICE_KEYS, EQUIPMENT_KEYS } from '../../shared/equipment.js';
+import { splitReturnedEquipment } from '../../shared/returnedEquipment.js';
 
 
 import { assetLocationForWrite, normalizeStoredLocations } from '../lib/assetLocations.js';
@@ -242,9 +246,100 @@ export function initDatabase() {
     seedDefaultData();
     normalizeStoredLocations(db);
     removeExactDuplicateLoans();
+    migrateLegacyPartialReturns();
     ensureAvailableAssetCustody(db);
     ensureDepartmentDirectory(db);
   });
+}
+
+/** Split pre-link partial-return rows and reconcile assets already recorded as returned. */
+function migrateLegacyPartialReturns() {
+  const candidates = db.prepare(`
+    SELECT * FROM loans
+    WHERE LOWER(COALESCE(return_status, '')) = 'partial'
+      AND COALESCE(NULLIF(return_date, ''), NULLIF(returned_date, '')) IS NOT NULL
+      AND COALESCE(return_group_id, '') = ''
+      AND COALESCE(return_parent_id, '') = ''
+      AND COALESCE(return_remaining_id, '') = ''
+  `).all().flatMap((loan) => {
+    let equipment = {}, received = {};
+    try { equipment = JSON.parse(loan.equipment_json || '{}'); } catch { /* Leave malformed legacy records unchanged. */ }
+    try { received = JSON.parse(loan.returned_equipment_json || '{}'); } catch { /* Leave malformed legacy records unchanged. */ }
+    const issued = { ...equipment, Laptop: loan.asset_code || equipment.Laptop || '', Others: loan.others || equipment.Others || '' };
+    const split = splitReturnedEquipment(issued, received);
+    const hasReturnedItems = EQUIPMENT_KEYS.some((key) => {
+      const value = String(split.returned[key] ?? '').trim();
+      return value && value !== '0';
+    });
+    return split.hasRemaining && hasReturnedItems ? [{ loan, issued, received, split }] : [];
+  });
+  if (!candidates.length) return;
+
+  createSnapshot(`Before migration: split ${candidates.length} legacy partial return${candidates.length === 1 ? '' : 's'}`);
+  db.exec('BEGIN TRANSACTION;');
+  try {
+    const activeRows = db.prepare(`
+      SELECT * FROM loans
+      WHERE COALESCE(NULLIF(return_date, ''), NULLIF(returned_date, '')) IS NULL
+        AND COALESCE(is_archived, 0) = 0
+        AND (COALESCE(pickup_date, '') <> '' OR status = 'Active')
+    `).all();
+    const hasOtherActiveCustody = (sourceId, assetCode) => activeRows.some((row) => {
+      if (row.id === sourceId) return false;
+      let equipment = {};
+      try { equipment = JSON.parse(row.equipment_json || '{}'); } catch { return false; }
+      return [row.asset_code, equipment.Monitor].some((code) => String(code || '').trim().toLowerCase() === assetCode.toLowerCase());
+    });
+    const hasReturnHistory = db.prepare(`
+      SELECT id FROM ownership_history
+      WHERE asset_code = ? COLLATE NOCASE AND LOWER(COALESCE(new_owner, '')) = LOWER(?)
+        AND reason = 'Device Returned' AND date = ?
+      LIMIT 1
+    `);
+    const insertHistory = db.prepare(`
+      INSERT INTO ownership_history (id, asset_code, previous_owner, new_owner, date, reason, notes, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    let migrated = 0;
+    for (const { loan, issued, received, split } of candidates) {
+      const returnDate = loan.return_date || loan.returned_date;
+      const remainingLoan = splitPartialReturn(db, loan, issued, received, returnDate, loan.note || '');
+      if (!remainingLoan) continue;
+      migrated++;
+
+      const borrowers = new Set([loan.assignee, loan.knox_id].map((value) => String(value || '').trim().toLowerCase()).filter(Boolean));
+      for (const key of DEVICE_KEYS) {
+        const code = String(split.returned[key] || '').trim();
+        if (!code || code === '0') continue;
+        const asset = db.prepare('SELECT id, code, owner, status FROM assets WHERE code = ? COLLATE NOCASE').get(code);
+        if (!asset) continue;
+        const ownerKey = String(asset.owner || '').trim().toLowerCase();
+        const ownerIsBorrower = borrowers.has(ownerKey);
+        const ownerIsIt = ownerKey === DEFAULT_OWNER.toLowerCase();
+        if (!ownerIsBorrower && !ownerIsIt) continue;
+        if (hasOtherActiveCustody(loan.id, asset.code.trim().toLowerCase())) continue;
+
+        if (ownerIsBorrower || asset.status !== 'Available') returnAssetToIt(db, asset.code, returnDate);
+        if (!hasReturnHistory.get(asset.code, DEFAULT_OWNER, returnDate)) {
+          insertHistory.run(
+            `hist-${randomUUID()}`,
+            asset.code,
+            asset.owner || loan.assignee,
+            DEFAULT_OWNER,
+            returnDate,
+            'Device Returned',
+            `Legacy partial return reconciled from loan ${loan.id}.`,
+            new Date().toISOString(),
+          );
+        }
+      }
+    }
+    db.exec('COMMIT;');
+    console.info(`Split ${migrated} legacy partial return record${migrated === 1 ? '' : 's'} and reconciled returned device history.`);
+  } catch (error) {
+    db.exec('ROLLBACK;');
+    console.warn('Could not migrate legacy partial returns:', error.message);
+  }
 }
 
 function removeExactDuplicateLoans() {

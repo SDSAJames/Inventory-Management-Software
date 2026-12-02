@@ -87,9 +87,15 @@ export default function LoanTable({
   const showStatus = !scheduled;
 
   const columns = useMemo(() => {
-    const visibility = { pickupDate: showPickupDate, returnDate: showReturnDate, status: showStatus, location: showLocation };
+    const visibility = {
+      pickupDate: showPickupDate,
+      returnDate: showReturnDate,
+      status: showStatus,
+      location: showLocation,
+      lastModified: showLastModified,
+    };
     const visible = COLUMNS.filter((column) => visibility[column.key] !== false);
-    return [...CONTEXT_COLUMNS.filter((column) => column.key === 'readyForPickup' ? showPickupReadiness : scheduled), ...visible, ...(showLastModified ? [COLUMNS.find((column) => column.key === 'lastModified')] : [])];
+    return [...CONTEXT_COLUMNS.filter((column) => column.key === 'readyForPickup' ? showPickupReadiness : scheduled), ...visible];
   }, [scheduled, showPickupReadiness, showPickupDate, showReturnDate, showStatus, showLocation, showLastModified]);
   const totalColumns = columns.length + 1;
 

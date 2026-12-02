@@ -2,7 +2,7 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Specification Version** | **v1.31.0** |
+| **Specification Version** | **v1.31.1** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Specification Status** | Approved / Production Architecture |
 | **Release Date** | December 2, 2026 |
@@ -312,6 +312,8 @@ When a loan is returned via `returnLoan(loanId)`:
 
 Scheduled records cannot be returned through full edit, direct return, or bulk return before pickup. Historical return records remain editable. Clearing an existing holder or explicitly selecting Available records IT custody and a persistent history event; linked pickup records check in only the affected device, preserving outstanding equipment. Startup and exchange restoration repair older Available records with missing IT custody/history once, labeling observation time when the historical return date is unknown.
 
+`POST /api/loans/:id/return` uses shared equipment accounting to store the received items on a completed Returned row and create a linked active/overdue row with only outstanding items. Returned asset tags are matched case-insensitively before asset custody and ownership history are updated. At startup, the server snapshots and converts legacy partial-return rows that have no return links; it reconciles returned-device ownership only when the recorded borrower still holds the asset and no other active custody exists.
+
 The Scheduled table and expanded details omit return information. Overdue omits the return-date column and expanded return time, and return-date records are grouped as Returned before overdue classification.
 
 ### 4.4 Pending Schedule Presentation
@@ -558,7 +560,7 @@ Overview passes location selection from the location distribution chart and lege
 
 LoanForm supports additional complete Business traveler schedules. The additional cards are rendered after the primary schedule's fields, with Add user following the cards. Each added form initializes with the primary form's location, start date, due date, and Laptop/PC and Monitor request flags, and has independent identity, pickup, asset, accessory, monitor and notes fields. Each is validated and saved as a separate loan record. The Department field is omitted for Business traveler records.
 
-LoanTable conditionally adds a sortable Last modified column for the All records category, using the API’s `changedAt` value and a Not recorded fallback for legacy loans.
+LoanTable conditionally adds exactly one sortable Last modified column for the All records category, using the API’s `changedAt` value and a Not recorded fallback for legacy loans.
 
 ### Assignment activity attribution and date integrity
 

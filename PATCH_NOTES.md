@@ -6,6 +6,28 @@ This file is generated from [`src/data/patchHistory.js`](src/data/patchHistory.j
 
 The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.31.1] — 2026-12-02
+
+### Reconcile Partial Returns and Fix All Records Columns
+
+Keep returned equipment, outstanding items, asset ownership history and table columns consistent.
+
+#### Highlights
+- Convert older partial-return records into linked returned and unreturned records.
+- Remove the duplicate Last modified column in All records.
+
+#### Partial Returns
+
+- On startup, back up and split legacy partial-return records that still contain both returned and outstanding equipment.
+- Reconcile returned device ownership and add missing return history when the same borrower still holds the registered asset.
+- Match returned asset tags without case sensitivity so a checked-in laptop or monitor is not left on the unreturned record.
+
+#### Assignments & Pickups
+
+- Render the Last modified column once in All records, keeping each row aligned with its header.
+
+---
+
 ## [1.31.0] — 2026-12-02
 
 ### Delete Restore Points and Fork Partial Returns
