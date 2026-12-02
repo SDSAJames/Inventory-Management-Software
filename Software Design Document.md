@@ -2,7 +2,7 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Document Version** | **v1.28.0** |
+| **Document Version** | **v1.29.1** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Document Status** | Approved / Production Specification |
 | **Release Date** | December 2, 2026 |
@@ -313,7 +313,7 @@ The frontend application provides operational views through the left sidebar, ad
 1. **Operations Dashboard (`/`)**:
    - Separate asset KPI cards for Total assets, Available now, Assigned assets, Loaned assets, Broken assets and Under repair, plus distinct Overdue loans, Unreturned records and Current business travelers counts.
    - Interactive category and location distribution diagrams with counts and percentages.
-   - Asset cards filter the full-width Recently updated table by the corresponding asset status. Overdue and Unreturned record cards navigate to the matching Assignments & Pickups tab.
+   - Asset cards filter the full-width Recently updated table by the corresponding asset status. Clicking a location filters the same table to its assets. Switching the active card or location resets pagination to page 1. Overdue and Unreturned record cards navigate to the matching Assignments & Pickups tab.
 2. **Asset Register (`/assets`)**:
    - Complete inventory data grid with multi-column filtering (Status, Category, Location, Search term across all fields).
    - Category choices appear beside the selected-row count and wrap onto another line when the menu is too long.
@@ -326,18 +326,18 @@ The frontend application provides operational views through the left sidebar, ad
    - Employee laptop handovers are assignments; business traveler handovers are loans. Both share the Scheduled pickup list; picked-up employees appear under Assigned and business travelers under Loans. At pickup, laptop and monitor locations follow the borrower's department, while the custody record retains the rental location. Return records capture the laptop asset number actually received. Navigation and page headings use Assignments & Pickups; the `/loans` address is retained.
    - Knox ID is the only required field in the add form; full name and PC assignment are optional. A Picked up checkbox beside Due date reveals the pickup-date field for an existing handover.
    - PC search includes Laptop, MES PC, and PC categories; monitor search accepts registered Monitor/Monitors assets. The main table displays PC asset numbers instead of sequence numbers.
-   - Active, Scheduled, Overdue, Returned, and Unreturned (partial return) custody management.
+   - Active, Scheduled, Overdue, Returned, and Unreturned (partial return or transfer residue) custody views.
    - Employee and traveler requests without pickup dates remain in Scheduled. Scheduled rows show Assignee and omit pickup date, return date, and status columns.
    - Scheduled columns start with Action, Pickup readiness, and Borrower type. Return time is hidden from expanded Scheduled details and scheduled full editing. Overdue omits the return-date column and expanded return time; records with a return date cannot be overdue.
    - Transfers can fulfill an existing schedule selected by Knox ID. Traveler recipients require reviewed start and end dates. Pickup timestamps display in local time, and generated notes use readable recipient details.
    - Equipment transfers accept a destination location and apply it to the recipient custody record and registered transferred assets.
    - Rental location accepts typed values with Directory suggestions. Full editing and pickup retain the requested PC and monitor checkboxes; pickup assigns actual PC and monitor asset numbers.
-   - Return forms use checkboxes to select returned devices and accessories, with asset fields aligned on the device row and accessory counts in compact fields beside wider item labels. A partial return splits received equipment into a completed Returned record and remaining items into a linked active or overdue record. Missing registered laptops and monitors display their asset numbers. Returned quantities display all recorded equipment, including USB Dongle, monitor, Ethernet cable, and other items. Edit full details exposes the shared returned-equipment controls only for records with an actual return. Corrections recalculate Complete/Partial status and refresh Unreturned membership while preserving current asset custody.
+   - Return forms use checkboxes to select returned devices and accessories, with asset fields aligned on the device row and accessory counts in compact fields beside wider item labels. A partial return splits received equipment into a completed Returned record and remaining items into a linked active or overdue record. Unreturned includes those rows and source records retaining equipment after a partial transfer. Missing registered laptops and monitors display their asset numbers. Returned quantities display all recorded equipment, including USB Dongle, monitor, Ethernet cable, and other items. Edit full details exposes the shared returned-equipment controls only for records with an actual return. Corrections recalculate Complete/Partial status and refresh outstanding-item membership while preserving current asset custody.
    - Expand a picked-up outstanding loan to transfer all items or selected quantities to another owner. A different Knox ID is required; assignee name is optional. A partial transfer creates an archived Transferred record for moved items, preserves the original active loan for remaining items, and links both records to the recipient custody record and device ownership history. Fully transferred sources are archived as Transferred without a physical return.
    - One-click **"Confirm Pickup"** and **"Return Asset"** workflows.
    - Search across loan fields with selectable field and status filters.
    - Editable accessory checklist and supporting loan details during pickup and return.
-   - Mark scheduled incomer equipment as ready for pickup; track returned accessory quantities separately and list outstanding items in the Unreturned section.
+   - Mark scheduled incomer equipment as ready for pickup; track returned accessory quantities separately and list outstanding items in Unreturned.
 4. **In & Out Calendar (`/calendar`)**:
    - Universal schedule calendar tracking hardware checkouts (Out / Departure) and returns (In / Return) across all enterprise personnel.
    - Encompasses all requester types, displaying both standard SPE Employees and mobile Business Travelers.
@@ -453,7 +453,7 @@ Wide record tables remain inside shrinking panel/grid tracks with local horizont
 
 ### Dashboard count semantics
 
-Asset counts are derived from inventory status: Available, Assigned, On loan, Damaged (displayed as Broken assets) and Under repair, alongside Total assets. Overdue loans and Unreturned records are independent record counts using the same lifecycle grouping as Assignments & Pickups; a partial return does not become an overdue loan merely because equipment remains outstanding. Records with no tracked PC or monitor still count when accessories remain. These record cards open the corresponding tab instead of filtering assets.
+Asset counts are derived from inventory status: Available, Assigned, On loan, Damaged (displayed as Broken assets) and Under repair, alongside Total assets. Overdue loans and Unreturned records are independent record counts using the same lifecycle grouping as Assignments & Pickups; a partial return or transfer does not become an overdue loan merely because equipment remains outstanding. Records with no tracked PC or monitor still count when accessories remain. These record cards open the corresponding tab instead of filtering assets.
 
 Current business travelers is a distinct-person count shared by Overview, the sidebar badge and Business Travelers. Only business travelers with actual picked-up active or overdue equipment, or partial returns with outstanding items, qualify. Identity uses a trimmed, case-insensitive Knox ID with a real-name fallback only when ID is absent. Schedules, full returns, transfers, employees and contractors are excluded. Multiple qualifying custody records contribute one person; missing identities and event dates are not invented.
 
@@ -473,4 +473,4 @@ In & Out and Business Travelers calendars share the same visibility controls and
 
 ## 9. Version Control & History
 
-Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.28.0**.
+Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.29.1**.

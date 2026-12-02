@@ -6,6 +6,44 @@ This file is generated from [`src/data/patchHistory.js`](src/data/patchHistory.j
 
 The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.29.1] — 2026-12-02
+
+### Unify Outstanding Equipment in Unreturned
+
+Use one Unreturned tab for remaining equipment after partial returns and transfers.
+
+#### Highlights
+- Remove the redundant Return Residue tab.
+- Keep all partial-return and partial-transfer residue together in Unreturned.
+
+#### Assignments & Pickups
+
+- Show one Unreturned tab for equipment remaining after partial returns or transfers.
+
+---
+
+## [1.29.0] — 2026-12-02
+
+### Track Partial Return and Transfer Residue
+
+Add a Return Residue tab and include partially transferred equipment in Unreturned.
+
+#### Highlights
+- Find remaining items after a partial return in Return Residue.
+- Track partial-transfer source records in Unreturned.
+
+#### Assignments & Pickups
+
+- Add a Return Residue tab for active or overdue records that contain the items left after a partial return.
+- Include active source records with linked partial-transfer events in Unreturned.
+- Keep transfer links on partial-transfer source rows so residue remains traceable.
+
+#### Overview
+
+- Reset the asset table to page 1 when switching between location and dashboard filter views.
+
+---
+
 ## [1.28.0] — 2026-12-02
 
 ### Show Last Modified in All Assignment Records

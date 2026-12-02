@@ -94,7 +94,7 @@ export default function OverviewPage() {
               />)}
               <StatCard label="Overdue loans" value={overdue.length} note="Past-due custody records" variant="alert"
                 onClick={() => navigate('/loans?tab=overdue')} />
-              <StatCard label="Unreturned records" value={unreturned.length} note="Partial returns, items missing" variant="alert"
+              <StatCard label="Unreturned records" value={unreturned.length} note="Items left after returns or transfers" variant="alert"
                 onClick={() => navigate('/loans?tab=unreturned')} />
               <StatCard label="Business travelers" value={currentTravelers} note="Unique people holding equipment"
                 onClick={() => navigate('/business-travelers')} />
@@ -149,7 +149,7 @@ export default function OverviewPage() {
           </div>
           <AssetTable
             assets={displayedAssets}
-            pageSize={pageSize} resetKey={activeFilter} initialSort={{ key: 'activityTime', dir: 'desc' }} showLatestChange
+            pageSize={pageSize} resetKey={JSON.stringify([activeFilter, selectedLocation])} initialSort={{ key: 'activityTime', dir: 'desc' }} showLatestChange
             selectedIds={selectedIds} onToggleSelect={handleToggleSelect}
             onToggleSelectAll={handleToggleSelectAll} onRangeSelect={handleRangeSelect}
             showUpdatedDate={true}

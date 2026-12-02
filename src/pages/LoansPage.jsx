@@ -506,7 +506,7 @@ export default function LoansPage() {
         <button
           className={`loan-tab ${category === 'unreturned' ? 'active overdue-tab' : ''} ${unreturnedLoans.length > 0 ? 'tab-has-alert' : ''}`}
           onClick={() => setCategory('unreturned')}
-          title={hasSearch ? `${filteredUnreturnedLoans.length} matching of ${unreturnedLoans.length} partial returns` : `${unreturnedLoans.length} partial return${unreturnedLoans.length === 1 ? '' : 's'} with equipment outstanding`}
+          title={hasSearch ? `${filteredUnreturnedLoans.length} matching of ${unreturnedLoans.length} records with equipment outstanding` : `${unreturnedLoans.length} records with equipment outstanding`}
         >
           <span className="category-dot overdue-dot">●</span>
           Unreturned
@@ -543,7 +543,7 @@ export default function LoansPage() {
           <span>📦 <strong>Returned & archived:</strong> Completed assignments and loans. Click <strong>↶ Revert</strong> if returned by mistake to move back to Active.</span>
         )}
         {category === 'unreturned' && (
-          <span>⚠️ <strong>Equipment outstanding:</strong> Returned records with accessories still missing. Expand a row to see which items were not returned.</span>
+          <span>⚠️ <strong>Equipment outstanding:</strong> Remaining equipment after a partial return or transfer. Expand a row to see what is still with each owner.</span>
         )}
         {category === 'all' && (
           <span>🗂️ <strong>All records:</strong> Complete assignment, loan, and pickup history with full status management.</span>

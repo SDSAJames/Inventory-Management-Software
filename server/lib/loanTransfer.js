@@ -103,13 +103,17 @@ export function transferLoan(database, id, { knoxId, assignee = '', assigneeType
       const splitColumns = Object.keys(transferRecord);
       database.prepare(`INSERT INTO loans (${splitColumns.join(',')}) VALUES (${splitColumns.map(() => '?').join(',')})`).run(...splitColumns.map((key) => transferRecord[key]));
     }
-    database.prepare('UPDATE loans SET asset_code = ?, equipment_json = ?, others = ?, note = ?, status = ?, is_archived = ? WHERE id = ?').run(
+    const sourceTransferLineage = !complete && loanColumns.has('transfer_group_id')
+      ? ', transfer_group_id = ?, transfer_recipient_id = ?'
+      : '';
+    database.prepare(`UPDATE loans SET asset_code = ?, equipment_json = ?, others = ?, note = ?, status = ?, is_archived = ?${sourceTransferLineage} WHERE id = ?`).run(
       complete ? source.asset_code : remaining.Laptop || '',
       complete ? source.equipment_json || JSON.stringify(equipment) : JSON.stringify(remaining),
       complete ? source.others || '' : remaining.Others || '',
       [source.note, sourceTransferNote].filter(Boolean).join('\n'),
       complete ? 'Transferred' : source.status,
       complete ? 1 : 0,
+      ...(!complete && loanColumns.has('transfer_group_id') ? [transferGroupId, target.id] : []),
       source.id,
     );
     if (complete && loanColumns.has('transfer_group_id')) database.prepare('UPDATE loans SET transfer_group_id = ?, transfer_recipient_id = ? WHERE id = ?').run(transferGroupId, target.id, source.id);

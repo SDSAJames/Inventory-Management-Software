@@ -9,6 +9,34 @@ export const PATCH_HISTORY = [
   {
     version: APP_VERSION,
     date: '2026-12-02',
+    title: 'Unify Outstanding Equipment in Unreturned',
+    tag: 'Patch',
+    type: 'patch',
+    summary: 'Use one Unreturned tab for remaining equipment after partial returns and transfers.',
+    highlights: ['Remove the redundant Return Residue tab.', 'Keep all partial-return and partial-transfer residue together in Unreturned.'],
+    sections: [{ heading: 'Assignments & Pickups', badge: 'UI', items: [
+      'Show one Unreturned tab for equipment remaining after partial returns or transfers.',
+    ] }],
+  },
+  {
+    version: '1.29.0',
+    date: '2026-12-02',
+    title: 'Track Partial Return and Transfer Residue',
+    tag: 'Minor',
+    type: 'minor',
+    summary: 'Add a Return Residue tab and include partially transferred equipment in Unreturned.',
+    highlights: ['Find remaining items after a partial return in Return Residue.', 'Track partial-transfer source records in Unreturned.'],
+    sections: [{ heading: 'Assignments & Pickups', badge: 'Feature', items: [
+      'Add a Return Residue tab for active or overdue records that contain the items left after a partial return.',
+      'Include active source records with linked partial-transfer events in Unreturned.',
+      'Keep transfer links on partial-transfer source rows so residue remains traceable.',
+    ] }, { heading: 'Overview', badge: 'Fix', items: [
+      'Reset the asset table to page 1 when switching between location and dashboard filter views.',
+    ] }],
+  },
+  {
+    version: '1.28.0',
+    date: '2026-12-02',
     title: 'Show Last Modified in All Assignment Records',
     tag: 'Minor',
     type: 'minor',
@@ -20,7 +48,7 @@ export const PATCH_HISTORY = [
     ] }],
   },
   {
-    version: APP_VERSION,
+    version: '1.28.0',
     date: '2026-12-02',
     title: 'Replace Date Segments on Focus',
     tag: 'Patch',
@@ -32,7 +60,7 @@ export const PATCH_HISTORY = [
     ] }],
   },
   {
-    version: APP_VERSION,
+    version: '1.28.0',
     date: '2026-12-02',
     title: 'Clarify Transfer Dates and Equipment Change History',
     tag: 'Patch',
