@@ -15,8 +15,11 @@ export default function UsersPage() {
   const { user: currentUser } = useAuth();
   const toast = useToast();
   const [users, setUsers] = useState([]);
+  const [auditLogs, setAuditLogs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [auditLoading, setAuditLoading] = useState(true);
   const [error, setError] = useState('');
+  const [auditError, setAuditError] = useState('');
   const [search, setSearch] = useState('');
   const [refresh, setRefresh] = useState(0);
   const [dialog, setDialog] = useState(null);
@@ -27,9 +30,14 @@ export default function UsersPage() {
     let active = true;
     setLoading(true);
     setError('');
+    setAuditLoading(true);
+    setAuditError('');
     api.auth.getUsers().then((result) => { if (active) setUsers(result.users || []); })
       .catch((failure) => { if (active) setError(failure.message || 'Could not load accounts.'); })
       .finally(() => { if (active) setLoading(false); });
+    api.stats.getAuditLogs({ limit: 100, page: 1 }).then((result) => { if (active) setAuditLogs(result.logs || []); })
+      .catch((failure) => { if (active) setAuditError(failure.message || 'Could not load server activity.'); })
+      .finally(() => { if (active) setAuditLoading(false); });
     return () => { active = false; };
   }, [isAdmin, refresh]);
 
@@ -60,11 +68,11 @@ export default function UsersPage() {
           <input id="account-search" type="search" value={search} placeholder="Name, Knox ID or role" onChange={(event) => setSearch(event.target.value)} />
         </div>
         <span role="status">{visibleUsers.length} of {users.length} accounts</span>
-        <button type="button" className="button ghost" disabled={loading} onClick={() => setRefresh((value) => value + 1)}>Refresh</button>
+        <button type="button" className="button ghost" disabled={loading || auditLoading} onClick={() => setRefresh((value) => value + 1)}>Refresh</button>
       </div>
       {error && <p className="admin-error" role="alert">{error}</p>}
       {loading ? <p role="status">Loading accounts…</p> : <div className="table-wrap"><table className="admin-table">
-        <thead><tr><th>Name</th><th>Knox ID</th><th>Role</th><th>Title</th><th>Last sign in</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Name</th><th>Knox ID</th><th>Role</th><th>Title</th><th title="Time of the account's most recent successful sign-in">Last access date</th><th>Actions</th></tr></thead>
         <tbody>{visibleUsers.map((account) => <tr key={account.id}>
           <td><strong>{account.full_name || '—'}</strong>{account.id === currentUser.id && <div className="admin-secondary">You</div>}</td>
           <td>{accountKnoxId(account) || '—'}</td><td><span className="assignee-badge">{account.role === 'ADMIN' ? 'Admin' : 'Operator'}</span></td>
@@ -76,6 +84,30 @@ export default function UsersPage() {
           </div></td>
         </tr>)}
           {!visibleUsers.length && <tr><td colSpan={6}>{search ? 'No accounts match your search.' : 'No accounts are available.'}</td></tr>}
+        </tbody>
+      </table></div>}
+    </section>
+    <section className="panel admin-panel">
+      <div className="panel-heading"><div><h3>Server access &amp; activity</h3><p className="view-subtitle">Latest 100 API requests and recorded account or inventory actions. Request details include client IP, route, status and browser agent.</p></div></div>
+      {auditError && <p className="admin-error" role="alert">{auditError}</p>}
+      {auditLoading ? <p role="status">Loading server activity…</p> : <div className="table-wrap"><table className="admin-table">
+        <thead><tr><th>Time</th><th>User / login attempt</th><th>Client IP</th><th>Request / action</th><th>Result</th></tr></thead>
+        <tbody>{auditLogs.map((log) => {
+          const request = log.action === 'API_REQUEST';
+          const details = log.details || {};
+          const action = request
+            ? `${details.method || ''} ${details.path || log.entity_id || ''}`.trim()
+            : `${log.action}${log.entity_type ? ` · ${log.entity_type}` : ''}${log.entity_id ? ` · ${log.entity_id}` : ''}`;
+          const actor = log.username && log.username !== 'SYSTEM' ? log.username : details.attemptedLogin || 'Anonymous / system';
+          const result = request
+            ? `${details.statusCode ?? '—'}${details.durationMs != null ? ` · ${details.durationMs} ms` : ''}`
+            : 'Recorded';
+          return <tr key={log.id}>
+            <td>{dateLabel(log.created_at)}</td><td>{actor}</td><td>{details.clientIp || '—'}</td>
+            <td title={details.userAgent || undefined}>{action}</td><td>{result}</td>
+          </tr>;
+        })}
+          {!auditLogs.length && <tr><td colSpan={5}>{auditError ? 'Server activity could not be loaded.' : 'No server activity has been recorded.'}</td></tr>}
         </tbody>
       </table></div>}
     </section>

@@ -162,5 +162,6 @@ export const api = {
     revert: (snapshotId) => request('/exchange/revert', { method: 'POST', body: snapshotId ? { snapshotId } : {} }),
     getBackupStatus: () => request('/exchange/backup-status'),
     createBackup: (description = '') => request('/exchange/backup', { method: 'POST', body: { description } }),
+    deleteBackup: (id) => request(`/exchange/backup/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   },
 };

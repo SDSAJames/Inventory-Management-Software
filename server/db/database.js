@@ -362,7 +362,7 @@ function seedDefaultData() {
  */
 export function logAudit(action, entityType, entityId, details = {}, user = null) {
   try {
-    const id = `aud-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    const id = `aud-${randomUUID()}`;
     const now = new Date().toISOString();
     db.prepare(`
       INSERT INTO audit_logs (id, action, entity_type, entity_id, details_json, user_id, username, created_at)

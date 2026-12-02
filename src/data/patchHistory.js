@@ -9,6 +9,48 @@ export const PATCH_HISTORY = [
   {
     version: APP_VERSION,
     date: '2026-12-02',
+    title: 'Delete Restore Points and Fork Partial Returns',
+    tag: 'Minor',
+    type: 'minor',
+    summary: 'Allow admins to remove selected restore points and immediately separate returned and outstanding items.',
+    highlights: ['Delete restore points after confirmation.', 'Keep the returned record and outstanding equipment record separate in the UI.'],
+    sections: [{ heading: 'Backup & Restore', badge: 'Feature', items: [
+      'Add a confirmed admin-only delete action for individual restore points.',
+      'Record restore point deletion in the audit log.',
+    ] }, { heading: 'Partial Returns', badge: 'Fix', items: [
+      'Fork partial returns in the browser cache into a completed Returned record and a linked active or overdue record, matching the server split.',
+      'Replace the temporary outstanding row with the persisted linked record after the server confirms the return.',
+    ] }],
+  },
+  {
+    version: '1.30.0',
+    date: '2026-12-02',
+    title: 'Record Server Access for Forensic Review',
+    tag: 'Minor',
+    type: 'minor',
+    summary: 'Audit API requests with client and response details, and show recent activity to admins.',
+    highlights: ['Record user, client IP, route, status, response time and browser agent for API requests.', 'Review the latest access requests and recorded actions in User Management.'],
+    sections: [{ heading: 'Security & User Management', badge: 'Feature', items: [
+      'Record API request method, path, response status, duration, client IP, remote address and browser agent, including denied requests and login attempts.',
+      'Show recent request and saved-action audit events to admins without storing request bodies, passwords or query strings.',
+      'Keep the Last access date label tied to the most recent successful sign-in.',
+    ] }],
+  },
+  {
+    version: '1.29.2',
+    date: '2026-12-02',
+    title: 'Label User Last Access Date',
+    tag: 'Patch',
+    type: 'patch',
+    summary: 'Label the recorded most recent sign-in timestamp as the user’s last access date.',
+    highlights: ['Show Last access date in User Management.', 'Clarify that the timestamp reflects the latest successful sign-in.'],
+    sections: [{ heading: 'User Management', badge: 'UI', items: [
+      'Rename the Last sign in column to Last access date and clarify its sign-in timestamp meaning.',
+    ] }],
+  },
+  {
+    version: '1.29.1',
+    date: '2026-12-02',
     title: 'Unify Outstanding Equipment in Unreturned',
     tag: 'Patch',
     type: 'patch',

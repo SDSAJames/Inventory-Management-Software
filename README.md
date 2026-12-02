@@ -1,4 +1,4 @@
-# StarPlus Energy Asset Management System (v1.29.1)
+# StarPlus Energy Asset Management System (v1.31.0)
 
 > **High-reliability IT equipment asset index and custody management portal.**  
 > Built for StarPlus Energy operations deployed on a corporate intranet server, accessible by workstations across the company network with centralized SQLite database persistence, tab-delimited TXT data import (extracted from Excel), 1:1 Excel XLSX export interoperability, and real-time state synchronization.
@@ -53,8 +53,8 @@ The **StarPlus Energy Asset Management System (SPE-AMS)** serves as the central 
 6. **Asset & Organization Directory (`/directory`)**: Manage asset categories, statuses, departments, and locations. Add custom statuses here or from asset forms. Search and sort directory entries, and manage them with Select, Edit and bulk deletion. Rename in-use locations to update linked asset and assignment/loan records; an existing destination name merges the locations. Deletion is restricted to unused values. Card headings stay pinned while lists scroll.
 7. **Data Exchange (`/exchange`)**: Tab-delimited TXT import, reference-format `.xlsx` export and interactive preview. Restore point history is managed separately in Backup & Restore. Loan imports share matching rules with the preview and client merge to update existing records even when import IDs change.
 8. **Patch History & Changelog (`/patch-history` & `/changelog`)**: Dedicated release notes view with a version dropdown, keyword search, type toggles, and detailed per-version changelogs. Also accessible anywhere via the TopBar version button and bottom-left Sidebar footer.
-9. **Backup & Restore (`/backups`, admin only)**: Create a manual inventory restore point, refresh the history, or restore a selected snapshot after confirmation. A compact contained table shows up to 50 restore points, newest first. Restoring inventory does not change user accounts.
-10. **User Management (`/users`, admin only)**: Search, create, edit and delete accounts, assign Admin/Operator roles, and reset passwords. New and reset passwords require at least six characters.
+9. **Backup & Restore (`/backups`, admin only)**: Create a manual inventory restore point, refresh the history, restore a selected snapshot, or permanently delete a selected restore point after confirmation. A compact contained table shows up to 50 restore points, newest first. Restoring inventory does not change user accounts.
+10. **User Management (`/users`, admin only)**: Search, create, edit and delete accounts, assign Admin/Operator roles, reset passwords, review each account’s last access date (most recent successful sign-in), and inspect recent server access and activity logs with client IPs. Request bodies and passwords are not logged.
 11. **My Profile (`/profile`)**: Click your name in the top bar to view your account. Username and Knox ID are one account identity, shown as a single **Knox ID** field. Admins can edit their Knox ID, name and job title; operators see read-only account details and can change only their own password, using the current password and a new password of at least six characters.
 
 ---

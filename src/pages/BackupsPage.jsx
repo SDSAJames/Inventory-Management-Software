@@ -24,6 +24,7 @@ export default function BackupsPage() {
   const [description, setDescription] = useState('');
   const [busy, setBusy] = useState(false);
   const [restoreTarget, setRestoreTarget] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -73,13 +74,26 @@ export default function BackupsPage() {
     }
   };
 
+  const deleteBackup = async () => {
+    if (!deleteTarget || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api.exchange.deleteBackup(deleteTarget.id);
+      setHistory((previous) => previous.filter((snapshot) => snapshot.id !== deleteTarget.id));
+      toast('Restore point deleted');
+      setDeleteTarget(null);
+    } catch (failure) { setError(failure.message || 'Could not delete restore point.'); }
+    finally { setBusy(false); }
+  };
+
   if (!isAdmin) return <p className="admin-error" role="alert">Admin access is required.</p>;
   return <div className="admin-page">
     <div className="view-header">
       <p className="view-subtitle">Create restore points and recover inventory records. Automatic restore points are saved before imports and restores.</p>
       <button type="button" className="button ghost" disabled={busy || loading} onClick={() => setRefresh((value) => value + 1)}>Refresh history</button>
     </div>
-    {(historyError || (error && !restoreTarget)) && <p className="admin-error" role="alert">{error || historyError}</p>}
+    {(historyError || (error && !restoreTarget && !deleteTarget)) && <p className="admin-error" role="alert">{error || historyError}</p>}
     <section className="panel admin-panel">
       <form className="admin-toolbar" onSubmit={createBackup}>
         <div className="field"><label htmlFor="backup-note">Restore point note (optional)</label>
@@ -94,7 +108,10 @@ export default function BackupsPage() {
           <tbody>{history.map((snapshot) => <tr key={snapshot.id}>
             <td><time dateTime={snapshot.created_at}>{savedAt(snapshot.created_at)}</time></td>
             <td>{snapshot.description || 'Database restore point'}</td>
-            <td><button type="button" className="button ghost" disabled={busy || loading} onClick={() => { setError(''); setRestoreTarget(snapshot); }}>Restore</button></td>
+            <td><div className="backup-history-actions">
+              <button type="button" className="button ghost" disabled={busy || loading} onClick={() => { setError(''); setRestoreTarget(snapshot); }}>Restore</button>
+              <button type="button" className="button danger" disabled={busy || loading} onClick={() => { setError(''); setDeleteTarget(snapshot); }}>Delete</button>
+            </div></td>
           </tr>)}
           {!history.length && <tr><td colSpan={3}>{loading ? 'Loading history…' : historyError ? 'History could not be loaded. Use Refresh history to try again.' : 'No restore points yet. Create one above or import inventory to save one automatically.'}</td></tr>}</tbody>
         </table>
@@ -109,6 +126,17 @@ export default function BackupsPage() {
         <p>Inventory records will be replaced with this restore point. The current database is saved as another restore point first. User accounts are kept.</p>
         <div className="form-actions"><button type="button" className="button ghost" disabled={busy} onClick={() => setRestoreTarget(null)}>Cancel</button>
           <button type="button" className="button danger" disabled={busy} onClick={restore}>{busy ? 'Restoring…' : 'Restore database'}</button></div>
+      </div>}
+    </Modal>
+    <Modal open={Boolean(deleteTarget)} onClose={() => { if (!busy) setDeleteTarget(null); }}>
+      {deleteTarget && <div>
+        <h2>Delete restore point?</h2>
+        {error && <p className="admin-error" role="alert">{error}</p>}
+        <p><strong>{deleteTarget.description || 'Database restore point'}</strong></p>
+        <p>Saved {savedAt(deleteTarget.created_at)}</p>
+        <p>This permanently deletes the selected restore point. It does not change the current inventory.</p>
+        <div className="form-actions"><button type="button" className="button ghost" disabled={busy} onClick={() => setDeleteTarget(null)}>Cancel</button>
+          <button type="button" className="button danger" disabled={busy} onClick={deleteBackup}>{busy ? 'Deleting…' : 'Delete restore point'}</button></div>
       </div>}
     </Modal>
   </div>;

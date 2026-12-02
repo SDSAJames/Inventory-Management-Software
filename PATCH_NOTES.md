@@ -6,6 +6,62 @@ This file is generated from [`src/data/patchHistory.js`](src/data/patchHistory.j
 
 The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.31.0] — 2026-12-02
+
+### Delete Restore Points and Fork Partial Returns
+
+Allow admins to remove selected restore points and immediately separate returned and outstanding items.
+
+#### Highlights
+- Delete restore points after confirmation.
+- Keep the returned record and outstanding equipment record separate in the UI.
+
+#### Backup & Restore
+
+- Add a confirmed admin-only delete action for individual restore points.
+- Record restore point deletion in the audit log.
+
+#### Partial Returns
+
+- Fork partial returns in the browser cache into a completed Returned record and a linked active or overdue record, matching the server split.
+- Replace the temporary outstanding row with the persisted linked record after the server confirms the return.
+
+---
+
+## [1.30.0] — 2026-12-02
+
+### Record Server Access for Forensic Review
+
+Audit API requests with client and response details, and show recent activity to admins.
+
+#### Highlights
+- Record user, client IP, route, status, response time and browser agent for API requests.
+- Review the latest access requests and recorded actions in User Management.
+
+#### Security & User Management
+
+- Record API request method, path, response status, duration, client IP, remote address and browser agent, including denied requests and login attempts.
+- Show recent request and saved-action audit events to admins without storing request bodies, passwords or query strings.
+- Keep the Last access date label tied to the most recent successful sign-in.
+
+---
+
+## [1.29.2] — 2026-12-02
+
+### Label User Last Access Date
+
+Label the recorded most recent sign-in timestamp as the user’s last access date.
+
+#### Highlights
+- Show Last access date in User Management.
+- Clarify that the timestamp reflects the latest successful sign-in.
+
+#### User Management
+
+- Rename the Last sign in column to Last access date and clarify its sign-in timestamp meaning.
+
+---
+
 ## [1.29.1] — 2026-12-02
 
 ### Unify Outstanding Equipment in Unreturned

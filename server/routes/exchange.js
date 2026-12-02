@@ -76,6 +76,15 @@ exchangeRouter.post('/backup', authenticate, requireAdminAccount, (req, res) => 
   }
 });
 
+// DELETE /api/exchange/backup/:id (Admin only: delete a restore point)
+exchangeRouter.delete('/backup/:id', authenticate, requireAdminAccount, (req, res) => {
+  const backup = db.prepare('SELECT id, description, created_at FROM import_backups WHERE id = ?').get(req.params.id);
+  if (!backup) return res.status(404).json({ success: false, error: 'Restore point not found.' });
+  db.prepare('DELETE FROM import_backups WHERE id = ?').run(backup.id);
+  logAudit('DELETE_BACKUP', 'exchange', backup.id, { description: backup.description, createdAt: backup.created_at }, req.user);
+  return res.json({ success: true, deletedId: backup.id });
+});
+
 // POST /api/exchange/import (Protected: Import with automated rollback point)
 exchangeRouter.post('/import', authenticate, (req, res) => {
   const { assets = [], loans = [], overwrite = false } = req.body || {};

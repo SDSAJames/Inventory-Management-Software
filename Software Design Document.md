@@ -2,7 +2,7 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Document Version** | **v1.29.1** |
+| **Document Version** | **v1.31.0** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Document Status** | Approved / Production Specification |
 | **Release Date** | December 2, 2026 |
@@ -294,8 +294,8 @@ To safeguard corporate records against accidental overwrites or malformed text f
 2. **Client-Side Snapshot Buffering (`IMPORT_BACKUP_KEY`)**:
    - Concurrently, the frontend client caches a pre-import snapshot to `localStorage` under `IMPORT_BACKUP_KEY` via `saveImportBackup()`.
 3. **Admin Backup & Restore (`/backups`)**:
-   - Restore history and restoration actions live in the dedicated admin menu, separate from Data Exchange imports/exports. Admins can create a manual restore point, refresh the history and confirm restoration of a selected snapshot.
-   - A compact contained table lists up to 50 restore points in newest-first order.
+   - Restore history and management actions live in the dedicated admin menu, separate from Data Exchange imports/exports. Admins can create a manual restore point, refresh the history, confirm restoration of a selected snapshot, or permanently delete a selected point after confirmation.
+   - A compact contained table lists up to 50 restore points in newest-first order, with separate confirmed Restore and Delete actions for each point.
    - The Express server saves current inventory before restoring a selected snapshot transactionally; the client reloads the restored inventory. Accounts, roles and passwords remain unchanged by inventory restoration.
 
 ### 6.4 Loan Identity & Duplicate Repair
@@ -332,7 +332,7 @@ The frontend application provides operational views through the left sidebar, ad
    - Transfers can fulfill an existing schedule selected by Knox ID. Traveler recipients require reviewed start and end dates. Pickup timestamps display in local time, and generated notes use readable recipient details.
    - Equipment transfers accept a destination location and apply it to the recipient custody record and registered transferred assets.
    - Rental location accepts typed values with Directory suggestions. Full editing and pickup retain the requested PC and monitor checkboxes; pickup assigns actual PC and monitor asset numbers.
-   - Return forms use checkboxes to select returned devices and accessories, with asset fields aligned on the device row and accessory counts in compact fields beside wider item labels. A partial return splits received equipment into a completed Returned record and remaining items into a linked active or overdue record. Unreturned includes those rows and source records retaining equipment after a partial transfer. Missing registered laptops and monitors display their asset numbers. Returned quantities display all recorded equipment, including USB Dongle, monitor, Ethernet cable, and other items. Edit full details exposes the shared returned-equipment controls only for records with an actual return. Corrections recalculate Complete/Partial status and refresh outstanding-item membership while preserving current asset custody.
+   - Return forms use checkboxes to select returned devices and accessories, with asset fields aligned on the device row and accessory counts in compact fields beside wider item labels. A partial return forks the received equipment into a completed Returned record and remaining items into a linked active or overdue record; the browser cache shows the same split while the server saves it. Unreturned includes those remaining rows and source records retaining equipment after a partial transfer. Missing registered laptops and monitors display their asset numbers. Returned quantities display all recorded equipment, including USB Dongle, monitor, Ethernet cable, and other items. Edit full details exposes the shared returned-equipment controls only for records with an actual return. Corrections recalculate Complete/Partial status and refresh outstanding-item membership while preserving current asset custody.
    - Expand a picked-up outstanding loan to transfer all items or selected quantities to another owner. A different Knox ID is required; assignee name is optional. A partial transfer creates an archived Transferred record for moved items, preserves the original active loan for remaining items, and links both records to the recipient custody record and device ownership history. Fully transferred sources are archived as Transferred without a physical return.
    - One-click **"Confirm Pickup"** and **"Return Asset"** workflows.
    - Search across loan fields with selectable field and status filters.
@@ -369,9 +369,9 @@ The frontend application provides operational views through the left sidebar, ad
    - Pinned modal header and filter controls with internal single-scroll stream (`.patch-cards-stream`), preventing clipped headers and double scrollbars.
    - Per-version tabbed navigation, real-time keyword search, change type filtering (`All Types`, `Patches`, `Minor`, `Major`), and structured release highlights.
 9. **Backup & Restore (`/backups`, admin only)**:
-   - Manual restore-point creation, refresh and confirmed restoration in a bounded newest-first history table. Inventory restoration does not restore security accounts.
+   - Manual restore-point creation, refresh, confirmed restoration and confirmed deletion in a bounded newest-first history table. Inventory restoration does not restore security accounts.
 10. **User Management (`/users`, admin only)**:
-   - Account creation, editing, deletion, role assignment and password reset. Passwords have a six-character minimum; account management requires a real persisted admin account.
+   - Account creation, editing, deletion, role assignment and password reset. The account table shows each user's last access date from the latest successful sign-in and a recent server access/activity table with request IPs. Passwords have a six-character minimum; account management requires a real persisted admin account.
 11. **My Profile (`/profile`)**:
    - The top-bar account name opens the signed-in profile. Admins may edit account details; operators see those details read-only and may change only their own password with the current password. Username is the Knox ID, represented by one identity field. The Corporate Intranet badge is removed.
 
@@ -473,4 +473,4 @@ In & Out and Business Travelers calendars share the same visibility controls and
 
 ## 9. Version Control & History
 
-Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.29.1**.
+Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.31.0**.

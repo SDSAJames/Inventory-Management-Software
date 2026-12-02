@@ -1550,9 +1550,10 @@ tbody tr:hover { background: #f8fafc; }
   box-shadow: 0 4px 14px rgba(10, 37, 71, .06);
 }
 .loan-detail-header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 18px;
   border-bottom: 1px solid #e2e8f0;
   padding-bottom: 12px;
   margin-bottom: 14px;
@@ -1581,14 +1582,19 @@ tbody tr:hover { background: #f8fafc; }
 .loan-detail-actions {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: 7px;
+  margin-left: auto;
 }
 .loan-detail-actions .small-btn {
   flex: 0 0 auto;
   min-height: 34px;
   white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .loan-detail-header { flex-wrap: wrap; }
+  .loan-detail-actions { justify-content: flex-start; margin-left: 0; }
 }
 .swap-user-results {
   display: grid;
@@ -4939,6 +4945,7 @@ textarea.input-error-red {
 .backup-history-table th { position: sticky; top: 0; background: var(--panel); z-index: 1; }
 .backup-history-table td:nth-child(2) { white-space: normal; overflow-wrap: anywhere; width: 60%; }
 .backup-history-table td:last-child { text-align: right; }
+.backup-history-actions { display: flex; justify-content: flex-end; gap: 6px; }
 .profile-panels { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 .profile-panels .admin-panel { display: flex; flex-direction: column; gap: 12px; }
 .profile-panels .panel-heading { margin-bottom: 0; }

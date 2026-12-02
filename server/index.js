@@ -16,6 +16,7 @@ import { directoryRouter } from './routes/directory.js';
 import { statsRouter } from './routes/stats.js';
 import { exchangeRouter } from './routes/exchange.js';
 import { authenticate } from './middleware/auth.js';
+import { requestAudit } from './middleware/requestAudit.js';
 import packageMetadata from '../package.json' with { type: 'json' };
 
 const app = express();
@@ -63,6 +64,7 @@ app.use(cors({
 app.use(cookieParser());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(requestAudit);
 
 // 2. Health & System Status Endpoint
 app.get('/api/health', (req, res) => {

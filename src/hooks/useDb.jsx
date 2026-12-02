@@ -21,6 +21,8 @@ import { normalizeLoanEndDate } from '../lib/loanEquipment';
 import { deduplicateLoanRecords, findLoanMatchIndex } from '../../shared/loanIdentity.js';
 import { api } from '../lib/api';
 import { normalizeDatabaseLocations, remapDatabaseLocation } from '../lib/databaseLocations';
+import { EQUIPMENT_KEYS } from '../../shared/equipment.js';
+import { getReturnStatus, splitReturnedEquipment } from '../../shared/returnedEquipment.js';
 
 
 const DbContext = createContext(null);
@@ -537,6 +539,24 @@ export function DbProvider({ children }) {
 
   const returnLoan = useCallback((id, returnDate, details = {}) => {
     const timestamp = returnDate || todayIso();
+    const sourceLoan = db?.loans?.find((loan) => loan.id === id);
+    const issuedEquipment = sourceLoan ? {
+      ...(sourceLoan.equipment || {}),
+      Laptop: sourceLoan.assetCode || sourceLoan.equipment?.Laptop || '',
+      Others: sourceLoan.others || sourceLoan.equipment?.Others || '',
+    } : {};
+    const receivedEquipment = details.returnedEquipment;
+    const partialSplit = sourceLoan && receivedEquipment && getReturnStatus(issuedEquipment, receivedEquipment) === 'Partial'
+      ? splitReturnedEquipment(issuedEquipment, receivedEquipment)
+      : null;
+    const hasReceivedItems = partialSplit && EQUIPMENT_KEYS.some((key) => {
+      const value = String(partialSplit.returned[key] ?? '').trim();
+      return value && value !== '0';
+    });
+    const optimisticRemainingId = partialSplit?.hasRemaining && hasReceivedItems
+      ? `local-return-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
+      : '';
+    const returnGroupId = optimisticRemainingId ? `return-local-${optimisticRemainingId}` : '';
     setDb((prev) => {
       const loan = prev.loans.find((l) => l.id === id);
       if (!loan) return prev;
@@ -556,9 +576,43 @@ export function DbProvider({ children }) {
           ...details.equipment,
         };
       }
-      const nextLoans = prev.loans.map((l) =>
-        l.id === id ? merged : l,
-      );
+      let nextLoans;
+      if (optimisticRemainingId && partialSplit) {
+        const completedNote = [details.note ?? loan.note, `Partial return split. Remaining items continue on linked record ${optimisticRemainingId}.`].filter(Boolean).join('\n');
+        const remainingNote = [loan.note, `Partial return recorded on linked returned record ${loan.id}.`].filter(Boolean).join('\n');
+        const completed = {
+          ...merged,
+          assetCode: partialSplit.returned.Laptop || '',
+          equipment: partialSplit.returned,
+          returnedEquipment: partialSplit.returned,
+          returnStatus: 'Complete',
+          others: partialSplit.returned.Others || '',
+          note: completedNote,
+          returnGroupId,
+          returnRemainingId: optimisticRemainingId,
+        };
+        const remaining = {
+          ...loan,
+          id: optimisticRemainingId,
+          assetCode: partialSplit.remaining.Laptop || '',
+          equipment: partialSplit.remaining,
+          others: partialSplit.remaining.Others || '',
+          returnDate: '',
+          returnedDate: '',
+          status: isLoanOverdue(loan) ? 'Overdue' : 'Active',
+          returnedEquipment: null,
+          returnStatus: 'Partial',
+          isArchived: false,
+          readyForPickup: false,
+          note: remainingNote,
+          returnGroupId,
+          returnParentId: loan.id,
+          returnRemainingId: '',
+        };
+        nextLoans = prev.loans.flatMap((record) => record.id === id ? [completed, remaining] : [record]);
+      } else {
+        nextLoans = prev.loans.map((record) => record.id === id ? merged : record);
+      }
       const expectedAssetCode = loan.assetCode || loan.equipment?.Laptop || '';
       const returnedEquipment = details.returnedEquipment || {};
       const hasLaptopReturnDetail = Object.hasOwn(returnedEquipment, 'Laptop');
@@ -605,7 +659,9 @@ export function DbProvider({ children }) {
     });
 
     api.loans.returnLoan(id, { returnDate: timestamp, ...details }).then((result) => setDb((previous) => {
-      const loans = previous.loans.map((loan) => loan.id === id ? { ...loan, ...result.loan } : loan);
+      const loans = previous.loans
+        .filter((loan) => !optimisticRemainingId || loan.id !== optimisticRemainingId)
+        .map((loan) => loan.id === id ? { ...loan, ...result.loan } : loan);
       if (result.remainingLoan && !loans.some((loan) => loan.id === result.remainingLoan.id)) loans.push(result.remainingLoan);
       else if (result.remainingLoan) {
         const index = loans.findIndex((loan) => loan.id === result.remainingLoan.id);
@@ -613,7 +669,7 @@ export function DbProvider({ children }) {
       }
       return { ...previous, assets: applyAssetActivity(previous.assets, result.assetActivity), loans };
     })).catch((err) => console.warn('Could not sync loan return to server:', err.message));
-  }, []);
+  }, [db]);
 
   const unarchiveLoan = useCallback((id) => {
     setDb((prev) => {

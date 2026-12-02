@@ -46,6 +46,7 @@ authRouter.post('/login', (req, res) => {
 
   // Update last login
   db.prepare('UPDATE users SET last_login = ? WHERE id = ?').run(new Date().toISOString(), user.id);
+  req.user = { id: user.id, username: user.username, full_name: user.full_name, role: user.role };
 
   // Sign JWT
   const tokenPayload = {
@@ -79,7 +80,7 @@ authRouter.post('/login', (req, res) => {
 });
 
 // POST /api/auth/logout
-authRouter.post('/logout', (req, res) => {
+authRouter.post('/logout', authenticate, (req, res) => {
   res.clearCookie('spe_token', {
     httpOnly: true,
     sameSite: 'lax',
