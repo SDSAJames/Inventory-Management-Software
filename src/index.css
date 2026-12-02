@@ -1376,6 +1376,21 @@ tbody tr:hover { background: #f8fafc; }
 /* ── Loan table ───────────────────────────────────────── */
 .loan-table { width: 100%; }
 .loan-table.simple-loan-table { min-width: 860px; }
+.loan-table.compact-loan-table {
+  width: max-content;
+  min-width: 0;
+  table-layout: fixed;
+}
+.loan-table.compact-loan-table th,
+.loan-table.compact-loan-table td { padding: 6px 8px; }
+.loan-table.compact-loan-table th.col-action,
+.loan-table.compact-loan-table td.col-action { width: 96px; min-width: 96px; padding: 6px 8px; }
+.loan-table.compact-loan-table th.col-no,
+.loan-table.compact-loan-table td.col-no { width: 118px; min-width: 118px; max-width: 118px; padding: 6px 8px; }
+.loan-table.compact-loan-table th.col-knox,
+.loan-table.compact-loan-table td.col-knox { width: 112px; min-width: 112px; }
+.loan-table.compact-loan-table th.col-checkbox,
+.loan-table.compact-loan-table td.col-checkbox { width: 42px; min-width: 42px; max-width: 42px; padding: 6px 8px; }
 .loan-table td { white-space: normal; vertical-align: middle; }
 .loan-table th.col-action,
 .loan-table td.col-action {

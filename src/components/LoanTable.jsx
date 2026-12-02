@@ -44,6 +44,21 @@ const CONTEXT_COLUMNS = [
   { key: 'assigneeType', label: 'Borrower type', getValue: (loan) => borrowerType(loan.assigneeType) },
 ];
 
+const COMPACT_COLUMN_WIDTHS = {
+  readyForPickup: 118,
+  assigneeType: 126,
+  assetCode: 118,
+  knoxId: 112,
+  assignee: 138,
+  location: 112,
+  startDate: 108,
+  pickupDate: 142,
+  endDate: 108,
+  returnDate: 142,
+  status: 96,
+  lastModified: 140,
+};
+
 function LoanContextCells({ loan, onToggleReady, showPickupReadiness, showBorrowerType }) {
   return <>
     {showPickupReadiness && <td><div className="pickup-readiness-control"><PickupReadiness loan={loan} onToggleReady={onToggleReady} /></div></td>}
@@ -171,7 +186,11 @@ export default function LoanTable({
 
   return (
     <div className="table-wrap">
-      <table className={`loan-table simple-loan-table ${scheduled ? 'scheduled-loan-table' : ''} ${selectable ? 'selectable-loan-table' : ''}`}>
+      <table className={`loan-table simple-loan-table compact-loan-table ${scheduled ? 'scheduled-loan-table' : ''} ${selectable ? 'selectable-loan-table' : ''}`}>
+        <colgroup>
+          <col style={{ width: selectable ? 42 : 96 }} />
+          {columns.map((column) => <col key={column.key} style={{ width: COMPACT_COLUMN_WIDTHS[column.key] || 120 }} />)}
+        </colgroup>
         <thead>
           <tr>
             {selectable ? (
@@ -228,6 +247,10 @@ export default function LoanTable({
             const missingReturnItems = loan.returnStatus === 'Partial'
               ? getMissingReturnItems({ ...eq, Laptop: loan.assetCode || eq.Laptop || '' }, loan.returnedEquipment || {})
               : [];
+            const returnedItems = Object.entries(loan.returnedEquipment || {}).filter(([, value]) => {
+              const text = String(value ?? '').trim();
+              return text !== '' && (!Number.isFinite(Number(text)) || Number(text) !== 0);
+            });
 
             // Compute current lifecycle status label (accurately reflecting Overdue if end date is over today)
             const currentRecord = isEditing && draft ? draft : loan;
@@ -571,10 +594,10 @@ export default function LoanTable({
                                 <span>{missingReturnItems.join(', ') || 'Some equipment is outstanding'}</span>
                               </div>
                             )}
-                            {loan.returnedEquipment && (
+                            {returnedItems.length > 0 && (
                               <div className="return-equipment-details">
                                 <strong>Returned quantities</strong>
-                                <span>{Object.entries(loan.returnedEquipment).map(([key, value]) => `${key === 'Dongle' ? 'USB Dongle' : key}: ${value ?? '0'}`).join(' · ')}</span>
+                                <span>{returnedItems.map(([key, value]) => `${key === 'Dongle' ? 'USB Dongle' : key}: ${value}`).join(' · ')}</span>
                               </div>
                             )}
                           </div>

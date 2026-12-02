@@ -6,6 +6,27 @@ This file is generated from [`src/data/patchHistory.js`](src/data/patchHistory.j
 
 The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.31.2] — 2026-12-02
+
+### Compact Custody Tables and Return Summaries
+
+Reduce whitespace in assignment tables and show only equipment quantities that were actually returned.
+
+#### Highlights
+- Use compact fixed-width columns for custody records.
+- Hide zero and blank values from returned-equipment summaries.
+
+#### Assignments & Pickups
+
+- Tighten column widths and cell padding so assignment tables use less horizontal space.
+- Keep table content readable with horizontal scrolling when the compact table exceeds the viewport.
+
+#### Return Details
+
+- Omit zero and blank quantities from the read-only returned-equipment summary while retaining zero values in the return form.
+
+---
+
 ## [1.31.1] — 2026-12-02
 
 ### Reconcile Partial Returns and Fix All Records Columns

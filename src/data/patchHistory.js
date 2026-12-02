@@ -9,6 +9,21 @@ export const PATCH_HISTORY = [
   {
     version: APP_VERSION,
     date: '2026-12-02',
+    title: 'Compact Custody Tables and Return Summaries',
+    tag: 'Patch',
+    type: 'patch',
+    summary: 'Reduce whitespace in assignment tables and show only equipment quantities that were actually returned.',
+    highlights: ['Use compact fixed-width columns for custody records.', 'Hide zero and blank values from returned-equipment summaries.'],
+    sections: [{ heading: 'Assignments & Pickups', badge: 'Refinement', items: [
+      'Tighten column widths and cell padding so assignment tables use less horizontal space.',
+      'Keep table content readable with horizontal scrolling when the compact table exceeds the viewport.',
+    ] }, { heading: 'Return Details', badge: 'Refinement', items: [
+      'Omit zero and blank quantities from the read-only returned-equipment summary while retaining zero values in the return form.',
+    ] }],
+  },
+  {
+    version: '1.31.1',
+    date: '2026-12-02',
     title: 'Reconcile Partial Returns and Fix All Records Columns',
     tag: 'Patch',
     type: 'patch',

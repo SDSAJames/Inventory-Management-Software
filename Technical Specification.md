@@ -2,7 +2,7 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Specification Version** | **v1.31.1** |
+| **Specification Version** | **v1.31.2** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Specification Status** | Approved / Production Architecture |
 | **Release Date** | December 2, 2026 |
@@ -560,7 +560,7 @@ Overview passes location selection from the location distribution chart and lege
 
 LoanForm supports additional complete Business traveler schedules. The additional cards are rendered after the primary schedule's fields, with Add user following the cards. Each added form initializes with the primary form's location, start date, due date, and Laptop/PC and Monitor request flags, and has independent identity, pickup, asset, accessory, monitor and notes fields. Each is validated and saved as a separate loan record. The Department field is omitted for Business traveler records.
 
-LoanTable conditionally adds exactly one sortable Last modified column for the All records category, using the API’s `changedAt` value and a Not recorded fallback for legacy loans.
+LoanTable uses a fixed compact colgroup and reduced cell padding for custody tables, with horizontal scrolling when needed. It conditionally adds exactly one sortable Last modified column for the All records category, using the API’s `changedAt` value and a Not recorded fallback for legacy loans. Expanded returned-equipment summaries filter zero and blank values; return forms continue to use zero to record quantities not received.
 
 ### Assignment activity attribution and date integrity
 
