@@ -2,10 +2,10 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Document Version** | **v1.31.2** |
+| **Document Version** | **v1.31.10** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Document Status** | Approved / Production Specification |
-| **Release Date** | December 2, 2026 |
+| **Release Date** | December 4, 2026 |
 | **Target Environment** | Corporate Intranet Server (Multi-Host Network Deployment) |
 | **Tech Stack** | Node.js 22+, Express 5, SQLite (`node:sqlite`), React 19, Vite 6, React Router 7, Vanilla CSS |
 | **Related Documents** | [Technical Specification.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/Technical%20Specification.md), [PATCH_NOTES.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/PATCH_NOTES.md) |
@@ -328,7 +328,7 @@ The frontend application provides operational views through the left sidebar, ad
    - PC search includes Laptop, MES PC, and PC categories; monitor search accepts registered Monitor/Monitors assets. The main table displays PC asset numbers instead of sequence numbers.
    - Active, Scheduled, Overdue, Returned, and Unreturned (partial return or transfer residue) custody views.
    - Employee and traveler requests without pickup dates remain in Scheduled. Scheduled rows show Assignee and omit pickup date, return date, and status columns.
-   - Scheduled columns start with Action, Pickup readiness, and Borrower type. Return time is hidden from expanded Scheduled details and scheduled full editing. Overdue omits the return-date column and expanded return time; records with a return date cannot be overdue.
+   - Scheduled columns start with Action, Ready, and Borrower type. The compact Ready column in Scheduled and All records shows only the pickup readiness switch for pending pickups. Return time is hidden from expanded Scheduled details and scheduled full editing. Overdue omits the return-date column and expanded return time; records with a return date cannot be overdue.
    - Transfers can fulfill an existing schedule selected by Knox ID. Traveler recipients require reviewed start and end dates. Pickup timestamps display in local time, and generated notes use readable recipient details.
    - Equipment transfers accept a destination location and apply it to the recipient custody record and registered transferred assets.
    - Rental location accepts typed values with Directory suggestions. Full editing and pickup retain the requested PC and monitor checkboxes; pickup assigns actual PC and monitor asset numbers.
@@ -343,6 +343,7 @@ The frontend application provides operational views through the left sidebar, ad
    - Encompasses all requester types, displaying both standard SPE Employees and mobile Business Travelers.
    - Multi-tier filtering: filter by Requester Type (`Business traveler` vs `SPE employee`), select an individual requester from a categorized dropdown, filter by flow direction (`Out` vs `In`), or search by keyword. Hide-returned and hide-picked-up preferences persist separately from Business Travelers.
    - The page opens directly on the calendar without summary cards or a descriptive subtitle. Its day-detail table keeps Name, Knox ID, Borrower, Department, outgoing Status, Location, Due date, Equipment, and Actions aligned in one compact row. Asset number and model are included in Equipment. Empty schedule sections are hidden; incoming rows show only meaningful Overdue or Returned badges beside the due date. Row text uses consistent compact typography. Per-schedule Edit actions share a toolbar row with visibility toggles and Add Schedule, while clicking a schedule row also opens its edit form; closing the editor restores the selected day's details. Incoming rows do not repeat Due Today. Picked-up and completed records leave outgoing schedules; return actions require pickup.
+   - Outgoing status and pickup readiness share the Status cell. The switch shows readiness without a repeated text label. Long values wrap within their cells, and narrow windows can scroll across the table.
 5. **Business Travelers (`/business-travelers`)**:
    - Dedicated mobile workforce custody and field deployment management (accessible via `/business-travelers` with automatic `/travelers` redirection).
    - Its separate day dialog also uses full-width rows. Pending arrivals exclude completed pickups and refresh while the dialog is open.
@@ -439,7 +440,11 @@ Overview activity expands equipment changes into labeled before/after values and
 
 Business traveler loan entry supports additional complete traveler schedules. The primary schedule fields appear first; additional cards and the Add user action follow those fields. New schedules inherit the primary location and date range and Laptop/PC and Monitor request flags, while identity, pickup, asset selection and notes are managed independently. Each traveler is saved as a separate record. The Department field is hidden for Business travelers.
 
-The All records assignment table shows and sorts by the saved loan modification timestamp. Records without that metadata are identified as Not recorded.
+Assignment tables use tighter cells and light gridlines. A direction arrow marks the active sort column, and a dash marks missing timestamps. All records shows and sorts by the saved loan modification timestamp. Expanded rows show pickup by transfer and itemized outstanding equipment where applicable.
+
+Shared dialogs use the available screen width so asset and custody forms can place more fields side by side. Pickup and return dialogs place notes with the timing fields and fit equipment controls into multiple columns where space allows. Form fields wrap on narrow screens, and dialogs scroll when their content exceeds the available height. Calendar rows and Exchange cards use less vertical space. Assignment lists, traveler tables, administration tables and release notes provide page controls.
+
+The compact loan editor is centered vertically. Its desktop layout places equipment requests and **Picked up** beside Assignee type, with the borrower, schedule dates, location and IP address below. The two checkbox groups have tinted borders and place their labels before the controls. The two schedule dates stay together when fields wrap. A checked record needs a valid timestamp to save. Reverting an active pickup keeps the scheduled equipment and releases the linked PC and monitor when that loan still holds them. The equipment row uses narrow quantity fields and bounded asset search widths.
 
 ### Assignment activity, unknown dates and location distribution
 
@@ -473,4 +478,4 @@ In & Out and Business Travelers calendars share the same visibility controls and
 
 ## 9. Version Control & History
 
-Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.31.2**.
+Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.31.10**.

@@ -58,22 +58,44 @@ export default function LoanTransferForm({ loan, onClose }) {
       setDb((previous) => ({ ...previous, ...result.db })); onClose();
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   };
-  return <form onSubmit={submit}><h2>Transfer equipment</h2><p>Select items moving to the new holder and record whether they are an employee assignment or a business-traveler or contractor loan. The previous holder's completed record is preserved.</p>
-    <div className="field"><label htmlFor="equipment-transfer-date">Transfer date &amp; time *</label><TransferDateTimeInput id="equipment-transfer-date" required value={transferDate} onChange={setTransferDate} /></div>
-    <div className="field">
-      <label htmlFor="transfer-schedule-search">Search pickup schedules by Knox ID or name</label>
-      <input id="transfer-schedule-search" type="search" value={scheduleSearch} onChange={(e) => setScheduleSearch(e.target.value)} placeholder="Enter all or part of a Knox ID or name" autoComplete="off" spellCheck={false} aria-controls="transfer-schedule" />
-      <span className="field-hint" role="status">{matchingSchedules.length ? `${matchingSchedules.length} matching schedule${matchingSchedules.length === 1 ? '' : 's'}` : 'No matching pickup schedules.'}{selectedOutsideSearch ? ' Your selected schedule is retained below.' : ''}</span>
+  return <form className="equipment-transfer-form" onSubmit={submit}><h2>Transfer equipment</h2>
+    <p className="modal-intro">Choose the recipient and the equipment to transfer.</p>
+    <div className="form-grid transfer-schedule-fields">
+      <div className="field">
+        <label htmlFor="equipment-transfer-date">Transfer date &amp; time *</label>
+        <TransferDateTimeInput id="equipment-transfer-date" required value={transferDate} onChange={setTransferDate} />
+      </div>
+      <div className="field">
+        <label htmlFor="transfer-schedule-search">Search pickup schedules by Knox ID or name</label>
+        <input id="transfer-schedule-search" type="search" value={scheduleSearch} onChange={(e) => setScheduleSearch(e.target.value)} placeholder="Enter all or part of a Knox ID or name" autoComplete="off" spellCheck={false} aria-controls="transfer-schedule" />
+        <span className="field-hint" role="status">{matchingSchedules.length ? `${matchingSchedules.length} matching schedule${matchingSchedules.length === 1 ? '' : 's'}` : 'No matching pickup schedules.'}{selectedOutsideSearch ? ' Your selected schedule is retained below.' : ''}</span>
+      </div>
+      <div className="field">
+        <label htmlFor="transfer-schedule">Recipient / pickup schedule</label>
+        <select id="transfer-schedule" value={scheduleId} onChange={(e) => selectSchedule(e.target.value)}>
+          <option value="">New recipient record</option>
+          {selectedOutsideSearch && <option value={selectedSchedule.id}>Selected: {scheduleLabel(selectedSchedule)}</option>}
+          {matchingSchedules.map((record) => <option key={record.id} value={record.id}>{scheduleLabel(record)}</option>)}
+        </select>
+      </div>
+      {scheduleId && <p className="field-hint field full">This schedule will move to Active with a pickup timestamp and “Pickup by transfer.” Planned equipment is replaced by the items actually transferred.</p>}
     </div>
-    <div className="field"><label htmlFor="transfer-schedule">Recipient / pickup schedule</label><select id="transfer-schedule" value={scheduleId} onChange={(e) => selectSchedule(e.target.value)}><option value="">New recipient record</option>{selectedOutsideSearch && <option value={selectedSchedule.id}>Selected: {scheduleLabel(selectedSchedule)}</option>}{matchingSchedules.map((record) => <option key={record.id} value={record.id}>{scheduleLabel(record)}</option>)}</select></div>
-    {scheduleId && <p className="field-hint">This schedule will move to Active with a pickup timestamp and “Pickup by transfer.” Planned equipment is replaced by the items actually transferred.</p>}
-    <fieldset disabled={Boolean(scheduleId)} style={{ border: 0, padding: 0, margin: 0 }}>
-    <div className="form-grid"><AssigneeFields form={{ assigneeType, assignee, knoxId }} includeIp={false} idPrefix="transfer-"
-      onChange={(field, value) => ({ assigneeType: setAssigneeType, assignee: setAssignee, knoxId: setKnoxId })[field](value)} /></div>
-    </fieldset>
-    <DirectorySelect allowCustom id="transfer-location" label="Location" options={db.locations} value={location}
-      onChange={(event) => setLocation(event.target.value)} />
-    <div className="form-grid"><div className="field"><label htmlFor="transfer-start">Start date{tracksEndDate(assigneeType) ? ' *' : ''}</label><DateInput id="transfer-start" type="date" required={tracksEndDate(assigneeType)} value={startDate} onChange={(e) => setStartDate(e.target.value)} /></div>{tracksEndDate(assigneeType) && <div className="field"><label htmlFor="transfer-end">End date *</label><DateInput id="transfer-end" type="date" required min={startDate || undefined} value={endDate} onChange={(e) => setEndDate(e.target.value)} /></div>}</div>
+    <div className="form-grid">
+      <fieldset className="form-grid field full" disabled={Boolean(scheduleId)}>
+        <AssigneeFields form={{ assigneeType, assignee, knoxId }} includeIp={false} idPrefix="transfer-"
+          onChange={(field, value) => ({ assigneeType: setAssigneeType, assignee: setAssignee, knoxId: setKnoxId })[field](value)} />
+      </fieldset>
+      <DirectorySelect allowCustom id="transfer-location" label="Location" options={db.locations} value={location}
+        onChange={(event) => setLocation(event.target.value)} />
+      <div className="field">
+        <label htmlFor="transfer-start">Start date{tracksEndDate(assigneeType) ? ' *' : ''}</label>
+        <DateInput id="transfer-start" type="date" required={tracksEndDate(assigneeType)} value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+      </div>
+      {tracksEndDate(assigneeType) && <div className="field">
+        <label htmlFor="transfer-end">End date *</label>
+        <DateInput id="transfer-end" type="date" required min={startDate || undefined} value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+      </div>}
+    </div>
     <button type="button" className="button ghost" onClick={() => setSelection(Object.fromEntries(items.map((key) => [key, String(equipment[key])])))}>Select all</button>
     <button type="button" className="button ghost" onClick={() => setSelection({})}>Clear all</button>
     <div className="equipment-grid">{items.map((key) => <div className="field" key={key}><label><input type="checkbox" checked={Boolean(selection[key])} onChange={(e) => setSelection((previous) => ({ ...previous, [key]: e.target.checked ? String(equipment[key]) : '' }))} /> {key === 'Dongle' ? 'USB Dongle' : key} ({equipment[key]})</label>{selection[key] && !['Laptop', 'Monitor'].includes(key) && Number.isFinite(Number(equipment[key])) && <EquipmentQuantityInput aria-label={`${key} quantity to transfer`} min="1" max={Number(equipment[key])} value={selection[key]} onChange={(e) => setSelection((previous) => ({ ...previous, [key]: e.target.value }))} />}</div>)}</div>

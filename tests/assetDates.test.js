@@ -109,6 +109,25 @@ test('asset routes persist lifecycle dates through editing and exchange', async 
     assert.equal(exported.db.assets[0].warrantyExpirationDate, '2028-01-02');
     invoke(exchangeRouter, 'post', '/import', { assets: [{ ...input, warrantyExpirationDate: '2029-01-02' }], loans: [], overwrite: true });
     assert.equal(db.prepare("SELECT warranty_expiration_date FROM assets WHERE id = 'pc'").get().warranty_expiration_date, '2029-01-02');
+    await t.test('reverting pickup in full edit releases both issued devices', async () => {
+      const { loansRouter } = await import('../server/routes/loans.js');
+      invoke(assetsRouter, 'post', '/', { id: 'edit-undo-pc', code: 'EDIT-UNDO-PC', category: 'Laptop' });
+      invoke(assetsRouter, 'post', '/', { id: 'edit-undo-monitor', code: 'EDIT-UNDO-MON', category: 'Monitor' });
+      const id = 'edit-undo-loan';
+      invoke(loansRouter, 'post', '/', { id, knoxId: 'edit.undo', assetCode: 'EDIT-UNDO-PC', equipment: { Monitor: 'EDIT-UNDO-MON' } });
+      const pickedUp = invoke(loansRouter, 'put', '/:id', { pickupDate: '2026-11-05T09:45' }, { id });
+      assert.equal(pickedUp.loan.pickupDate, '2026-11-05T09:45');
+      assert.equal(pickedUp.assets.find((asset) => asset.code === 'EDIT-UNDO-MON').owner, 'edit.undo');
+      const reverted = invoke(loansRouter, 'put', '/:id', { pickupDate: '' }, { id });
+      assert.equal(reverted.loan.status, 'Scheduled');
+      assert.equal(reverted.loan.equipment.Monitor, 'EDIT-UNDO-MON');
+      assert.deepEqual(reverted.assets.map((asset) => asset.code).sort(), ['EDIT-UNDO-MON', 'EDIT-UNDO-PC']);
+      for (const asset of reverted.assets) {
+        assert.equal(asset.owner, 'IT Department');
+        assert.equal(asset.status, 'Available');
+      }
+      assert.equal(db.prepare("SELECT count(*) AS count FROM ownership_history WHERE reason = 'Pickup Reverted' AND asset_code IN ('EDIT-UNDO-PC','EDIT-UNDO-MON')").get().count, 2);
+    });
     db.exec('CREATE TABLE import_backups (id TEXT, snapshot_json TEXT, description TEXT, created_at TEXT)');
     db.prepare('INSERT INTO import_backups VALUES (?, ?, ?, ?)').run('restore', JSON.stringify(exported.db), 'Date test backup', '2026-11-04');
     invoke(exchangeRouter, 'post', '/revert', { snapshotId: 'restore' });

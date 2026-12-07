@@ -338,7 +338,7 @@ export default function AssetForm({ assetId, onClose, onOpenChangeOwner, default
             </div>
             <div className="field"><label htmlFor="purchaseDate">Purchase date</label><DateInput id="purchaseDate" type="date" value={form.purchaseDate || ''} onChange={set('purchaseDate')} /></div>
             <div className="field"><label htmlFor="warrantyExpirationDate">Warranty expiration date</label><DateInput id="warrantyExpirationDate" type="date" value={form.warrantyExpirationDate || ''} onChange={set('warrantyExpirationDate')} /></div>
-            <div className="field col-span-2">
+            <div className="field asset-notes-field">
               <label htmlFor="notes">Notes</label>
               <input id="notes" value={form.notes} onChange={set('notes')} placeholder="Optional notes or asset condition" />
             </div>

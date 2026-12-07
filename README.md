@@ -1,4 +1,4 @@
-# StarPlus Energy Asset Management System (v1.31.2)
+# StarPlus Energy Asset Management System (v1.31.10)
 
 > **High-reliability IT equipment asset index and custody management portal.**  
 > Built for StarPlus Energy operations deployed on a corporate intranet server, accessible by workstations across the company network with centralized SQLite database persistence, tab-delimited TXT data import (extracted from Excel), 1:1 Excel XLSX export interoperability, and real-time state synchronization.
@@ -61,7 +61,7 @@ The **StarPlus Energy Asset Management System (SPE-AMS)** serves as the central 
 
 ### Asset and custody workflows
 
-In **Record assignment or loan**, the **Picked up** checkbox sits beside Due date. Keep it unchecked for a schedule; checking it reveals the pickup date. Scheduled full-detail editing omits return time, and return actions require a completed pickup. The In & Out day view uses full-width rows and removes picked-up or completed records from outgoing schedules, with counts and open-day details refreshed from current records.
+In **Record assignment or loan**, the **Picked up** checkbox sits beside Due date. Keep it unchecked for a schedule; checking it reveals the pickup date. Scheduled full-detail editing omits return time, and return actions require a completed pickup. The In & Out day view uses full-width rows and removes picked-up or completed records from outgoing schedules, with counts and open-day details refreshed from current records. The outgoing Status column includes a compact pickup readiness switch. Long values wrap within their cells, and the table scrolls horizontally on narrow screens.
 
 At handover or direct assignment, the assigned assets' location follows the recorded owner department; a loan schedule keeps its rental location for reference. When no department is available at handover, the rental location is used as the asset location.
 
@@ -77,11 +77,11 @@ Clearing an existing asset's **Current holder** and saving records a return to *
 
 **Assignments & Pickups** brings employee laptop assignments and business-traveler equipment checkouts together. Both use the same Scheduled pickup list; picked-up employee equipment appears under **Assigned**, while business-traveler checkouts appear under **Loans**. Return records capture the laptop asset number actually received, including missing or substituted laptops. The existing `/loans` address continues to open this page.
 
-Employee and traveler requests without a pickup remain in the Assignments & Pickups **Scheduled** tab. Its columns begin with Action, Pickup readiness, and Borrower type, followed by asset and assignee details; pickup, return, and status columns are omitted. Expanded Scheduled details and scheduled full editing omit return time. Overdue also omits the return-date column and expanded return time. Rental locations offer Directory suggestions and accept typed values. Requested PC and monitor flags can be edited in full details and confirmed alongside actual asset numbers during pickup.
+Employee and traveler requests without a pickup remain in the Assignments & Pickups **Scheduled** tab. Its columns begin with Action, **Ready**, and Borrower type. The Ready column in Scheduled and All records shows a switch for equipment awaiting pickup. Scheduled omits pickup, return, and status columns. Expanded Scheduled details and scheduled full editing omit return time. Overdue also omits the return date column and expanded return time. Rental locations offer Directory suggestions and accept typed values. Requested PC and monitor flags can be edited in full details and confirmed alongside actual asset numbers during pickup.
 
 For an outstanding picked-up loan, expand its row and choose **Transfer equipment**. Select all items or individual items and quantities, then enter the new owner's Knox ID, optional name and destination location. The location defaults to the source loan or selected pickup schedule and can be chosen from Directory suggestions or typed. Transfers create a linked recipient custody record and ownership history for registered devices. A partial transfer also creates an archived **Transferred** record containing only the moved items, while the original owner's loan remains active with its remaining equipment. The records retain transfer links so each asset can be traced across owners. A fully transferred source is archived with a **Transferred** label. Transfers do not record a physical return.
 
-Choose **Recipient / pickup schedule** to fulfill an existing schedule by transfer. Review the loaded recipient and dates before confirming. Business travelers require valid start and end dates, with the end on or after the start. The selected schedule receives the actual transferred equipment and pickup timestamp, clears its readiness flag, and moves out of Scheduled with **Pickup by transfer** shown beside the pickup time. Planned quantities are replaced by the actual handover; a different preselected PC or monitor must be corrected on the schedule first.
+Choose **Recipient / pickup schedule** to fulfill an existing schedule by transfer. Review the loaded recipient and dates before confirming. Business travelers require valid start and end dates, with the end on or after the start. The selected schedule receives the actual transferred equipment and pickup timestamp, clears its readiness flag, and moves out of Scheduled. Expand the assignment row to see **Pickup by transfer** beside the pickup time. Planned quantities are replaced by the actual handover; a different preselected PC or monitor must be corrected on the schedule first.
 
 ### Import matching and cleanup
 
@@ -152,9 +152,9 @@ Shared functions and controls own repeated business rules, import mappings, loan
 
 Business Travelers includes a **Follow-up** tab for overdue equipment and partial returns. **Copy Knox IDs** copies unique recipients as `knoxid_1;knoxid_2;...;` for email follow-up; the list is also selectable manually. Its calendar distinguishes **Incoming**, **Returning**, **Returned**, and **Overdue**, and both calendar day dialogs expose the shared pickup-readiness toggle. Transfers into a schedule replace its planned equipment with the actual transferred items. Open asset forms refresh Current holder after ownership changes, including returns to IT Department at IT Office.
 
-Ownership changes are saved when **Confirm Ownership Change** succeeds; closing the parent asset window without saving does not undo the transfer. Previous device custody is checked in while missing accessories remain outstanding. Pending calendar rows show only the Ready / Not ready control without redundant Scheduled or Pickup readiness text.
+Ownership changes are saved when **Confirm Ownership Change** succeeds; closing the parent asset window without saving does not undo the transfer. Previous device custody is checked in while missing accessories remain outstanding.
 
-Calendar day dialogs use compact, content-sized rows with wrapping for long values and smaller screens. Background refreshes discard older snapshots when a newer local database change has occurred, so a confirmed ownership transfer stays visible without saving the parent asset form.
+Calendar day dialogs use compact rows. Background refreshes discard older snapshots when a newer local database change has occurred, so a confirmed ownership transfer stays visible without saving the parent asset form.
 
 Changing an asset to **Under repair** returns custody to **IT Department**, clears the employee department, and sets Location to **service center**. Saving a single or bulk change records the return and checks in that device from active custody; missing accessories remain outstanding.
 
@@ -224,7 +224,13 @@ Click or Tab into a date segment to select its current value; typing immediately
 
 **Multiple business travelers:** In the Record assignment or loan form, select Business traveler and use **Add user** below the primary schedule fields to append complete traveler schedules. Each new traveler gets identity, date, pickup, location, equipment and notes fields. Location and date range start with the primary traveler’s values, Laptop/PC and Monitor request choices are copied, and asset selection stays independent. Department is hidden for Business travelers.
 
-**All assignment records:** The All records table includes one sortable Last modified column showing the saved modification date and time. Older records without a stored timestamp display Not recorded.
+**Assignment tables** use a compact grid with plain dates and a dash for missing timestamps. The active sort column shows a direction arrow. All records includes a sortable **Last modified** column with the saved modification date and time. Expand a row using its Knox ID to see pickup and outstanding equipment details. Assignment and traveler lists, accounts, server activity, restore points and release notes use page controls to keep long lists short.
+
+**Compact forms** use more columns on wider screens and wrap on narrow screens. Pickup and return notes sit beside the equipment checklist when there is room. Calendar week rows are shorter, and import and export cards sit side by side as space allows.
+
+In **Edit loan** or **Edit assignment**, check **Picked up** to fill in the current timestamp. Edit it directly or use **Current time** beside the input. Unchecking an active pickup and saving moves it back to **Scheduled**. Returned and transferred records keep their recorded pickup status.
+
+The compact edit dialog is centered vertically. Assignee type, equipment requests, and Picked up share the first row on wide screens. Tinted borders set the pickup and equipment checkboxes apart from text fields, and each label appears before its checkbox. The borrower, dates, rental location and IP address follow. Start and Due date stay together as the fields wrap. The PC and monitor searches use compact widths.
 
 **Recent assignment updates and editors:** Overview shows the newest asset or linked assignment/pickup change, including borrower-type edits such as Business traveler → Contractor, its saved time, and **Changed by** (signed-in name and Knox ID/username). Earlier records without an editor show Not recorded. Changes without a recorded time, including legacy date-only values, display no date and follow dated records in the default recent list. Automatic reconciliation and restore do not stamp today onto old records.
 

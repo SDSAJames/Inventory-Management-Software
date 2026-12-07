@@ -3,14 +3,14 @@ import LoanEquipmentFields from './LoanEquipmentFields';
 import { PC_CATEGORIES } from '../lib/assetCategories';
 import EquipmentRequestFields from './EquipmentRequestFields';
 
-export default function LoanEquipmentSection({ form, onChange, errors = {}, locations = [], idPrefix = '' }) {
+export default function LoanEquipmentSection({ form, onChange, errors = {}, locations = [], idPrefix = '', showRequests = true }) {
   const assetId = `${idPrefix}assetCode`;
   return <div className="field full">
     <div className="equipment-header-row">
-      <EquipmentRequestFields form={form} onChange={onChange} />
+      {showRequests && <EquipmentRequestFields form={form} onChange={onChange} />}
       <span className="equipment-header-hint">Asset numbers can be assigned later.</span>
     </div>
-    <div className="equipment-grid">
+    <div className="equipment-grid loan-equipment-grid">
       <div className="equipment-field asset-autocomplete-wrapper">
         <label htmlFor={assetId}>PC asset number <span className="field-hint">(Optional)</span></label>
         <AssetAutocomplete id={assetId} categoryFilter={PC_CATEGORIES} allowCustom value={form.assetCode}

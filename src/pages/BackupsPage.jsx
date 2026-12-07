@@ -4,6 +4,8 @@ import { useAuth } from '../hooks/useAuth';
 import { useDb } from '../hooks/useDb';
 import { useToast } from '../hooks/useToast';
 import Modal from '../components/Modal';
+import Pagination from '../components/Pagination';
+import usePagination from '../hooks/usePagination';
 
 const savedAt = (value) => {
   if (!value) return 'Not recorded';
@@ -25,6 +27,7 @@ export default function BackupsPage() {
   const [busy, setBusy] = useState(false);
   const [restoreTarget, setRestoreTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const historyPages = usePagination(history.length, 10, refresh);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -105,7 +108,7 @@ export default function BackupsPage() {
       <div className="panel-heading"><div><h3>Database history</h3><p className="view-subtitle">{loading ? 'Loading restore points…' : `${history.length} recent restore point${history.length === 1 ? '' : 's'}`} · Newest first · Up to 50</p></div></div>
       <div className="admin-table-wrap backup-history-wrap" aria-busy={loading}>
         <table className="admin-table backup-history-table"><thead><tr><th scope="col">Saved</th><th scope="col">Restore point</th><th scope="col">Action</th></tr></thead>
-          <tbody>{history.map((snapshot) => <tr key={snapshot.id}>
+          <tbody>{history.slice(historyPages.start, historyPages.end).map((snapshot) => <tr key={snapshot.id}>
             <td><time dateTime={snapshot.created_at}>{savedAt(snapshot.created_at)}</time></td>
             <td>{snapshot.description || 'Database restore point'}</td>
             <td><div className="backup-history-actions">
@@ -116,6 +119,7 @@ export default function BackupsPage() {
           {!history.length && <tr><td colSpan={3}>{loading ? 'Loading history…' : historyError ? 'History could not be loaded. Use Refresh history to try again.' : 'No restore points yet. Create one above or import inventory to save one automatically.'}</td></tr>}</tbody>
         </table>
       </div>
+      {!loading && historyPages.pages > 1 && <Pagination {...historyPages} label="Restore point pages" />}
     </section>
     <Modal open={Boolean(restoreTarget)} onClose={() => { if (!busy) setRestoreTarget(null); }}>
       {restoreTarget && <div>

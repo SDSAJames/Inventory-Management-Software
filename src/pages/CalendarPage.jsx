@@ -48,7 +48,7 @@ export default function CalendarPage() {
 
       {/* ── Modal: Edit Loan Schedule ─────────────────────────── */}
       {editLoanId && (
-        <Modal open={Boolean(editLoanId)} size="wide" onClose={() => setEditLoanId(null)}>
+        <Modal open={Boolean(editLoanId)} size="loan-edit" onClose={() => setEditLoanId(null)}>
           <EditLoanForm
             loanId={editLoanId}
             onClose={() => setEditLoanId(null)}

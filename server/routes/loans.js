@@ -19,6 +19,7 @@ import { EQUIPMENT_KEYS } from '../../shared/equipment.js';
 import { transferLoan, swapLoanEquipment } from '../lib/loanTransfer.js';
 import { canRecordReturn } from '../../shared/loanRules.js';
 import { getReturnStatus, splitReturnedEquipment } from '../../shared/returnedEquipment.js';
+import { findOutstandingAssetCustody } from '../../shared/assetReturns.js';
 import { syncEditedReturnDevices } from '../lib/loanReturnEdits.js';
 import { splitPartialReturn } from '../lib/loanReturnSplit.js';
 
@@ -489,6 +490,7 @@ loansRouter.put('/:id', authenticate, (req, res) => {
     const returnAssetCodes = hasReturn && computedStatus !== 'Transferred'
       ? syncEditedReturnDevices(db, existing, db.prepare('SELECT * FROM loans WHERE id = ?').get(existing.id), today)
       : [];
+    const changedAssetCodes = new Set([effectiveAssetCode, existing.asset_code, ...returnAssetCodes]);
     const currentCode = effectiveAssetCode;
     if (!hasReturn && computedStatus !== 'Transferred') {
       if (hasPickup) {
@@ -497,6 +499,7 @@ loansRouter.put('/:id', authenticate, (req, res) => {
         for (const code of assignedCodes) {
           const asset = db.prepare('SELECT * FROM assets WHERE code = ? COLLATE NOCASE').get(code);
           if (!asset) continue;
+          changedAssetCodes.add(asset.code);
           const targetStatus = getAssetStatusForLoanEdit(asset.status, existing, {
             assetCode: code, assigneeType, pickupDate, returnDate, status: computedStatus, isArchived: Boolean(isArchived),
           });
@@ -510,8 +513,22 @@ loansRouter.put('/:id', authenticate, (req, res) => {
                 'Loan Owner Changed', `Custody owner updated from loan record ${existing.id}`, new Date().toISOString());
           }
         }
-      } else if (existing.pickup_date || existing.return_date || existing.returned_date) {
-        if (currentCode) returnAssetToIt(db, currentCode, today);
+      } else if (existing.pickup_date && !hasRecordedReturn) {
+        const previous = formatLoanRow(existing);
+        const otherRecords = db.prepare('SELECT * FROM loans WHERE id <> ?').all(existing.id);
+        const holders = [previous.assignee, previous.knoxId].map((value) => String(value || '').trim().toLowerCase()).filter(Boolean);
+        const previousCodes = new Set([previous.assetCode, previous.equipment?.Monitor]
+          .map((code) => String(code || '').trim().toLowerCase()).filter((code) => code && code !== '0' && code !== '1'));
+        for (const code of previousCodes) {
+          const asset = db.prepare('SELECT * FROM assets WHERE code = ? COLLATE NOCASE').get(code);
+          const owner = String(asset?.owner || '').trim().toLowerCase();
+          if (!asset || owner === DEFAULT_OWNER.toLowerCase() || !holders.includes(owner) || findOutstandingAssetCustody(otherRecords, asset)) continue;
+          returnAssetToIt(db, asset.code, today);
+          changedAssetCodes.add(asset.code);
+          const now = new Date().toISOString();
+          db.prepare('INSERT INTO ownership_history (id, asset_code, previous_owner, new_owner, date, reason, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+            .run(`hist-${randomUUID()}`, asset.code, asset.owner, DEFAULT_OWNER, now, 'Pickup Reverted', `Pickup was reverted to Scheduled by ${req.user.username}`, now);
+        }
       }
     }
 
@@ -523,7 +540,7 @@ loansRouter.put('/:id', authenticate, (req, res) => {
       success: true,
       message: 'Loan record updated successfully.',
       loan: formatLoanRow(updatedLoan),
-      assets: [effectiveAssetCode, existing.asset_code, ...returnAssetCodes].filter(Boolean).filter((code, index, codes) => codes.indexOf(code) === index).map((code) => db.prepare('SELECT * FROM assets WHERE code = ? COLLATE NOCASE').get(code)).filter(Boolean),
+      assets: [...changedAssetCodes].filter(Boolean).map((code) => db.prepare('SELECT * FROM assets WHERE code = ? COLLATE NOCASE').get(code)).filter(Boolean),
     });
   } catch (err) {
     db.exec('ROLLBACK;');

@@ -1,7 +1,7 @@
 {
   "name": "starplusenergy-asset-index",
   "private": true,
-  "version": "1.31.2",
+  "version": "1.31.10",
   "type": "module",
   "scripts": {
     "dev": "vite",

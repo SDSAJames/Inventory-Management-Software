@@ -6,7 +6,7 @@ import EquipmentQuantityInput from './EquipmentQuantityInput';
 const quantities = QUANTITY_FIELDS;
 
 export default function EquipmentAccessoryList({ form, onChange, idPrefix, monitorSearch = false, returning = false, pcField, issuedEquipment = {} }) {
-  return <div className="handover-equipment">
+  return <div className={returning ? 'handover-equipment is-returning' : 'handover-equipment'}>
     <div className="handover-devices">
       {pcField && <div className={returning ? 'field return-device-row' : 'field'}>
         {returning && <input className="return-item-check" type="checkbox" aria-label="Laptop returned" checked={Boolean(form[pcField])} disabled={!form[pcField] && !issuedEquipment.Laptop}

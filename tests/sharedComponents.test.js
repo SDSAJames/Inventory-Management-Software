@@ -111,6 +111,30 @@ test('pickup and return checklists share quantity constraints while preserving a
   }
 });
 
+test('full edit confirms and reverts pickup with a checkbox', async () => {
+  for (const pickupDate of ['', '2026-11-22T09:45']) {
+    const loan = { id: 'pickup-edit', knoxId: 'borrower', pickupDate };
+    const app = harness({ loans: [loan] });
+    const props = { loanId: loan.id, onClose() {} };
+    let tree = nodes(app.render('EditLoanForm', props));
+    const checkbox = tree.find((node) => node.props.id === 'edit-pickedUp');
+    assert.equal(checkbox.props.checked, Boolean(pickupDate));
+    assert.equal(tree.some((node) => node.props.id === 'pickupDate'), Boolean(pickupDate));
+
+    checkbox.props.onChange({ target: { checked: !pickupDate } });
+    tree = nodes(app.render('EditLoanForm', props));
+    const timestamp = tree.find((node) => node.props.type === 'datetime-local' && node.props['aria-label'] === 'Pickup timestamp');
+    if (pickupDate) assert.equal(timestamp, undefined);
+    else assert.match(timestamp.props.value, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
+    await tree.find((node) => node.type === 'form').props.onSubmit({ preventDefault() {} });
+    assert.equal(app.calls[0][2].pickupDate, timestamp?.props.value || '');
+  }
+
+  const returnedLoan = { id: 'returned', knoxId: 'borrower', pickupDate: '2026-11-20', returnDate: '2026-11-22' };
+  const tree = nodes(harness({ loans: [returnedLoan] }).render('EditLoanForm', { loanId: returnedLoan.id }));
+  assert.equal(tree.find((node) => node.props.id === 'edit-pickedUp').props.disabled, true);
+});
+
 test('shared return dialog submits accessory shortages with the selected fixed timestamp', () => {
   const loan = { id: 'one', assetCode: 'PC-1', pickupDate: '2026-11-01', equipment: { Laptop: 'PC-1', Dongle: '1' } };
   const app = harness();
@@ -132,12 +156,21 @@ test('all table modes align headers, row cells, readiness and expanded detail sp
     let tree = nodes(app.render('LoanTable', { loans: [loan], assets: [], ...options }));
     const headers = tree.filter((node) => node.type === 'th');
     assert.equal(headers.length, tree.filter((node) => node.type === 'td').length);
+    assert.equal(headers.length, tree.filter((node) => node.type === 'col').length);
     assert.ok(headers.some((node) => node.props.key === 'location'));
     assert.ok(tree.some((node) => node.type === 'td' && node.props.children.includes('Stack')));
+    if (options.scheduled || options.showPickupReadiness) {
+      const readiness = tree.find((node) => node.props.className === 'col-readiness');
+      const control = nodes(readiness).find((node) => node.props.role === 'switch');
+      assert.equal(control.props['aria-checked'], false);
+      assert.equal(control.props['aria-label'], 'Ready for pickup');
+      assert.ok(!control.props.children.some((child) => typeof child === 'string'));
+    }
     if (options.scheduled) assert.ok(!headers.some((node) => ['pickupDate', 'returnDate', 'status'].includes(node.props.key)));
-    const row = tree.find((node) => node.type === 'tr' && node.props.onClick);
-    row.props.onClick({ target: { tagName: 'TD' } });
+    const disclosure = tree.find((node) => node.props['aria-expanded'] === false);
+    disclosure.props.onClick();
     tree = nodes(app.render('LoanTable', { loans: [loan], assets: [], ...options }));
+    assert.ok(tree.some((node) => node.props['aria-expanded'] === true));
     assert.equal(tree.find((node) => node.props.colSpan)?.props.colSpan, headers.length);
   }
 });
@@ -453,7 +486,7 @@ test('Directory departments include assignment-only history and mark it in use',
 });
 
 
-test('contractor forms enable due dates and table badges retain the distinct borrower type', () => {
+test('contractor forms enable due dates and the table retains the distinct borrower type', () => {
   const loan = { id: 'contract', knoxId: 'contractor', assigneeType: 'Contractor', startDate: '2026-11-01', endDate: '2026-12-01', equipment: {} };
   const app = harness({ loans: [loan] });
   let tree = nodes(app.render('EditLoanForm', { loanId: 'contract', onClose() {} }));
@@ -461,7 +494,7 @@ test('contractor forms enable due dates and table badges retain the distinct bor
   assert.equal(tree.find((node) => node.props.id === 'endDate').props.disabled, false);
   const table = harness();
   tree = nodes(table.render('LoanTable', { loans: [loan], assets: [], scheduled: true }));
-  assert.ok(tree.some((node) => node.props.className === 'assignee-badge' && node.props.children[0] === 'Contractor'));
+  assert.ok(tree.some((node) => node.type === 'td' && node.props.children[0] === 'Contractor'));
 });
 
 
@@ -490,15 +523,23 @@ test('Overview places date-only records last without displaying an invented date
   assert.ok(diagram); assert.match(diagram.props['aria-label'], /Stack, 1/); assert.match(diagram.props['aria-label'], /IT Office, 1/);
 });
 
-test('assignment table defaults to ascending start dates with undated records last', () => {
+test('assignment table sorts the full result before paging and resets the page when the sort changes', () => {
   const loans = [{ id: 'late', knoxId: 'late', startDate: '2026-12-01' }, { id: 'unknown', knoxId: 'unknown' }, { id: 'early', knoxId: 'early', startDate: '2026-01-01' }];
-  const app = harness(); const props = { loans, assets: [], scheduled: true, initialSort: { key: 'startDate', dir: 'asc' } };
+  const app = harness(); const props = { loans, assets: [], scheduled: true, pageSize: 2, initialSort: { key: 'startDate', dir: 'asc' } };
   let tree = nodes(app.render('LoanTable', props));
   const names = () => tree.filter((node) => node.props.className === 'knox-id-text' && ['early', 'late', 'unknown'].includes(node.props.children[0])).map((node) => node.props.children[0]);
-  assert.deepEqual(names(), ['early', 'late', 'unknown']);
+  assert.deepEqual(names(), ['early', 'late']);
   assert.ok(tree.some((node) => node.type === 'th' && node.props['aria-sort'] === 'ascending' && nodes(node).some((child) => child.props.children?.includes('Start date'))));
-  tree.find((node) => node.type === 'th' && node.props.title === 'Sort by Start date (descending)').props.onClick();
-  tree = nodes(app.render('LoanTable', props)); assert.deepEqual(names(), ['late', 'early', 'unknown']);
+  assert.equal(tree.filter((node) => node.props.className === 'sort-indicator').length, 1);
+  tree.find((node) => node.type === 'button' && node.props.children[0] === 'Next').props.onClick();
+  tree = nodes(app.render('LoanTable', props));
+  assert.deepEqual(names(), ['unknown']);
+  tree.find((node) => node.type === 'button' && node.props.title === 'Sort by Start date (descending)').props.onClick();
+  tree = nodes(app.render('LoanTable', props));
+  assert.deepEqual(names(), ['late', 'early']);
+  tree.find((node) => node.type === 'button' && node.props.title === 'Reset sorting').props.onClick();
+  tree = nodes(app.render('LoanTable', props));
+  assert.deepEqual(names(), ['early', 'late']);
 });
 
 

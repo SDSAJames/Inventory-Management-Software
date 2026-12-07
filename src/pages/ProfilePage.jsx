@@ -86,11 +86,13 @@ function ProfilePassword({ onSave }) {
   return <form className="panel admin-panel" onSubmit={submit}>
     <div className="panel-heading"><h3>Change password</h3></div>
     <p className="field-hint">Enter your current password and a new password with at least 6 characters.</p>
-    {[["currentPassword", "Current password"], ["newPassword", "New password"], ["confirmPassword", "Confirm new password"]].map(([key, label]) => <div className="field" key={key}>
-      <label htmlFor={'profile-' + key}>{label}</label><input id={'profile-' + key} type="password" required minLength={key === 'currentPassword' ? undefined : 6}
-        autoComplete={key === 'currentPassword' ? 'current-password' : 'new-password'} value={form[key]}
-        onChange={(event) => setForm((previous) => ({ ...previous, [key]: event.target.value }))} />
-    </div>)}
+    <div className="form-grid">
+      {[["currentPassword", "Current password"], ["newPassword", "New password"], ["confirmPassword", "Confirm new password"]].map(([key, label]) => <div className="field" key={key}>
+        <label htmlFor={'profile-' + key}>{label}</label><input id={'profile-' + key} type="password" required minLength={key === 'currentPassword' ? undefined : 6}
+          autoComplete={key === 'currentPassword' ? 'current-password' : 'new-password'} value={form[key]}
+          onChange={(event) => setForm((previous) => ({ ...previous, [key]: event.target.value }))} />
+      </div>)}
+    </div>
     {error && <p className="admin-error" role="alert">{error}</p>}
     <div className="form-actions"><button type="submit" className="button" disabled={saving}>{saving ? 'Saving…' : 'Change password'}</button></div>
   </form>;

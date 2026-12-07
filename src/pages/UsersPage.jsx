@@ -4,6 +4,8 @@ import { api } from '../lib/api';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import Modal from '../components/Modal';
+import Pagination from '../components/Pagination';
+import usePagination from '../hooks/usePagination';
 
 const dateLabel = (value) => {
   if (!value) return 'Never';
@@ -47,6 +49,8 @@ export default function UsersPage() {
       .some((value) => String(value || '').toLowerCase().includes(query)))
       .sort((a, b) => (a.full_name || accountKnoxId(a)).localeCompare(b.full_name || accountKnoxId(b), 'en', { sensitivity: 'base' }));
   }, [users, search]);
+  const userPages = usePagination(visibleUsers.length, 8, search);
+  const auditPages = usePagination(auditLogs.length, 8, refresh);
 
   const saveAccount = (account, message) => {
     setUsers((previous) => previous.some((item) => item.id === account.id)
@@ -73,7 +77,7 @@ export default function UsersPage() {
       {error && <p className="admin-error" role="alert">{error}</p>}
       {loading ? <p role="status">Loading accounts…</p> : <div className="table-wrap"><table className="admin-table">
         <thead><tr><th>Name</th><th>Knox ID</th><th>Role</th><th>Title</th><th title="Time of the account's most recent successful sign-in">Last access date</th><th>Actions</th></tr></thead>
-        <tbody>{visibleUsers.map((account) => <tr key={account.id}>
+        <tbody>{visibleUsers.slice(userPages.start, userPages.end).map((account) => <tr key={account.id}>
           <td><strong>{account.full_name || '—'}</strong>{account.id === currentUser.id && <div className="admin-secondary">You</div>}</td>
           <td>{accountKnoxId(account) || '—'}</td><td><span className="assignee-badge">{account.role === 'ADMIN' ? 'Admin' : 'Operator'}</span></td>
           <td>{account.title || '—'}</td><td>{dateLabel(account.last_login)}</td>
@@ -86,13 +90,14 @@ export default function UsersPage() {
           {!visibleUsers.length && <tr><td colSpan={6}>{search ? 'No accounts match your search.' : 'No accounts are available.'}</td></tr>}
         </tbody>
       </table></div>}
+      {!loading && userPages.pages > 1 && <Pagination {...userPages} label="Account pages" />}
     </section>
     <section className="panel admin-panel">
       <div className="panel-heading"><div><h3>Server access &amp; activity</h3><p className="view-subtitle">Latest 100 API requests and recorded account or inventory actions. Request details include client IP, route, status and browser agent.</p></div></div>
       {auditError && <p className="admin-error" role="alert">{auditError}</p>}
       {auditLoading ? <p role="status">Loading server activity…</p> : <div className="table-wrap"><table className="admin-table">
         <thead><tr><th>Time</th><th>User / login attempt</th><th>Client IP</th><th>Request / action</th><th>Result</th></tr></thead>
-        <tbody>{auditLogs.map((log) => {
+        <tbody>{auditLogs.slice(auditPages.start, auditPages.end).map((log) => {
           const request = log.action === 'API_REQUEST';
           const details = log.details || {};
           const action = request
@@ -110,6 +115,7 @@ export default function UsersPage() {
           {!auditLogs.length && <tr><td colSpan={5}>{auditError ? 'Server activity could not be loaded.' : 'No server activity has been recorded.'}</td></tr>}
         </tbody>
       </table></div>}
+      {!auditLoading && auditPages.pages > 1 && <Pagination {...auditPages} label="Server activity pages" />}
     </section>
     <Modal open={Boolean(dialog)} onClose={() => setDialog(null)}>
       {dialog && (dialog.mode === 'delete' ? <DeleteAccount key={dialog.account.id} account={dialog.account}

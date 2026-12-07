@@ -6,6 +6,8 @@ import { currentTravelerCount } from '../lib/travelerMetrics';
 import { enrichCustodyRecords } from '../lib/custodyRecords';
 import LoanReturnModal from '../components/LoanReturnModal';
 import KnoxIdClipboard from '../components/KnoxIdClipboard';
+import Pagination from '../components/Pagination';
+import usePagination from '../hooks/usePagination';
 
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -72,6 +74,7 @@ export default function BusinessTravelersPage() {
     if (key === 'overdueDays') return -Date.parse(normalizeDateToIso(getLoanEndDate(loan)));
     return loan[key];
   }), [overdueTravelers, overdueSort]);
+  const overduePages = usePagination(overdueRows.length, 10, [viewMode, overdueSort.key, overdueSort.dir]);
   const sortOverdue = (key) => setOverdueSort((previous) => ({ key, dir: previous.key === key && previous.dir === 'asc' ? 'desc' : 'asc' }));
 
   const reminderTravelers = useMemo(() => travelerReminders(allTravelers), [allTravelers]);
@@ -168,6 +171,7 @@ export default function BusinessTravelersPage() {
       return matchesSearch && matchesLocation && matchesStatus;
     });
   }, [allTravelers, searchTerm, selectedLocation, statusFilter]);
+  const rosterPages = usePagination(filteredTravelers.length, 10, [viewMode, searchTerm, selectedLocation, statusFilter]);
 
   /* ── 5. Handlers ─────────────────────────────────────────── */
 
@@ -409,7 +413,7 @@ export default function BusinessTravelersPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {overdueRows.map((t) => (
+                  {overdueRows.slice(overduePages.start, overduePages.end).map((t) => (
                     <tr key={`overdue-${t.id}`} className="overdue-row-highlight">
                       <td className="col-no">{t.originalIndex + 1}</td>
                       <td>
@@ -478,6 +482,7 @@ export default function BusinessTravelersPage() {
               </table>
             </div>
           )}
+          {overduePages.pages > 1 && <Pagination {...overduePages} label="Overdue traveler pages" />}
         </section>
       )}
 
@@ -625,9 +630,9 @@ export default function BusinessTravelersPage() {
                   </td>
                 </tr>
               ) : (
-                filteredTravelers.map((t, idx) => (
+                filteredTravelers.slice(rosterPages.start, rosterPages.end).map((t, idx) => (
                   <tr key={t.id}>
-                    <td className="col-no">{idx + 1}</td>
+                    <td className="col-no">{rosterPages.start + idx + 1}</td>
                     <td>
                       <strong>{t.assignee}</strong>
                       {t.knoxId && (
@@ -723,6 +728,7 @@ export default function BusinessTravelersPage() {
             </tbody>
           </table>
         </div>
+        {rosterPages.pages > 1 && <Pagination {...rosterPages} label="Traveler roster pages" />}
       </section>
       )}
 
@@ -735,7 +741,7 @@ export default function BusinessTravelersPage() {
       </Modal>
 
       {/* ── Modal: Edit Travel Assignment ─────────────────────── */}
-      <Modal open={editLoanId !== null} size="wide" onClose={() => setEditLoanId(null)}>
+      <Modal open={editLoanId !== null} size="loan-edit" onClose={() => setEditLoanId(null)}>
         {editLoanId && (
           <EditLoanForm loanId={editLoanId} onClose={() => setEditLoanId(null)} />
         )}

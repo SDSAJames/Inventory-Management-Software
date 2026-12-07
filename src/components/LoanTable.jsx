@@ -10,6 +10,8 @@ import { readableTransferNote } from '../lib/transferNotes';
 import { getLoanEndDate, getMissingReturnItems } from "../lib/loanEquipment";
 
 import PickupReadiness from './PickupReadiness';
+import Pagination from './Pagination';
+import usePagination from '../hooks/usePagination';
 
 const STATUS_ORDER = { Scheduled: 0, Loaned: 1, Overdue: 2, Returned: 3 };
 
@@ -40,29 +42,29 @@ const COLUMNS = [
 ];
 
 const CONTEXT_COLUMNS = [
-  { key: 'readyForPickup', label: 'Pickup readiness', getValue: (loan) => loan.readyForPickup ? 1 : 0 },
+  { key: 'readyForPickup', label: 'Ready', sortLabel: 'Pickup readiness', className: 'col-readiness', getValue: (loan) => isPendingPickup(loan) ? Number(Boolean(loan.readyForPickup)) : '' },
   { key: 'assigneeType', label: 'Borrower type', getValue: (loan) => borrowerType(loan.assigneeType) },
 ];
 
 const COMPACT_COLUMN_WIDTHS = {
-  readyForPickup: 118,
-  assigneeType: 126,
-  assetCode: 118,
-  knoxId: 112,
-  assignee: 138,
-  location: 112,
+  readyForPickup: 68,
+  assigneeType: 112,
+  assetCode: 112,
+  knoxId: 108,
+  assignee: 132,
+  location: 104,
   startDate: 108,
   pickupDate: 142,
   endDate: 108,
   returnDate: 142,
-  status: 96,
-  lastModified: 140,
+  status: 98,
+  lastModified: 128,
 };
 
 function LoanContextCells({ loan, onToggleReady, showPickupReadiness, showBorrowerType }) {
   return <>
-    {showPickupReadiness && <td><div className="pickup-readiness-control"><PickupReadiness loan={loan} onToggleReady={onToggleReady} /></div></td>}
-    {showBorrowerType && <td><span className="assignee-badge">{borrowerType(loan.assigneeType)}</span></td>}
+    {showPickupReadiness && <td className="col-readiness"><PickupReadiness loan={loan} onToggleReady={onToggleReady} compact /></td>}
+    {showBorrowerType && <td>{borrowerType(loan.assigneeType)}</td>}
   </>;
 }
 
@@ -91,6 +93,8 @@ export default function LoanTable({
   showLastModified = false,
   onTransferLoan,
   onSwapLoan,
+  pageSize,
+  paginationKey = '',
   initialSort = { key: null, dir: 'asc' },
 }) {
   const [editingId, setEditingId] = useState(null);
@@ -113,6 +117,8 @@ export default function LoanTable({
     return [...CONTEXT_COLUMNS.filter((column) => column.key === 'readyForPickup' ? showPickupReadiness : scheduled), ...visible];
   }, [scheduled, showPickupReadiness, showPickupDate, showReturnDate, showStatus, showLocation, showLastModified]);
   const totalColumns = columns.length + 1;
+  const actionWidth = selectable ? 36 : 96;
+  const tableWidth = columns.reduce((width, column) => width + COMPACT_COLUMN_WIDTHS[column.key], actionWidth);
 
   // Keep the original position (No) attached to each loan, then apply sorting.
   const sortedRows = useMemo(() => {
@@ -134,6 +140,7 @@ export default function LoanTable({
       return a.idx - b.idx;
     });
   }, [loans, sort, columns]);
+  const pagination = usePagination(sortedRows.length, pageSize, [paginationKey, sort.key, sort.dir]);
 
   // Cycle: ascending → descending → original order
   const handleSort = (key) => {
@@ -185,11 +192,12 @@ export default function LoanTable({
   }
 
   return (
+    <>
     <div className="table-wrap">
-      <table className={`loan-table simple-loan-table compact-loan-table ${scheduled ? 'scheduled-loan-table' : ''} ${selectable ? 'selectable-loan-table' : ''}`}>
+      <table className={`loan-table simple-loan-table compact-loan-table ${scheduled ? 'scheduled-loan-table' : ''} ${selectable ? 'selectable-loan-table' : ''}`} style={{ width: tableWidth }}>
         <colgroup>
-          <col style={{ width: selectable ? 42 : 96 }} />
-          {columns.map((column) => <col key={column.key} style={{ width: COMPACT_COLUMN_WIDTHS[column.key] || 120 }} />)}
+          <col style={{ width: actionWidth }} />
+          {columns.map((column) => <col key={column.key} style={{ width: COMPACT_COLUMN_WIDTHS[column.key] }} />)}
         </colgroup>
         <thead>
           <tr>
@@ -210,33 +218,31 @@ export default function LoanTable({
             )}
             {columns.map((col) => {
               const isActive = sort.key === col.key;
+              const sortLabel = col.sortLabel || col.label;
+              const sortAction = !isActive
+                ? `Sort by ${sortLabel} (ascending)`
+                : sort.dir === 'asc'
+                  ? `Sort by ${sortLabel} (descending)`
+                  : initialSort.key ? 'Reset sorting' : 'Clear sorting';
               return (
                 <th
                   key={col.key}
                   className={`sortable-th ${col.className || ''} ${isActive ? 'sorted' : ''}`}
-                  onClick={() => handleSort(col.key)}
-                  aria-sort={isActive ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                  title={
-                    !isActive
-                      ? `Sort by ${col.label} (ascending)`
-                      : sort.dir === 'asc'
-                      ? `Sort by ${col.label} (descending)`
-                      : initialSort.key ? 'Reset sorting' : 'Clear sorting'
-                  }
+                  scope="col"
+                  aria-sort={isActive ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
                 >
-                  <span className="sortable-th-inner">
+                  <button type="button" className="sortable-th-inner loan-sort-button"
+                    onClick={() => handleSort(col.key)} aria-label={`Sort by ${sortLabel}`} title={sortAction}>
                     {col.label}
-                    <span className="sort-indicator">
-                      {isActive ? (sort.dir === 'asc' ? '▲' : '▼') : '↕'}
-                    </span>
-                  </span>
+                    {isActive && <span className="sort-indicator" aria-hidden="true">{sort.dir === 'asc' ? '▲' : '▼'}</span>}
+                  </button>
                 </th>
               );
             })}
           </tr>
         </thead>
         <tbody>
-          {sortedRows.map(({ loan }) => {
+          {sortedRows.slice(pagination.start, pagination.end).map(({ loan }) => {
             const eq = loan.equipment || {};
             const asset = assets.find((a) => a.code === loan.assetCode);
             const isEditing = editingId === loan.id;
@@ -348,7 +354,7 @@ export default function LoanTable({
                       {statusLabel}
                     </span>
                   </td>)}
-                  {showLastModified && <td className="loan-last-modified">{readableLoanDate(draft.changedAt) || 'Not recorded'}</td>}
+                  {showLastModified && <td className="loan-date-cell">{readableLoanDate(draft.changedAt) || <span title="Not recorded">—</span>}</td>}
                 </tr>
               );
             }
@@ -360,7 +366,7 @@ export default function LoanTable({
                     isReturned ? 'archived-row' : ''
                   } ${isSelected ? 'row-selected' : ''}`}
                   onClick={(e) => {
-                    if (['BUTTON', 'INPUT', 'SELECT', 'A'].includes(e.target.tagName)) return;
+                    if (e.target.closest('button, input, select, a')) return;
                     toggleExpand(loan.id);
                   }}
                   title="Click to view recipient and equipment information"
@@ -416,7 +422,7 @@ export default function LoanTable({
                         </>
                       ) : (
                         <>
-                          {!showPickupReadiness && <PickupReadiness loan={loan} onToggleReady={onToggleReady} />}
+                          {!showPickupReadiness && <PickupReadiness loan={loan} onToggleReady={onToggleReady} compact />}
                           <button
                             className="btn-action btn-pickup"
                             onClick={(e) => {
@@ -440,43 +446,32 @@ export default function LoanTable({
                     )}
                   </td>
                   <td className="col-knox">
-                    <div className="knox-cell">
-                      <span className="expand-indicator">{isExpanded ? '▾' : '▸'}</span>
-                      <strong className="knox-id-text">{loan.knoxId || '—'}</strong>
-                    </div>
+                    <button type="button" className="knox-cell loan-row-disclosure" aria-expanded={isExpanded}
+                      aria-label={`Details for ${loan.knoxId || loan.assignee || loan.assetCode || 'this record'}`}
+                      onClick={() => toggleExpand(loan.id)}>
+                      <span className="expand-indicator" aria-hidden="true">{isExpanded ? '▾' : '▸'}</span>
+                      <span className="knox-id-text">{loan.knoxId || '—'}</span>
+                    </button>
                   </td>
                   <td>{loan.assignee || '—'}</td>
                   {showLocation && <td>{loan.location || '—'}</td>}
-                  <td>{readableLoanDate(loan.startDate || loan.loanDate) || '—'}</td>
-                  {showPickupDate && (<td>
-                    {loan.pickupDate ? (
-                      <span className="timestamp-badge">
-                        {readableLoanDate(loan.pickupDate)}
-                        {loan.equipment?.PickupMethod === 'Transfer' && <small className="loan-request-summary">Pickup by transfer</small>}
-                      </span>
-                    ) : (
-                      <span className="text-muted-badge">Not picked up</span>
-                    )}
-                  </td>)}
-                  <td>{readableLoanDate(getLoanEndDate(loan)) || '—'}</td>
+                  <td className="loan-date-cell">{readableLoanDate(loan.startDate || loan.loanDate) || '—'}</td>
+                  {showPickupDate && (
+                    <td className="loan-date-cell" title={eq.PickupMethod === 'Transfer' ? 'Pickup by transfer' : undefined}>
+                      {readableLoanDate(loan.pickupDate) || <span title="Not picked up">—</span>}
+                    </td>
+                  )}
+                  <td className="loan-date-cell">{readableLoanDate(getLoanEndDate(loan)) || '—'}</td>
                   {showReturnDate && (
-                  <td>
-                    {loan.returnDate || loan.returnedDate ? (
-                      <span className="timestamp-badge">
-                        {readableLoanDate(loan.returnDate || loan.returnedDate)}
-                      </span>
-                    ) : (
-                      <span className="text-muted-badge">—</span>
-                    )}
-                  </td>
+                    <td className="loan-date-cell">{readableLoanDate(loan.returnDate || loan.returnedDate) || '—'}</td>
                   )}
                   {showStatus && (<td>
                     <span className={`status ${statusClass(statusLabel)}`}>
                       {statusLabel}
                     </span>
-                    {loan.returnStatus === 'Partial' && <span className="partial-return-badge" title={`Not returned: ${missingReturnItems.join(', ')}`}>Unreturned: {missingReturnItems.join(', ') || 'items outstanding'}</span>}
+                    {loan.returnStatus === 'Partial' && <span className="partial-return-badge" title={missingReturnItems.join(', ') || 'Items outstanding'}>Unreturned</span>}
                   </td>)}
-                  {showLastModified && <td className="loan-last-modified">{readableLoanDate(loan.changedAt) || 'Not recorded'}</td>}
+                  {showLastModified && <td className="loan-date-cell">{readableLoanDate(loan.changedAt) || <span title="Not recorded">—</span>}</td>}
                 </tr>
 
                 {/* Expanded Loaner Information Panel */}
@@ -617,6 +612,7 @@ export default function LoanTable({
                                 ) : (
                                   <span className="text-muted-badge">Awaiting pickup</span>
                                 )}
+                                {loan.pickupDate && eq.PickupMethod === 'Transfer' && <small className="loan-request-summary">Pickup by transfer</small>}
                               </dd>
                               <dt>Due / End date:</dt>
                               <dd>{readableLoanDate(getLoanEndDate(loan)) || '—'}</dd>
@@ -651,5 +647,7 @@ export default function LoanTable({
         </tbody>
       </table>
     </div>
+    {pagination.pages > 1 && <Pagination {...pagination} label="Assignment pages" />}
+    </>
   );
 }

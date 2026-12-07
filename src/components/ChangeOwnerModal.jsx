@@ -86,9 +86,9 @@ export default function ChangeOwnerModal({ asset, onClose, onDone }) {
 
       <form onSubmit={handleSubmit}>
         {errors.submit && <p role="alert" className="field-error-msg">{errors.submit}</p>}
-        <div className="form-grid">
+        <div className="form-grid ownership-transfer-fields">
           {/* New Owner */}
-          <div className="field full">
+          <div className="field">
             <label htmlFor="newOwnerInput">New owner / holder</label>
             <input
               id="newOwnerInput"
@@ -249,7 +249,7 @@ export default function ChangeOwnerModal({ asset, onClose, onDone }) {
           </div>
 
           {/* Effective Date & Time with full seconds */}
-          <div className="field full">
+          <div className="field">
             {errors.date && <span role="alert" className="field-error-msg">{errors.date}</span>}
             <label htmlFor="transferTimestamp">Transfer date &amp; time</label>
             <div className="timestamp-input-row">
@@ -263,13 +263,10 @@ export default function ChangeOwnerModal({ asset, onClose, onDone }) {
               />
 
             </div>
-            <div style={{ fontSize: '10px', color: 'var(--muted)', marginTop: '3px' }}>
-              Recorded format: <code>{timestamp.replace('T', ' ')}</code>
-            </div>
           </div>
 
           {/* Notes */}
-          <div className="field full">
+          <div className="field">
             <label htmlFor="transferNotes">Transfer notes (optional)</label>
             <input
               id="transferNotes"

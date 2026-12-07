@@ -203,11 +203,11 @@ export default function ExchangePage() {
       </div>
 
       {/* ── 1. Import Section (Primary: TXT files extracted from Excel) ── */}
-      <h3 style={{ margin: '0 0 14px 0', fontSize: '15px', color: 'var(--blue-dark)' }}>
+      <h3 className="exchange-heading">
         Import TXT Data (Extracted from Excel)
       </h3>
 
-      <div className="exchange-grid" style={{ marginBottom: '28px' }}>
+      <div className="exchange-grid">
         {/* Card A: Equipments Register (.txt) */}
         <section className="exchange-card">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
@@ -307,11 +307,11 @@ export default function ExchangePage() {
       </div>
 
       {/* ── 2. Export Section (Preserved: Exact 1:1 Excel .xlsx Format) ── */}
-      <h3 style={{ margin: '0 0 14px 0', fontSize: '15px', color: 'var(--blue-dark)' }}>
+      <h3 className="exchange-heading">
         Export to Excel Workbooks (.xlsx)
       </h3>
 
-      <div className="exchange-grid" style={{ marginBottom: '24px' }}>
+      <div className="exchange-grid">
         <section className="exchange-card">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
             <span style={{ fontSize: '18px' }}>📊</span>
@@ -341,13 +341,12 @@ export default function ExchangePage() {
             </button>
           </div>
         </section>
-      </div>
-
-      <section className="exchange-card" style={{ marginBottom: '20px' }}>
+      <section className="exchange-card">
         <h3>Export MES Equipment Inventory (Excel .xlsx)</h3>
         <p>Export MES equipment with the 11 columns from the MES register, including Issued Knox ID, Issued Name and Issued Date.</p>
         <div className="exchange-card-actions"><button className="button secondary" onClick={() => handleExportEquipments('mes')}>↓ Export XLSX MES Equipments</button></div>
       </section>
+      </div>
 
       {/* ── 3. Offline Guarantee ────────────── */}
       <div className="notice" style={{ marginBottom: '20px' }}>

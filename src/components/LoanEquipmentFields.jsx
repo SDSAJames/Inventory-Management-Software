@@ -6,8 +6,9 @@ import EquipmentQuantityInput from './EquipmentQuantityInput';
 export default function LoanEquipmentFields({ form, onChange, errors = {}, idPrefix = '', searchableMonitor = true, quantities = true }) {
   return LOAN_EQUIPMENT_FIELDS.map(([label, key, placeholder]) => {
     const id = `${idPrefix}${searchableMonitor && key === 'monitor' ? 'monitorAssetCode' : key}`;
+    const isQuantity = quantities && key !== 'monitor';
     return (
-      <div className="equipment-field" key={key}>
+      <div className={isQuantity ? 'equipment-field equipment-quantity-field' : 'equipment-field'} key={key}>
         <label htmlFor={id}>{label}</label>
         {searchableMonitor && key === 'monitor' ? (
           <AssetAutocomplete
@@ -18,7 +19,7 @@ export default function LoanEquipmentFields({ form, onChange, errors = {}, idPre
             onChange={(value) => onChange(key, value)}
             placeholder="Search monitor asset number..."
           />
-        ) : quantities && key !== 'monitor' ? (
+        ) : isQuantity ? (
           <EquipmentQuantityInput id={id} aria-label={`${label} quantity`} value={form[key]} placeholder="0" onChange={(event) => onChange(key, event.target.value)} />
         ) : (
           <input id={id} placeholder={placeholder} value={form[key]} onChange={(event) => onChange(key, event.target.value)} />

@@ -13,8 +13,8 @@ export function SelectionCount({ count, onClear }) {
   </div>;
 }
 
-export default function Pagination({ page, pages, total, start, end, setPage }) {
-  return <nav className="pagination" aria-label="Record pages">
+export default function Pagination({ page, pages, total, start, end, setPage, label = 'Record pages' }) {
+  return <nav className="pagination" aria-label={label}>
     <span>{total ? start + 1 : 0}–{end} of {total}</span>
     <button type="button" className="button ghost" aria-label="First page" disabled={page === 1} onClick={() => setPage(1)}>First</button>
     <button type="button" className="button ghost" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>

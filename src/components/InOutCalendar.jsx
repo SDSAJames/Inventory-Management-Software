@@ -693,16 +693,16 @@ export default function InOutCalendar({
                           <span className="day-row-borrower">{loan.userTypeLabel}</span>
                           <span className="day-row-department">{loan.department || 'Operations'}</span>
                           <div className="day-row-state">
-                          <span className={`status ${
-                            loan.computedStatus === 'In Field'
-                              ? 'status-warning'
-                              : loan.computedStatus === 'Overdue'
-                              ? 'status-danger'
-                              : 'status-archived'
-                          }`}>
-                            {loan.computedStatus || 'Scheduled'}
-                          </span>
-                          <CalendarPickupReadiness loan={loan} />
+                            <span className={`status ${
+                              loan.computedStatus === 'In Field'
+                                ? 'status-warning'
+                                : loan.computedStatus === 'Overdue'
+                                ? 'status-danger'
+                                : 'status-archived'
+                            }`}>
+                              {loan.computedStatus || 'Scheduled'}
+                            </span>
+                            <CalendarPickupReadiness loan={loan} compact />
                           </div>
                         </div>
                         <div className="day-card-body">

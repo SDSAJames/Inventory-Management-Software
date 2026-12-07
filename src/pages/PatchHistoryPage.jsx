@@ -1,6 +1,8 @@
 import { useState, useMemo } from 'react';
 import { PATCH_HISTORY } from '../data/patchHistory';
 import { APP_VERSION } from '../lib/constants';
+import Pagination from '../components/Pagination';
+import usePagination from '../hooks/usePagination';
 
 export default function PatchHistoryPage() {
   const [selectedVersion, setSelectedVersion] = useState('ALL');
@@ -46,6 +48,7 @@ export default function PatchHistoryPage() {
       return inVersion || inTitle || inSummary || inHighlights || inSections;
     });
   }, [selectedVersion, typeFilter, searchQuery]);
+  const pagination = usePagination(filteredHistory.length, 6, [selectedVersion, typeFilter, searchQuery]);
 
   return (
     <div className="patch-history-page-view">
@@ -66,8 +69,8 @@ export default function PatchHistoryPage() {
       </div>
 
       {/* ── Filter Controls Panel ────────────────────────────── */}
-      <section className="panel" style={{ marginBottom: '20px', padding: '16px 20px' }}>
-        <div className="patch-version-pills-row" style={{ marginBottom: '14px' }}>
+      <section className="panel patch-page-filters">
+        <div className="patch-version-pills-row">
           <span className="pills-label">Version:</span>
           <select className="patch-version-select" aria-label="Filter patch history by version" value={selectedVersion} onChange={(event) => {
             const version = event.target.value;
@@ -152,7 +155,7 @@ export default function PatchHistoryPage() {
             <p>Try searching for a different keyword or select &ldquo;All Versions&rdquo;.</p>
           </div>
         ) : (
-          filteredHistory.map((item) => {
+          filteredHistory.slice(pagination.start, pagination.end).map((item) => {
             const isExpanded = expandedVersions.has(item.version) || selectedVersion === item.version;
             const isCurrent = item.version === APP_VERSION;
 
@@ -248,6 +251,7 @@ export default function PatchHistoryPage() {
           })
         )}
       </div>
+      {pagination.pages > 1 && <Pagination {...pagination} label="Release note pages" />}
     </div>
   );
 }

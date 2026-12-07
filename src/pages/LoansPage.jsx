@@ -704,6 +704,8 @@ export default function LoansPage() {
           hideReturnDate={category === 'overdue'}
           showLocation
           showLastModified={category === 'all'}
+          pageSize={12}
+          paginationKey={`${searchField}:${searchTerm}`}
           onTransferLoan={setTransferTarget}
           onSwapLoan={setSwapTarget}
           loans={displayedLoans}
@@ -771,7 +773,7 @@ export default function LoansPage() {
 
                 <TimestampField id="modal-pickupDate" label="Actual pickup timestamp" value={pickupForm.pickupDate} onChange={(value) => updatePickupField('pickupDate', value)} required />
 
-                <div className="pickup-dates-row">
+                <div className="form-grid pickup-timing-fields">
                   <div className="field">
                     <label htmlFor="modal-startDate">Planned start date</label>
                     <DateInput
@@ -790,10 +792,12 @@ export default function LoansPage() {
                       onChange={(e) => updatePickupField('endDate', e.target.value)}
                     />
                   </div>
-                </div>
-
-                <div className="field" style={{ marginTop: '8px' }}>
                   <LoanDirectoryFields form={pickupForm} onChange={updatePickupField} locations={db.locations} departments={db.departments} idPrefix="pickup-" />
+                </div>
+                <div className="field handover-note">
+                  <label htmlFor="modal-pickupNote">Pickup notes</label>
+                  <textarea id="modal-pickupNote" rows={2} value={pickupForm.note}
+                    onChange={(e) => updatePickupField('note', e.target.value)} placeholder="Handover condition or requests" />
                 </div>
               </div>
 
@@ -810,18 +814,6 @@ export default function LoansPage() {
                 <EquipmentRequestFields form={pickupForm} onChange={updatePickupField} />
                 <EquipmentAccessoryList pcField="assetCode" form={pickupForm} onChange={updatePickupField} idPrefix="pickup-accessory-" monitorSearch />
               </div>
-            </div>
-
-            {/* Pickup Note / Remarks */}
-            <div className="field" style={{ marginTop: '14px' }}>
-              <label htmlFor="modal-pickupNote">Pickup notes / remarks</label>
-              <textarea
-                id="modal-pickupNote"
-                rows={2}
-                value={pickupForm.note}
-                onChange={(e) => updatePickupField('note', e.target.value)}
-                placeholder="Optional notes regarding pickup condition, handover observations, or traveler requests..."
-              />
             </div>
 
             <div className="form-actions">
@@ -1094,7 +1086,7 @@ export default function LoansPage() {
       </Modal>
 
       {/* Create loan modal */}
-      <Modal open={showCreate} size="wide" className="loan-entry-modal" onClose={() => setShowCreate(false)}>
+      <Modal open={showCreate} size="wide" onClose={() => setShowCreate(false)}>
         <LoanForm
           defaultAssigneeType="Business traveler"
           onClose={() => setShowCreate(false)}
@@ -1105,7 +1097,7 @@ export default function LoansPage() {
       </Modal>
 
       {/* Edit loan modal (fallback / full edit from expanded row) */}
-      <Modal open={editLoanId !== null} size="wide" onClose={() => setEditLoanId(null)}>
+      <Modal open={editLoanId !== null} size="loan-edit" onClose={() => setEditLoanId(null)}>
         {editLoanId && (
           <EditLoanForm loanId={editLoanId} onClose={() => setEditLoanId(null)} />
         )}

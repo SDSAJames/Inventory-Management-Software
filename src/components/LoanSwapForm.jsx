@@ -21,7 +21,7 @@ export default function LoanSwapForm({ loan, onClose }) {
   const firstEquipment = useMemo(() => equipmentFor(loan), [loan]);
   const secondEquipment = equipmentFor(other);
   const available = (equipment) => TRANSFER_ITEMS.filter((key) => equipment[key] && String(equipment[key]) !== '0');
-  const renderPicker = (title, equipment, selection, setSelection, prefix) => <fieldset className="field full" disabled={busy}>
+  const renderPicker = (title, equipment, selection, setSelection, prefix) => <fieldset className="field" disabled={busy}>
     <legend><strong>{title}</strong></legend>
     {!available(equipment).length ? <p className="field-hint">No equipment is recorded on this custody record.</p> : <div className="equipment-grid">{available(equipment).map((key) => <div className="field" key={key}>
       <label><input type="checkbox" checked={Boolean(selection[key])} onChange={(event) => setSelection((prev) => ({ ...prev, [key]: event.target.checked ? String(equipment[key]) : '' }))} /> {key === 'Dongle' ? 'USB Dongle' : key} ({equipment[key]})</label>
@@ -43,15 +43,17 @@ export default function LoanSwapForm({ loan, onClose }) {
   const label = (item) => `${item.assignee || 'Unnamed'} — ${item.knoxId || 'No Knox ID'} (${item.assigneeType || 'Employee'})`;
   return <form onSubmit={submit}>
     <h2>Swap equipment between users</h2>
-    <p>Select items each user will give to the other. Unselected equipment stays with its current user.</p>
+    <p className="modal-intro">Select the equipment each user is giving to the other.</p>
     <div className="field swap-user-picker"><label htmlFor="swap-user-search">Find other active user</label><input id="swap-user-search" type="search" value={userSearch} onChange={(event) => setUserSearch(event.target.value)} placeholder="Search name, Knox ID, or user type" autoComplete="off" />
       <div className="swap-user-results" role="listbox" aria-label="Active users">
         {matchingOtherLoans.map((item) => <button type="button" role="option" aria-selected={secondId === item.id} className={`swap-user-option ${secondId === item.id ? 'selected' : ''}`} key={item.id} onClick={() => { setSecondId(item.id); setSecondSelection({}); }}>{label(item)}</button>)}
         {!matchingOtherLoans.length && <span className="swap-user-empty">No matching active users.</span>}
       </div>
     </div>
-    {renderPicker(`${label(loan)} gives`, firstEquipment, firstSelection, setFirstSelection, label(loan))}
-    {other && renderPicker(`${label(other)} gives`, secondEquipment, secondSelection, setSecondSelection, label(other))}
+    <div className="form-grid swap-equipment-pickers">
+      {renderPicker(`${label(loan)} gives`, firstEquipment, firstSelection, setFirstSelection, label(loan))}
+      {other && renderPicker(`${label(other)} gives`, secondEquipment, secondSelection, setSecondSelection, label(other))}
+    </div>
     {error && <p role="alert" className="field-error-msg">{error}</p>}
     <div className="form-actions"><button type="button" className="button ghost" onClick={onClose} disabled={busy}>Cancel</button><button className="button" disabled={busy}>{busy ? 'Swapping…' : 'Swap selected equipment'}</button></div>
   </form>;

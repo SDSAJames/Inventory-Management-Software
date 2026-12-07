@@ -6,6 +6,128 @@ This file is generated from [`src/data/patchHistory.js`](src/data/patchHistory.j
 
 The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.31.10] — 2026-12-04
+
+### Distinguish Pickup and Equipment Options
+
+Put labels before their checkboxes in the loan editor and use tinted borders to distinguish pickup and equipment options.
+
+---
+
+## [1.31.9] — 2026-12-04
+
+### Center and Reorganize the Loan Editor
+
+Center the loan editor vertically and arrange its fields in two compact desktop rows.
+
+#### Highlights
+- Place Picked up alongside the equipment requests.
+- Group borrower details, dates, rental location and IP address below.
+
+---
+
+## [1.31.8] — 2026-12-04
+
+### Narrower Loan Edit Dialog
+
+Size the edit dialog to the compact fields.
+
+#### Highlights
+- Use the narrower editor in Assignments & Pickups, Business Travelers and In & Out Calendar.
+
+---
+
+## [1.31.7] — 2026-12-04
+
+### Align the Loan Editor Fields
+
+Group identity, dates and pickup into predictable rows in the loan editor.
+
+#### Highlights
+- Keep the Picked up checkbox in the same spot in both states.
+- Align Start and Due date and shorten the PC and monitor fields.
+
+#### Assignment and loan editing
+
+- Place equipment requests beside Assignee type and keep Start and Due date side by side.
+- Keep the pickup timestamp beside the fixed checkbox when the row has room.
+- Cap the PC and monitor search widths so equipment fields stay compact.
+
+---
+
+## [1.31.6] — 2026-12-04
+
+### Pickup Checkbox and Compact Loan Editing
+
+Show pickup status directly in the loan editor and fit timestamps and equipment fields into fewer rows.
+
+#### Highlights
+- Use Picked up to record or undo a pickup from the edit form.
+- Keep accessory counts compact and center the dialog close icon.
+
+#### Assignment and loan editing
+
+- Show the editable pickup timestamp and Current time action when Picked up is checked.
+- Undo both PC and monitor custody when a pickup is reverted through the edit form.
+- Keep equipment request checkboxes beside their labels and give asset searches more space than quantity fields.
+- Center the close icon in shared dialogs.
+
+---
+
+## [1.31.5] — 2026-12-04
+
+### Shorter Forms and Pages
+
+Use available width to show more controls and records with less vertical scrolling.
+
+#### Highlights
+- Widen entry dialogs and lay out fields in more columns when space allows.
+- Page through long operational lists and release notes.
+
+#### Compact layout
+
+- Fit more fields on each row in asset, assignment, pickup, return, transfer and account forms.
+- Use shorter calendar rows and arrange import and export cards side by side when space allows.
+- Show shorter record pages while keeping all matching records available through page controls.
+
+---
+
+## [1.31.4] — 2026-12-03
+
+### Fix Overlapping Text in Calendar Day Details
+
+Align outgoing schedule status and pickup readiness with the Status heading in the In & Out Calendar.
+
+#### Highlights
+- Keep the status and readiness switch clear of the borrower name.
+- Let long equipment labels wrap within their column.
+
+#### In & Out Calendar
+
+- Place the outgoing status and compact readiness switch in the Status column.
+- Keep long equipment tags within their cell and allow horizontal scrolling on narrow displays.
+
+---
+
+## [1.31.3] — 2026-12-03
+
+### Spreadsheet Style for Assignments & Pickups
+
+Make assignment and pickup records easier to scan with tighter cells, light gridlines and fewer repeated labels.
+
+#### Highlights
+- Show pickup readiness with the switch alone in the Ready column.
+- Use plain dates and display a sort arrow only on the sorted column.
+
+#### Assignments & Pickups
+
+- Narrow the Ready column and use the switch position to indicate pickup readiness.
+- Use light gridlines and shorter rows. Show a dash where a timestamp is unavailable.
+- Keep the pickup method and the list of outstanding items in the expanded row.
+- Support keyboard controls for sorting and expanding records.
+
+---
+
 ## [1.31.2] — 2026-12-02
 
 ### Compact Custody Tables and Return Summaries

@@ -37,6 +37,11 @@ export default function LoanReturnForm({ loan, form, onChange, onConfirm, onClos
                     </p>
                   </div>
                 </div>
+                <div className="field handover-note">
+                  <label htmlFor="modal-returnNote">Return notes</label>
+                  <textarea id="modal-returnNote" rows={2} value={form.note}
+                    onChange={(e) => onChange('note', e.target.value)} placeholder="Equipment condition or missing items" />
+                </div>
               </div>
 
               {/* Equipment Return Verification Column */}
@@ -50,18 +55,6 @@ export default function LoanReturnForm({ loan, form, onChange, onConfirm, onClos
                 </p>
                 <ReturnedEquipmentFields loan={loan} form={form} onChange={onChange} />
               </div>
-            </div>
-
-            {/* Return Notes / Remarks */}
-            <div className="field" style={{ marginTop: '14px' }}>
-              <label htmlFor="modal-returnNote">Return condition notes / remarks</label>
-              <textarea
-                id="modal-returnNote"
-                rows={2}
-                value={form.note}
-                onChange={(e) => onChange('note', e.target.value)}
-                placeholder="Optional notes regarding return condition (e.g. Good condition, mouse not returned, damaged adapter, etc.)..."
-              />
             </div>
 
             <div className="form-actions">

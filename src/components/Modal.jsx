@@ -37,7 +37,7 @@ export default function Modal({ open, onClose, children, size, className = '' })
           onClick={onClose}
           aria-label="Close modal"
         >
-          ×
+          <span className="modal-close-mark" aria-hidden="true" />
         </button>
         {children}
       </section>
