@@ -106,9 +106,7 @@ function LoanEditor({ loan, db, updateLoan, onClose }) {
           </div>
           <div className="loan-edit-details">
             <AssigneeFields form={form} onChange={updateField} fieldKeys={['assignee', 'knoxId']} includeIp={false} />
-            <div className="loan-edit-dates">
-              <LoanDateFields form={form} onChange={updateField} />
-            </div>
+            <LoanDateFields form={form} onChange={updateField} />
             <LoanDirectoryFields form={form} onChange={updateField} locations={db.locations} departments={db.departments} idPrefix="edit-" />
             <IPAddressFields form={form} onChange={updateField} optional />
           </div>

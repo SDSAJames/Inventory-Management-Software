@@ -128,6 +128,32 @@ test('asset routes persist lifecycle dates through editing and exchange', async 
       }
       assert.equal(db.prepare("SELECT count(*) AS count FROM ownership_history WHERE reason = 'Pickup Reverted' AND asset_code IN ('EDIT-UNDO-PC','EDIT-UNDO-MON')").get().count, 2);
     });
+    await t.test('group scheduling saves separate employees and rolls back every record on failure', async () => {
+      const { loansRouter } = await import('../server/routes/loans.js');
+      invoke(assetsRouter, 'post', '/', { id: 'group-pc', code: 'GROUP-PC', category: 'Laptop' });
+      const shared = { assigneeType: 'Employee', location: 'Group Staging', startDate: '2026-12-08' };
+      const first = { ...shared, id: 'group-first', assignee: 'Group First', knoxId: 'group.first', department: 'Operations', assetCode: 'GROUP-PC', pickupDate: '2026-12-08' };
+      const second = { ...shared, id: 'group-second', assignee: 'Group Second', knoxId: 'group.second', department: 'Support', equipment: { RequestedPC: true, RequestedMonitor: true } };
+      const submit = (loans, expected) => invoke(loansRouter, 'post', '/batch-create', { loans }, {}, expected);
+      submit([first, { ...second, assetCode: 'group-pc', pickupDate: first.pickupDate }], 409);
+      db.exec("CREATE TRIGGER reject_second_schedule BEFORE INSERT ON loans WHEN NEW.id = 'group-second' BEGIN SELECT RAISE(ABORT, 'schedule write failed'); END");
+      submit([first, second], 500);
+      assert.equal(db.prepare("SELECT * FROM loans WHERE id = 'group-first'").get(), undefined);
+      assert.equal(db.prepare("SELECT * FROM employees WHERE name = 'Group First'").get(), undefined);
+      assert.equal(db.prepare("SELECT owner FROM assets WHERE id = 'group-pc'").get().owner, 'IT Department');
+      db.exec('DROP TRIGGER reject_second_schedule');
+
+      const saved = submit([first, second], 201);
+      assert.deepEqual(saved.loans.map((loan) => [loan.id, loan.status, loan.department, loan.location]), [
+        [first.id, 'Active', 'Operations', 'Group Staging'], [second.id, 'Scheduled', 'Support', 'Group Staging'],
+      ]);
+      assert.equal(saved.assets[0].status, 'Assigned');
+      assert.equal(saved.assets[0].location, 'Operations');
+      assert.equal(saved.assets[0].owner, 'Group First');
+      assert.deepEqual(saved.employees.map((employee) => employee.knox_id), [first.knoxId, second.knoxId]);
+      assert.deepEqual(submit([first, second], 200), saved);
+      assert.equal(db.prepare("SELECT COUNT(*) AS count FROM ownership_history WHERE asset_code = 'GROUP-PC' AND new_owner = 'Group First'").get().count, 1);
+    });
     db.exec('CREATE TABLE import_backups (id TEXT, snapshot_json TEXT, description TEXT, created_at TEXT)');
     db.prepare('INSERT INTO import_backups VALUES (?, ?, ?, ?)').run('restore', JSON.stringify(exported.db), 'Date test backup', '2026-11-04');
     invoke(exchangeRouter, 'post', '/revert', { snapshotId: 'restore' });

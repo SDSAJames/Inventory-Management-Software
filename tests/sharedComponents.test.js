@@ -7,7 +7,7 @@ import { transformSync } from 'esbuild';
 import { createLoanForm } from '../src/lib/loanForms.js';
 
 // Exercise controlled values and callbacks without starting a browser or touching the database.
-function harness(database = {}, { effects = false } = {}) {
+function harness(database = {}, { effects = false, createBatch = (loans) => loans } = {}) {
   const require = createRequire(import.meta.url), cache = new Map(), states = [];
   const db = { assets: [], loans: [], locations: [], departments: [], ...database };
   let cursor = 0;
@@ -29,7 +29,8 @@ function harness(database = {}, { effects = false } = {}) {
       states[index] = dependencies;
     },
   };
-  const context = { db, updateAsset: (...args) => calls.push(['asset-edit', ...args]), verifyAndSyncAssets() {}, addLoan: (...args) => calls.push(['create', ...args]), updateLoan: (...args) => calls.push(['edit', ...args]), returnLoan: (...args) => calls.push(['return', ...args]) };
+  const context = { db, updateAsset: (...args) => calls.push(['asset-edit', ...args]), verifyAndSyncAssets() {}, addLoan: (...args) => calls.push(['create', ...args]), updateLoan: (...args) => calls.push(['edit', ...args]), returnLoan: (...args) => calls.push(['return', ...args]),
+    addLoans: async (loans) => { calls.push(['create-batch', loans]); return createBatch(loans); } };
   function load(relative) {
     const file = path.resolve(relative);
     if (cache.has(file)) return cache.get(file);
@@ -43,6 +44,7 @@ function harness(database = {}, { effects = false } = {}) {
       if (specifier.includes('/hooks/useToast')) return { useToast: () => () => {} };
       if (specifier.endsWith('/AssetAutocomplete')) return { default: (props) => e('asset-search', props), __esModule: true };
       if (specifier.endsWith('/Modal')) return { default: ({ open, children }) => open ? children : null, __esModule: true };
+      if (specifier.endsWith('/TravelerCalendar')) return { default: () => null, __esModule: true };
       const resolved = path.resolve(path.dirname(file), specifier);
       if (resolved.endsWith('.jsx')) return load(resolved);
       if (fs.existsSync(resolved + '.jsx')) return load(resolved + '.jsx');
@@ -83,6 +85,62 @@ test('create and edit windows render the same controlled recipient and equipment
     assert.equal(payload.knoxId, 'typed.person');
     assert.equal(payload.equipment.Adapter, '0');
     if (editing) assert.equal(payload.equipment.Cable, '2');
+  }
+});
+
+test('group scheduling copies shared fields for employees and travelers and preserves drafts on failure', async () => {
+  for (const assigneeType of ['Employee', 'Business traveler']) {
+    let attempts = 0;
+    let closed = false;
+    const app = harness({}, { createBatch: (loans) => {
+      if (++attempts === 1) throw new Error('Could not save the schedules');
+      return loans;
+    } });
+    const render = () => nodes(app.render('LoanForm', { defaultAssigneeType: assigneeType, onClose: () => { closed = true; } }));
+    const change = (tree, id, value) => tree.find((node) => node.props.id === id).props.onChange({ target: { value } });
+    let tree = render();
+    change(tree, 'knoxId', 'primary.one');
+    change(tree, 'location', 'Staging');
+    tree.find((node) => node.type === 'asset-search' && node.props.id === 'assetCode').props.onChange('PC-123');
+    const requests = tree.find((node) => node.props.className === 'loan-equipment-requests');
+    const [, monitorRequest] = nodes(requests).filter((node) => node.props.type === 'checkbox');
+    monitorRequest.props.onChange({ target: { checked: true } });
+    render().find((node) => node.props.className?.includes('add-schedule-user')).props.onClick();
+    tree = render();
+    const addUser = tree.find((node) => node.props.className?.includes('add-schedule-user'));
+    const card = tree.find((node) => node.props.className === 'additional-schedule-form');
+    assert.ok(tree.indexOf(card) < tree.indexOf(addUser));
+    const fields = nodes(card);
+    const field = (key) => fields.find((node) => node.props.id?.endsWith(`-${key}`));
+    assert.equal(field('assigneeType').props.value, assigneeType);
+    assert.equal(field('startDate').props.value, tree.find((node) => node.props.id === 'startDate').props.value);
+    assert.equal(field('location').props.value, 'Staging');
+    assert.equal(field('assetCode').props.value, '');
+    assert.equal(field('pickedUp').props.checked, false);
+    assert.equal(Boolean(field('department')), assigneeType === 'Employee');
+
+    await tree.find((node) => node.type === 'form').props.onSubmit({ preventDefault() {} });
+    assert.equal(attempts, 0);
+    change(fields, field('knoxId').props.id, 'secondary.two');
+    change(fields, field('assignee').props.id, 'Second Recipient');
+    if (assigneeType === 'Employee') change(fields, field('department').props.id, 'Operations');
+    await render().find((node) => node.type === 'form').props.onSubmit({ preventDefault() {} });
+    assert.equal(closed, false);
+    tree = render();
+    assert.ok(tree.some((node) => node.props.role === 'alert'));
+    await tree.find((node) => node.type === 'form').props.onSubmit({ preventDefault() {} });
+    assert.equal(closed, true);
+    const [first, retry] = app.calls.filter(([type]) => type === 'create-batch').map(([, loans]) => loans);
+    assert.deepEqual(first, retry);
+    const [primary, additional] = retry;
+    assert.equal(additional.knoxId, 'secondary.two');
+    assert.equal(additional.assignee, 'Second Recipient');
+    assert.equal(additional.location, primary.location);
+    assert.equal(additional.startDate, primary.startDate);
+    assert.equal(additional.equipment.RequestedPC, true);
+    assert.equal(additional.equipment.RequestedMonitor, true);
+    assert.equal(additional.assetCode, '');
+    assert.equal(additional.department, assigneeType === 'Employee' ? 'Operations' : '');
   }
 });
 
@@ -287,9 +345,59 @@ test('asset tables sort naturally in both directions and select the displayed or
   assert.deepEqual(codes(), ['PC-2', 'PC-10']);
 });
 
+test('assignment form shows the date and department fields applicable to each borrower type', () => {
+  for (const assigneeType of ['Employee', 'Business traveler', 'Contractor', 'VIP']) {
+    const employee = assigneeType === 'Employee';
+    const loan = { id: 'one', assigneeType };
+    for (const [component, props, departmentId] of [
+      ['LoanForm', { defaultAssigneeType: assigneeType }, 'department'],
+      ['EditLoanForm', { loanId: loan.id }, 'edit-department'],
+    ]) {
+      const app = harness({ loans: [loan] });
+      const tree = nodes(app.render(component, props));
+      assert.ok(tree.some((node) => node.props.id === 'startDate'));
+      assert.equal(tree.some((node) => node.props.id === 'endDate'), !employee);
+      const pairedDates = nodes(tree.find((node) => node.props.className === 'loan-schedule-dates'));
+      assert.equal(pairedDates.some((node) => node.props.id === 'startDate'), !employee);
+      assert.equal(pairedDates.some((node) => node.props.id === 'endDate'), !employee);
+      const department = tree.find((node) => node.props.id === departmentId);
+      assert.equal(Boolean(department), employee);
+      if (employee) assert.equal(department.props.disabled, false);
+    }
+  }
+});
+
+test('traveler roster sorts all pages and keeps the overdue order independent', () => {
+  const loans = Array.from({ length: 12 }, (_, index) => ({
+    id: `trip-${12 - index}`, assignee: `Traveler ${12 - index}`, assigneeType: 'Business traveler',
+    pickupDate: '2020-03-01', endDate: `2020-04-${String(index + 1).padStart(2, '0')}`,
+  }));
+  const app = harness({ loans });
+  const render = () => nodes(app.render('pages/BusinessTravelersPage', {}));
+  render().find((node) => node.props.title === 'View roster list table').props.onClick();
+  const rows = (tree, tableClass) => nodes(tree.find((node) => node.props.className === tableClass)).find((node) => node.type === 'tbody');
+  const ids = (tree, tableClass) => nodes(rows(tree, tableClass)).filter((node) => node.type === 'tr').map((node) => node.props.key);
+  const rosterClass = 'loan-table simple-loan-table';
+  const overdueClass = `${rosterClass} overdue-table`;
+  let tree = render();
+  const rosterPages = nodes(tree.find((node) => node.props['aria-label'] === 'Traveler roster pages'));
+  rosterPages.find((node) => node.props['aria-label'] === 'Last page').props.onClick();
+  tree = render();
+  assert.deepEqual(ids(tree, rosterClass), ['trip-2', 'trip-1']);
+  const sortByTraveler = (tree, direction) => nodes(tree.find((node) => node.props.className === rosterClass))
+    .find((node) => node.props.title === `Sort by Traveler ${direction}`).props.onClick();
+  sortByTraveler(tree, 'ascending');
+  tree = render();
+  assert.equal(ids(tree, rosterClass)[0], 'trip-1');
+  assert.equal(ids(tree, rosterClass).length, 10);
+  assert.equal(ids(tree, overdueClass)[0], 'overdue-trip-12');
+  sortByTraveler(tree, 'descending');
+  assert.equal(ids(render(), rosterClass)[0], 'trip-12');
+});
+
 test('edit loan department dropdown reopens all directory choices after filtering', () => {
   const departments = ['Operations', 'Finance', 'IT', 'Formation', 'People & Culture', 'Engineering', 'Quality', 'Production', 'Safety'];
-  const app = harness({ departments, loans: [{ id: 'one', knoxId: 'person', department: 'Operations', equipment: {} }] });
+  const app = harness({ departments, loans: [{ id: 'one', assigneeType: 'Employee', knoxId: 'person', department: 'Operations', equipment: {} }] });
   const props = { loanId: 'one', onClose() {} };
   let tree = nodes(app.render('EditLoanForm', props));
   tree.find((node) => node.props.id === 'edit-department').props.onChange({ target: { value: 'Eng' } });

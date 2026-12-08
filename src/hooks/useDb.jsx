@@ -426,6 +426,23 @@ export function DbProvider({ children }) {
     api.loans.create(effectiveLoan).then((result) => setDb((previous) => ({ ...previous, assets: applyAssetActivity(previous.assets, result.assetActivity), loans: previous.loans.map((loan) => loan.id === effectiveLoan.id ? { ...loan, ...result.loan } : loan) }))).catch((err) => console.warn('Could not sync loan creation to server:', err.message));
   }, []);
 
+  const addLoans = useCallback(async (drafts) => {
+    const { loans, assets, employees } = await api.loans.batchCreate(drafts);
+    const merge = (current, saved) => {
+      const byId = new Map(saved.map((record) => [record.id, record]));
+      const currentIds = new Set(current.map((record) => record.id));
+      return [...saved.filter((record) => !currentIds.has(record.id)), ...current.map((record) => byId.has(record.id) ? { ...record, ...byId.get(record.id) } : record)];
+    };
+    setDb((previous) => ({
+      ...previous,
+      loans: merge(previous.loans, loans),
+      assets: merge(previous.assets, assets),
+      employees: merge(previous.employees, employees),
+      locations: [...new Set([...previous.locations, ...loans.map((loan) => loan.location), ...assets.map((asset) => asset.location)].filter(Boolean))],
+    }));
+    return loans;
+  }, [setDb]);
+
   const updateLoan = useCallback(async (id, changes) => {
     const result = await api.loans.update(id, changes);
     setDb((previous) => ({
@@ -959,6 +976,7 @@ export function DbProvider({ children }) {
     addTransferReason,
     removeTransferReason,
     addLoan,
+    addLoans,
     updateLoan,
     pickupLoan,
     setLoanReadyForPickup,
@@ -994,6 +1012,7 @@ export function DbProvider({ children }) {
     addTransferReason,
     removeTransferReason,
     addLoan,
+    addLoans,
     updateLoan,
     pickupLoan,
     setLoanReadyForPickup,

@@ -88,6 +88,7 @@ export const api = {
     },
     getById: (id) => request(`/loans/${id}`),
     create: (loan) => request('/loans', { method: 'POST', body: loan }),
+    batchCreate: (loans) => request('/loans/batch-create', { method: 'POST', body: { loans } }),
     transfer: (id, payload) => request(`/loans/${id}/transfer`, { method: 'POST', body: payload }),
     swap: (id, payload) => request(`/loans/${id}/swap`, { method: 'POST', body: payload }),
     update: (id, changes) => request(`/loans/${id}`, { method: 'PUT', body: changes }),

@@ -6,6 +6,42 @@ This file is generated from [`src/data/patchHistory.js`](src/data/patchHistory.j
 
 The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.33.0] — 2026-12-08
+
+### Sort Business Traveler Lists
+
+Sort the Business Travelers roster, follow-up, and reminder lists by clicking column headers. Hide Department for contractors to make room for their IP address.
+
+---
+
+## [1.32.2] — 2026-12-08
+
+### Keep Loan Schedule Dates Together
+
+Keep Start and Due date side by side or stacked in one column in create and edit forms, including additional schedule cards.
+
+---
+
+## [1.32.1] — 2026-12-08
+
+### Compact Employee Assignment Fields
+
+Hide Due date for employees so Department and IP address fit with the assignment details on desktop. Hide Department for VIPs.
+
+---
+
+## [1.32.0] — 2026-12-08
+
+### Schedule Multiple Employees
+
+Add complete employee schedules from the same form used to schedule business travelers.
+
+#### Highlights
+- Copy the primary location, start date, and equipment requests into new employee cards.
+- Give the IP address inputs enough room to show their full placeholders.
+
+---
+
 ## [1.31.10] — 2026-12-04
 
 ### Distinguish Pickup and Equipment Options

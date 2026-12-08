@@ -2,10 +2,10 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Document Version** | **v1.31.10** |
+| **Document Version** | **v1.33.0** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Document Status** | Approved / Production Specification |
-| **Release Date** | December 4, 2026 |
+| **Release Date** | December 8, 2026 |
 | **Target Environment** | Corporate Intranet Server (Multi-Host Network Deployment) |
 | **Tech Stack** | Node.js 22+, Express 5, SQLite (`node:sqlite`), React 19, Vite 6, React Router 7, Vanilla CSS |
 | **Related Documents** | [Technical Specification.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/Technical%20Specification.md), [PATCH_NOTES.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/PATCH_NOTES.md) |
@@ -352,7 +352,7 @@ The frontend application provides operational views through the left sidebar, ad
    - **"Where They Are"**: Interactive location distribution grid grouping travelers by deployment facility (Kokomo Plant, Regional Office, Detroit Center, IT Office) with one-click filtering.
    - **Overdue Only**: Lists the equipment still outstanding on each overdue traveler record, includes registered asset numbers when available, and starts with the earliest end date. Copy its Knox IDs as `knox_a;knox_b;knox_c;` using the clipboard control. Calendar hide-returned and hide-picked-up preferences persist in the browser; day details use compact rows.
    - **Full-Screen Full-Body Roster Mode**: 1-click toggle expanding the complete mobile workforce roster across the viewport with sticky column headers and Escape key exit.
-   - **Mobile Workforce Roster**: Searchable, filterable table detailing traveler names, Knox IDs, deployed hardware/IP, assignment duration, and countdown badges.
+   - **Mobile Workforce Roster**: Searchable, filterable table detailing traveler names, Knox IDs, deployed hardware/IP, assignment duration, and countdown badges. The roster, follow-up, reminder, and overdue tables have independent column sorting.
    - **Integrated Workflows**: Direct Return confirmation returning hardware to IT Department, trip editor, and new business traveler dispatch recording.
 6. **Asset & Organization Directory (`/directory`)**:
    - Manage asset categories, statuses, departments, and locations. Custom statuses can also be added from asset forms. Search and A–Z/Z–A sorting apply across the Directory; dropdowns default to ascending order.
@@ -438,13 +438,13 @@ Overview location chart selections filter the asset table to all assets at that 
 
 Overview activity expands equipment changes into labeled before/after values and preserves numeric zero. Equipment transfers accept manually typed month/day/year and 24-hour time alongside the native picker.
 
-Business traveler loan entry supports additional complete traveler schedules. The primary schedule fields appear first; additional cards and the Add user action follow those fields. New schedules inherit the primary location and date range and Laptop/PC and Monitor request flags, while identity, pickup, asset selection and notes are managed independently. Each traveler is saved as a separate record. The Department field is hidden for Business travelers.
+The assignment and loan form supports group scheduling for employees and business travelers. The primary schedule appears first, followed by additional cards and **Add user**. Each new card starts with shared scheduling and equipment request values and gives each person their own identity, pickup, equipment and notes. Employees have an editable department. The group saves together, with an individual record for each recipient.
 
 Assignment tables use tighter cells and light gridlines. A direction arrow marks the active sort column, and a dash marks missing timestamps. All records shows and sorts by the saved loan modification timestamp. Expanded rows show pickup by transfer and itemized outstanding equipment where applicable.
 
 Shared dialogs use the available screen width so asset and custody forms can place more fields side by side. Pickup and return dialogs place notes with the timing fields and fit equipment controls into multiple columns where space allows. Form fields wrap on narrow screens, and dialogs scroll when their content exceeds the available height. Calendar rows and Exchange cards use less vertical space. Assignment lists, traveler tables, administration tables and release notes provide page controls.
 
-The compact loan editor is centered vertically. Its desktop layout places equipment requests and **Picked up** beside Assignee type, with the borrower, schedule dates, location and IP address below. The two checkbox groups have tinted borders and place their labels before the controls. The two schedule dates stay together when fields wrap. A checked record needs a valid timestamp to save. Reverting an active pickup keeps the scheduled equipment and releases the linked PC and monitor when that loan still holds them. The equipment row uses narrow quantity fields and bounded asset search widths.
+The compact loan editor is centered vertically. Its desktop layout places equipment requests and **Picked up** beside Assignee type, with the borrower, schedule dates, location and IP address below. The two checkbox groups have tinted borders and place their labels before the controls. Loan forms keep Start and Due date together in a responsive group, including on additional schedule cards. The employee editor shows Start date, Department, and IP address together on wide screens. Contractors keep their IP address on the same desktop row as their schedule and rental location. A checked record needs a valid timestamp to save. Reverting an active pickup keeps the scheduled equipment and releases the linked PC and monitor when that loan still holds them. The equipment row uses narrow quantity fields and bounded asset search widths.
 
 ### Assignment activity, unknown dates and location distribution
 
@@ -478,4 +478,4 @@ In & Out and Business Travelers calendars share the same visibility controls and
 
 ## 9. Version Control & History
 
-Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.31.10**.
+Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.33.0**.

@@ -20,12 +20,24 @@ import LoanForm from '../components/LoanForm';
 import EditLoanForm from '../components/EditLoanForm';
 import TravelerCalendar from '../components/TravelerCalendar';
 
+const rosterColumns = [
+  { key: 'originalIndex', label: 'No', style: { width: '40px' } },
+  { key: 'assignee', label: 'Traveler', style: { minWidth: '150px' } },
+  { key: 'location', label: 'Current Location', style: { minWidth: '130px' } },
+  { key: 'department', label: 'Department', style: { minWidth: '110px' } },
+  { key: 'assetCode', label: 'Asset Number', style: { minWidth: '160px' } },
+  { key: 'ip', label: 'Knox IP', style: { minWidth: '110px' } },
+  { key: 'startDate', label: 'Travel Dates', sortLabel: 'travel start date', style: { minWidth: '180px' } },
+  { key: 'tripStatus', label: 'Status', style: { minWidth: '100px' } },
+];
+
 export default function BusinessTravelersPage() {
   const { db } = useDb();
   const toast = useToast();
   const navigate = useNavigate();
 
   const [overdueSort, setOverdueSort] = useState({ key: 'endDate', dir: 'asc' });
+  const [rosterSort, setRosterSort] = useState({ key: 'originalIndex', dir: 'asc' });
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedLocation, setSelectedLocation] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('active'); // 'all' | 'active' | 'scheduled' | 'overdue' | 'returned'
@@ -171,7 +183,14 @@ export default function BusinessTravelersPage() {
       return matchesSearch && matchesLocation && matchesStatus;
     });
   }, [allTravelers, searchTerm, selectedLocation, statusFilter]);
-  const rosterPages = usePagination(filteredTravelers.length, 10, [viewMode, searchTerm, selectedLocation, statusFilter]);
+  const rosterRows = useMemo(() => sortTableRows(filteredTravelers.map((traveler, index) => ({
+    ...traveler,
+    originalIndex: index,
+  })), rosterSort, (traveler, key) => key === 'startDate'
+    ? normalizeDateToIso(traveler.startDate || traveler.loanDate)
+    : traveler[key]), [filteredTravelers, rosterSort]);
+  const rosterPages = usePagination(rosterRows.length, 10, [viewMode, searchTerm, selectedLocation, statusFilter, rosterSort.key, rosterSort.dir]);
+  const sortRoster = (key) => setRosterSort((previous) => ({ key, dir: previous.key === key && previous.dir === 'asc' ? 'desc' : 'asc' }));
 
   /* ── 5. Handlers ─────────────────────────────────────────── */
 
@@ -609,14 +628,7 @@ export default function BusinessTravelersPage() {
           <table className="loan-table simple-loan-table">
             <thead>
               <tr>
-                <th style={{ width: '40px' }}>No</th>
-                <th style={{ minWidth: '150px' }}>Traveler</th>
-                <th style={{ minWidth: '130px' }}>Current Location</th>
-                <th style={{ minWidth: '110px' }}>Department</th>
-                <th style={{ minWidth: '160px' }}>Asset Number</th>
-                <th style={{ minWidth: '110px' }}>Knox IP</th>
-                <th style={{ minWidth: '180px' }}>Travel Dates</th>
-                <th style={{ minWidth: '100px' }}>Status</th>
+                {rosterColumns.map((column) => <SortableHeader key={column.key} column={column} sort={rosterSort} onSort={sortRoster} />)}
                 <th style={{ width: '130px', textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
@@ -630,9 +642,9 @@ export default function BusinessTravelersPage() {
                   </td>
                 </tr>
               ) : (
-                filteredTravelers.slice(rosterPages.start, rosterPages.end).map((t, idx) => (
+                rosterRows.slice(rosterPages.start, rosterPages.end).map((t) => (
                   <tr key={t.id}>
-                    <td className="col-no">{rosterPages.start + idx + 1}</td>
+                    <td className="col-no">{t.originalIndex + 1}</td>
                     <td>
                       <strong>{t.assignee}</strong>
                       {t.knoxId && (
