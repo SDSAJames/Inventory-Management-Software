@@ -7,6 +7,7 @@ import { DEFAULT_LOCATION } from '../../shared/referenceData.js';
 import { Fragment, useMemo, useState } from 'react';
 import { readableLoanDate, dateTimeInputValue, statusClass, getLoanStatus, normalizeDateToIso } from "../lib/utils";
 import { readableTransferNote } from '../lib/transferNotes';
+import { isUnreturnedLoan } from '../lib/loanSelectors';
 import { getLoanEndDate, getMissingReturnItems } from "../lib/loanEquipment";
 
 import PickupReadiness from './PickupReadiness';
@@ -250,8 +251,9 @@ export default function LoanTable({
             const isSelected = selectable && selectedIds.has(loan.id);
             const isReturned = isLoanReturned(loan);
             const isPickedUp = Boolean(loan.pickupDate);
-            const missingReturnItems = loan.returnStatus === 'Partial'
-              ? getMissingReturnItems({ ...eq, Laptop: loan.assetCode || eq.Laptop || '' }, loan.returnedEquipment || {})
+            const unreturned = isUnreturnedLoan(loan);
+            const missingReturnItems = unreturned
+              ? getMissingReturnItems({ ...eq, Laptop: loan.assetCode || eq.Laptop || '', Others: loan.others || eq.Others || '' }, loan.returnedEquipment || {})
               : [];
             const returnedItems = Object.entries(loan.returnedEquipment || {}).filter(([, value]) => {
               const text = String(value ?? '').trim();
@@ -469,7 +471,7 @@ export default function LoanTable({
                     <span className={`status ${statusClass(statusLabel)}`}>
                       {statusLabel}
                     </span>
-                    {loan.returnStatus === 'Partial' && <span className="partial-return-badge" title={missingReturnItems.join(', ') || 'Items outstanding'}>Unreturned</span>}
+                    {unreturned && <span className="partial-return-badge" title={missingReturnItems.join(', ') || 'Items outstanding'}>Unreturned</span>}
                   </td>)}
                   {showLastModified && <td className="loan-date-cell">{readableLoanDate(loan.changedAt) || <span title="Not recorded">—</span>}</td>}
                 </tr>
@@ -583,7 +585,7 @@ export default function LoanTable({
                               )}
                               <LoanEquipmentDetails equipment={eq} others={loan.others} />
                             </dl>
-                            {loan.returnStatus === 'Partial' && (
+                            {unreturned && (
                               <div className="partial-return-detail">
                                 <strong>Items not returned</strong>
                                 <span>{missingReturnItems.join(', ') || 'Some equipment is outstanding'}</span>

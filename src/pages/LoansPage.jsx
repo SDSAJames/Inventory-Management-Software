@@ -543,7 +543,7 @@ export default function LoansPage() {
           <span>📦 <strong>Returned & archived:</strong> Completed assignments and loans. Click <strong>↶ Revert</strong> if returned by mistake to move back to Active.</span>
         )}
         {category === 'unreturned' && (
-          <span>⚠️ <strong>Equipment outstanding:</strong> Remaining equipment after a partial return or transfer. Expand a row to see what is still with each owner.</span>
+          <span>⚠️ <strong>Equipment outstanding.</strong> Expand a row to see items still held after a partial return or an overdue transfer pickup.</span>
         )}
         {category === 'all' && (
           <span>🗂️ <strong>All records:</strong> Complete assignment, loan, and pickup history with full status management.</span>

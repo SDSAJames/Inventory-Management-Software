@@ -59,15 +59,17 @@ export function filterLoan(loan, term, field) {
   return terms.every((t) => lower.includes(t));
 }
 
+export function isUnreturnedLoan(loan, status = getLoanStatus(loan)) {
+  if (loan.status === 'Transferred') return false;
+  return loan.returnStatus === 'Partial' || (status === 'Overdue' && (
+    Boolean(loan.transferParentId) || loan.equipment?.PickupMethod === 'Transfer'
+  ));
+}
+
 /** Keep tab grouping and counts on the same lifecycle rules. */
 export function groupLoans(loans = []) {
   const groups = { scheduled: [], assigned: [], loaned: [], overdue: [], returned: [], unreturned: [], all: loans };
   const statusKeys = { Scheduled: 'scheduled', Loaned: 'loaned', Overdue: 'overdue', Returned: 'returned' };
-  // A partial transfer keeps the source loan active. Its archived Transferred
-  // child is the durable link that identifies the remaining source record.
-  const partialTransferSources = new Set(loans
-    .filter((loan) => loan.status === 'Transferred' && loan.transferParentId)
-    .map((loan) => loan.transferParentId));
   for (const loan of loans) {
     const status = getLoanStatus(loan);
     if (status === 'Loaned' && !tracksEndDate(loan.assigneeType)) {
@@ -75,11 +77,7 @@ export function groupLoans(loans = []) {
     } else {
       groups[statusKeys[status]].push(loan);
     }
-    if (loan.returnStatus === 'Partial') {
-      groups.unreturned.push(loan);
-    } else if (!loan.isArchived && partialTransferSources.has(loan.id)) {
-      groups.unreturned.push(loan);
-    }
+    if (isUnreturnedLoan(loan, status)) groups.unreturned.push(loan);
   }
   return groups;
 }

@@ -6,6 +6,14 @@ This file is generated from [`src/data/patchHistory.js`](src/data/patchHistory.j
 
 The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.33.1] — 2026-12-09
+
+### Track Outstanding Equipment After Transfers
+
+Track overdue or partially returned equipment under the transfer recipient. Copy equipment requests and accessory quantities to additional schedule cards.
+
+---
+
 ## [1.33.0] — 2026-12-08
 
 ### Sort Business Traveler Lists

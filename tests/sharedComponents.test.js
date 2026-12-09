@@ -101,6 +101,8 @@ test('group scheduling copies shared fields for employees and travelers and pres
     let tree = render();
     change(tree, 'knoxId', 'primary.one');
     change(tree, 'location', 'Staging');
+    change(tree, 'keyboard', '2');
+    change(tree, 'others', 'Headset');
     tree.find((node) => node.type === 'asset-search' && node.props.id === 'assetCode').props.onChange('PC-123');
     const requests = tree.find((node) => node.props.className === 'loan-equipment-requests');
     const [, monitorRequest] = nodes(requests).filter((node) => node.props.type === 'checkbox');
@@ -116,6 +118,8 @@ test('group scheduling copies shared fields for employees and travelers and pres
     assert.equal(field('startDate').props.value, tree.find((node) => node.props.id === 'startDate').props.value);
     assert.equal(field('location').props.value, 'Staging');
     assert.equal(field('assetCode').props.value, '');
+    assert.equal(field('keyboard').props.value, '2');
+    assert.equal(field('others').props.value, 'Headset');
     assert.equal(field('pickedUp').props.checked, false);
     assert.equal(Boolean(field('department')), assigneeType === 'Employee');
 
@@ -139,6 +143,9 @@ test('group scheduling copies shared fields for employees and travelers and pres
     assert.equal(additional.startDate, primary.startDate);
     assert.equal(additional.equipment.RequestedPC, true);
     assert.equal(additional.equipment.RequestedMonitor, true);
+    assert.equal(additional.equipment.Keyboard, '2');
+    assert.equal(additional.equipment.Adapter, '1');
+    assert.equal(additional.others, 'Headset');
     assert.equal(additional.assetCode, '');
     assert.equal(additional.department, assigneeType === 'Employee' ? 'Operations' : '');
   }

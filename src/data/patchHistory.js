@@ -8,6 +8,14 @@ import { APP_VERSION } from '../lib/constants.js';
 export const PATCH_HISTORY = [
   {
     version: APP_VERSION,
+    date: '2026-12-09',
+    title: 'Track Outstanding Equipment After Transfers',
+    tag: 'Patch',
+    type: 'patch',
+    summary: 'Track overdue or partially returned equipment under the transfer recipient. Copy equipment requests and accessory quantities to additional schedule cards.',
+  },
+  {
+    version: '1.33.0',
     date: '2026-12-08',
     title: 'Sort Business Traveler Lists',
     tag: 'Minor',

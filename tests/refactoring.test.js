@@ -50,6 +50,23 @@ test('loan tabs partition lifecycle records while partial returns remain indepen
   }
 });
 
+test('unreturned transfer equipment follows the overdue or partially returned recipient', () => {
+  const pickedUp = { assigneeType: 'Business traveler', pickupDate: '2020-01-01', endDate: '2020-02-01' };
+  const records = [
+    { ...pickedUp, id: 'source', transferRecipientId: 'recipient', equipment: { Monitor: 'MON-1' } },
+    { ...pickedUp, id: 'event', status: 'Transferred', returnStatus: 'Partial', transferParentId: 'source', transferRecipientId: 'recipient' },
+    { ...pickedUp, id: 'recipient', transferParentId: 'event', equipment: { Laptop: 'PC-1' } },
+    { ...pickedUp, id: 'legacy-recipient', equipment: { PickupMethod: 'Transfer', Keyboard: 1 } },
+    { ...pickedUp, id: 'current-recipient', endDate: '2999-01-01', transferParentId: 'event' },
+    { ...pickedUp, id: 'partial-recipient', endDate: '2999-01-01', transferParentId: 'event', returnStatus: 'Partial' },
+    { ...pickedUp, id: 'returned-recipient', returnDate: '2020-04-01', transferParentId: 'event' },
+  ];
+  const groups = groupLoans(records);
+  assert.deepEqual(groups.unreturned.map(({ id }) => id), ['recipient', 'legacy-recipient', 'partial-recipient']);
+  assert.ok(groups.overdue.some(({ id }) => id === 'source'));
+  assert.ok(groups.returned.some(({ id }) => id === 'event'));
+});
+
 test('import identity preserves dated loans and avoids ambiguous undated matches', () => {
   const first = { id: 'one', assetCode: 'SPE-1', knoxId: 'jane.doe', startDate: '2026-01-01' };
   const second = { ...first, id: 'two', startDate: '2026-02-01' };

@@ -7,6 +7,7 @@ import { updateLoanFormField, tracksEndDate } from '../lib/loanEquipment';
 import { createLoanForm, loanFormErrors, buildLoanFormData } from '../lib/loanForms';
 import LoanScheduleFields from './LoanScheduleFields';
 import { DEFAULT_LOCATION } from '../../shared/referenceData.js';
+import { QUANTITY_FIELDS } from '../../shared/equipment.js';
 
 function scheduleId() {
   return `loan-${crypto.getRandomValues(new Uint32Array(4)).join('-')}`;
@@ -43,11 +44,12 @@ export default function LoanForm({ onClose, defaultAssigneeType = 'Business trav
     }
   };
   const appendSchedule = () => {
-    const { assigneeType, location, startDate, endDate, requestPc, requestMonitor } = form;
+    const { assigneeType, location, startDate, endDate, requestPc, requestMonitor, others } = form;
+    const quantities = Object.fromEntries(QUANTITY_FIELDS.map(({ key }) => [key, form[key]]));
     const id = scheduleId();
     setAdditionalSchedules((previous) => [...previous, {
       id,
-      form: { ...createLoanForm(undefined, assigneeType), location, startDate, endDate, requestPc, requestMonitor },
+      form: { ...createLoanForm(undefined, assigneeType), location, startDate, endDate, requestPc, requestMonitor, ...quantities, others },
     }]);
     setSubmitError('');
   };
