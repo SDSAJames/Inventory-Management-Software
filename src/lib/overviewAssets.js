@@ -2,11 +2,15 @@ import { getAssetLocation } from '../../shared/assetRules.js';
 import { isLoanReturned } from '../../shared/loanRules.js';
 import { formatCalendarDateTime } from '../../shared/dateTime.js';
 
+export function assetMixCategory(asset) {
+  const category = String(asset.category ?? '').trim() || 'Uncategorized';
+  return /^laptop(?:\s*\([^)]*\))?$/i.test(category) ? 'Laptop' : category;
+}
+
 export function assetMix(assets = []) {
   const counts = new Map();
   for (const asset of assets) {
-    const category = String(asset.category || 'Uncategorized').trim();
-    const label = /^laptop(?:\s*\([^)]*\))?$/i.test(category) ? 'Laptop' : category;
+    const label = assetMixCategory(asset);
     counts.set(label, (counts.get(label) || 0) + 1);
   }
   return [...counts].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));

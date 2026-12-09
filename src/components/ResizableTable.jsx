@@ -15,12 +15,12 @@ export default function ResizableTable({ children, style, calendarGrid = false, 
     const cells = calendarGrid
       ? [...element.querySelectorAll(':scope > .day-modal-table-head > span')]
       : [...(element.tHead?.rows[0]?.cells || [])];
-    const next = cells.map((cell, index) => ({
-      cell,
-      label: cell.querySelector('button, input')?.getAttribute('aria-label')?.replace(/^Sort by /i, '')
-        || cell.textContent.replace(/[▲▼↕↑↓⇅]/g, '').trim() || `Column ${index + 1}`,
-      width: measureWidth(cell),
-    }));
+    const next = cells.map((cell, index) => {
+      const control = cell.querySelector('button, input');
+      const label = control?.getAttribute('aria-label')?.replace(/^Sort by /i, '')
+        || (control?.textContent || cell.textContent).replace(/[▲▼↕↑↓⇅]/g, '').trim();
+      return { cell, label: label || `Column ${index + 1}`, width: measureWidth(cell) };
+    });
     setHeaders((previous) => previous.length === next.length && previous.every((header, index) => (
       header.cell === next[index].cell && header.label === next[index].label && header.width === next[index].width
     )) ? previous : next);
@@ -50,7 +50,7 @@ export default function ResizableTable({ children, style, calendarGrid = false, 
     '--resized-grid-width': `${tableWidth + resized.gridSpacing}px`,
   } : style}>{children}{handles}</div>;
 
-  return <table {...props} ref={root} style={widths ? { ...style, width: tableWidth, minWidth: 0, tableLayout: 'fixed' } : style}>
+  return <table {...props} ref={root} data-compact-table="" style={widths ? { ...style, width: tableWidth, minWidth: 0, tableLayout: 'fixed' } : style}>
     {widths && <colgroup className="resized-columns">{widths.map((width, index) => <col key={index} style={{ width }} />)}</colgroup>}
     {children}{handles}
   </table>;

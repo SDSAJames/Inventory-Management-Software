@@ -399,11 +399,90 @@ export default function LoansPage() {
     <>
       {transferTarget && <Modal open onClose={() => setTransferTarget(null)}><LoanTransferForm loan={transferTarget} onClose={() => setTransferTarget(null)} /></Modal>}
       {swapTarget && <Modal open onClose={() => setSwapTarget(null)}><LoanSwapForm loan={swapTarget} onClose={() => setSwapTarget(null)} /></Modal>}
-      <div className="view-header">
-        <div>
-          <p className="view-subtitle">
-            Manage employee laptop assignments and business-traveler equipment checkouts together, with shared pickup schedules, handovers, and returns. Click any row to view details.
-          </p>
+      <div className="assignment-toolbar">
+        <div className="loan-tabs">
+          <button
+            className={`loan-tab ${category === 'scheduled' ? 'active' : ''}`}
+            onClick={() => setCategory('scheduled')}
+            title={hasSearch ? `${filteredScheduledLoans.length} matching of ${scheduledLoans.length} scheduled` : undefined}
+          >
+            <span className="category-dot scheduled-dot">●</span>
+            Scheduled
+            <span className="loan-tab-count">
+              {hasSearch ? filteredScheduledLoans.length : scheduledLoans.length}
+            </span>
+          </button>
+          <button
+            className={`loan-tab ${category === 'assigned' ? 'active' : ''}`}
+            onClick={() => setCategory('assigned')}
+            title={hasSearch ? `${filteredAssignedLoans.length} matching of ${assignedLoans.length} employee assignments` : undefined}
+          >
+            <span className="category-dot loaned-dot">●</span>
+            Assigned
+            <span className="loan-tab-count">
+              {hasSearch ? filteredAssignedLoans.length : assignedLoans.length}
+            </span>
+          </button>
+          <button
+            className={`loan-tab ${category === 'loaned' ? 'active' : ''}`}
+            onClick={() => setCategory('loaned')}
+            title={hasSearch ? `${filteredLoanedLoans.length} matching of ${loanedLoans.length} business-traveler loans` : undefined}
+          >
+            <span className="category-dot loaned-dot">●</span>
+            Loans
+            <span className="loan-tab-count">
+              {hasSearch ? filteredLoanedLoans.length : loanedLoans.length}
+            </span>
+          </button>
+          <button
+            className={`loan-tab ${category === 'overdue' ? 'active overdue-tab' : ''} ${overdueLoans.length > 0 ? 'tab-has-alert' : ''}`}
+            onClick={() => setCategory('overdue')}
+            title={
+              hasSearch
+                ? `${filteredOverdueLoans.length} matching of ${overdueLoans.length} overdue`
+                : overdueLoans.length > 0
+                ? `${overdueLoans.length} overdue loan${overdueLoans.length === 1 ? '' : 's'}`
+                : 'No overdue loans'
+            }
+          >
+            <span className="category-dot overdue-dot">●</span>
+            Overdue
+            <span className={`loan-tab-count ${overdueLoans.length > 0 ? 'overdue-tab-count' : ''}`}>
+              {hasSearch ? filteredOverdueLoans.length : overdueLoans.length}
+            </span>
+          </button>
+          <button
+            className={`loan-tab ${category === 'returned' ? 'active' : ''}`}
+            onClick={() => setCategory('returned')}
+            title={hasSearch ? `${filteredReturnedLoans.length} matching of ${returnedLoans.length} returned` : undefined}
+          >
+            <span className="category-dot returned-dot">●</span>
+            Returned
+            <span className="loan-tab-count">
+              {hasSearch ? filteredReturnedLoans.length : returnedLoans.length}
+            </span>
+          </button>
+          <button
+            className={`loan-tab ${category === 'unreturned' ? 'active overdue-tab' : ''} ${unreturnedLoans.length > 0 ? 'tab-has-alert' : ''}`}
+            onClick={() => setCategory('unreturned')}
+            title={hasSearch ? `${filteredUnreturnedLoans.length} matching of ${unreturnedLoans.length} records with equipment outstanding` : `${unreturnedLoans.length} records with equipment outstanding`}
+          >
+            <span className="category-dot overdue-dot">●</span>
+            Unreturned
+            <span className={`loan-tab-count ${unreturnedLoans.length > 0 ? 'overdue-tab-count' : ''}`}>
+              {hasSearch ? filteredUnreturnedLoans.length : unreturnedLoans.length}
+            </span>
+          </button>
+          <button
+            className={`loan-tab ${category === 'all' ? 'active' : ''}`}
+            onClick={() => setCategory('all')}
+            title={hasSearch ? `${filteredAllLoans.length} matching of ${db.loans.length} total records` : undefined}
+          >
+            All records
+            <span className="loan-tab-count">
+              {hasSearch ? filteredAllLoans.length : db.loans.length}
+            </span>
+          </button>
         </div>
         <div className="view-header-actions">
           {editMode && <span className="edit-mode-indicator">EDIT MODE</span>}
@@ -440,92 +519,6 @@ export default function LoansPage() {
             + Schedule pickup
           </button>
         </div>
-      </div>
-
-      {/* Loan lifecycle tabs, including outstanding equipment returns */}
-      <div className="loan-tabs">
-        <button
-          className={`loan-tab ${category === 'scheduled' ? 'active' : ''}`}
-          onClick={() => setCategory('scheduled')}
-          title={hasSearch ? `${filteredScheduledLoans.length} matching of ${scheduledLoans.length} scheduled` : undefined}
-        >
-          <span className="category-dot scheduled-dot">●</span>
-          Scheduled
-          <span className="loan-tab-count">
-            {hasSearch ? filteredScheduledLoans.length : scheduledLoans.length}
-          </span>
-        </button>
-        <button
-          className={`loan-tab ${category === 'assigned' ? 'active' : ''}`}
-          onClick={() => setCategory('assigned')}
-          title={hasSearch ? `${filteredAssignedLoans.length} matching of ${assignedLoans.length} employee assignments` : undefined}
-        >
-          <span className="category-dot loaned-dot">●</span>
-          Assigned
-          <span className="loan-tab-count">
-            {hasSearch ? filteredAssignedLoans.length : assignedLoans.length}
-          </span>
-        </button>
-        <button
-          className={`loan-tab ${category === 'loaned' ? 'active' : ''}`}
-          onClick={() => setCategory('loaned')}
-          title={hasSearch ? `${filteredLoanedLoans.length} matching of ${loanedLoans.length} business-traveler loans` : undefined}
-        >
-          <span className="category-dot loaned-dot">●</span>
-          Loans
-          <span className="loan-tab-count">
-            {hasSearch ? filteredLoanedLoans.length : loanedLoans.length}
-          </span>
-        </button>
-        <button
-          className={`loan-tab ${category === 'overdue' ? 'active overdue-tab' : ''} ${overdueLoans.length > 0 ? 'tab-has-alert' : ''}`}
-          onClick={() => setCategory('overdue')}
-          title={
-            hasSearch
-              ? `${filteredOverdueLoans.length} matching of ${overdueLoans.length} overdue`
-              : overdueLoans.length > 0
-              ? `${overdueLoans.length} overdue loan${overdueLoans.length === 1 ? '' : 's'}`
-              : 'No overdue loans'
-          }
-        >
-          <span className="category-dot overdue-dot">●</span>
-          Overdue
-          <span className={`loan-tab-count ${overdueLoans.length > 0 ? 'overdue-tab-count' : ''}`}>
-            {hasSearch ? filteredOverdueLoans.length : overdueLoans.length}
-          </span>
-        </button>
-        <button
-          className={`loan-tab ${category === 'returned' ? 'active' : ''}`}
-          onClick={() => setCategory('returned')}
-          title={hasSearch ? `${filteredReturnedLoans.length} matching of ${returnedLoans.length} returned` : undefined}
-        >
-          <span className="category-dot returned-dot">●</span>
-          Returned
-          <span className="loan-tab-count">
-            {hasSearch ? filteredReturnedLoans.length : returnedLoans.length}
-          </span>
-        </button>
-        <button
-          className={`loan-tab ${category === 'unreturned' ? 'active overdue-tab' : ''} ${unreturnedLoans.length > 0 ? 'tab-has-alert' : ''}`}
-          onClick={() => setCategory('unreturned')}
-          title={hasSearch ? `${filteredUnreturnedLoans.length} matching of ${unreturnedLoans.length} records with equipment outstanding` : `${unreturnedLoans.length} records with equipment outstanding`}
-        >
-          <span className="category-dot overdue-dot">●</span>
-          Unreturned
-          <span className={`loan-tab-count ${unreturnedLoans.length > 0 ? 'overdue-tab-count' : ''}`}>
-            {hasSearch ? filteredUnreturnedLoans.length : unreturnedLoans.length}
-          </span>
-        </button>
-        <button
-          className={`loan-tab ${category === 'all' ? 'active' : ''}`}
-          onClick={() => setCategory('all')}
-          title={hasSearch ? `${filteredAllLoans.length} matching of ${db.loans.length} total records` : undefined}
-        >
-          All records
-          <span className="loan-tab-count">
-            {hasSearch ? filteredAllLoans.length : db.loans.length}
-          </span>
-        </button>
       </div>
 
       <div className="category-description">

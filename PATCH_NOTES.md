@@ -6,6 +6,54 @@ This file is generated from [`src/data/patchHistory.js`](src/data/patchHistory.j
 
 The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.37.1] — 2026-12-09
+
+### Keep Directory Button Labels Together
+
+Keep + Add and other Directory card button labels on a single line.
+
+---
+
+## [1.37.0] — 2026-12-09
+
+### Filter Assets from Column Headers
+
+Add Category and Status filter dropdowns to the asset register headers. Align assignment tabs and actions on one toolbar row when space allows.
+
+---
+
+## [1.36.1] — 2026-12-09
+
+### Move Assignment Help to the Page Title
+
+Show the Assignments & Pickups explanation when hovering over the page title.
+
+---
+
+## [1.36.0] — 2026-12-09
+
+### Choose Asset Register Columns
+
+Show serial numbers and let users choose visible columns in the asset registers. Keep the category menu scrollable within one row and fit date inputs inside the Asset Details form.
+
+---
+
+## [1.35.2] — 2026-12-09
+
+### Space Pagination Buttons
+
+Add matching space between First and Previous and between Next and Last across the shared pagination controls.
+
+---
+
+## [1.35.1] — 2026-12-09
+
+### Compact Tables and Asset Mix Filtering
+
+Fit data tables to their contents and show matching assets when an Asset Mix category is selected in Overview.
+
+---
+
 ## [1.35.0] — 2026-12-09
 
 ### Resize Columns Across Data Tables

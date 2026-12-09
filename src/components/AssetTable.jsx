@@ -19,11 +19,23 @@ export default function AssetTable({
   showUpdatedDate = true,
   showLatestChange = false,
   showDepartment = false,
+  showSerial = false,
+  allowColumnSelection = false,
+  columnFilters,
   pageSize = null,
   resetKey = '',
   initialSort = { key: 'code', dir: 'asc' },
 }) {
   const [sort, setSort] = useState(initialSort);
+  const [hiddenColumns, setHiddenColumns] = useState([]);
+  const columns = [
+    ['code', 'Asset number'],
+    ...(showSerial ? [['serial', 'Serial number']] : []),
+    ['category', 'Category'], ['status', 'Status'],
+    ...(showDepartment ? [['owner', 'Current holder'], ['department', 'Department'], ['location', 'Location']] : [['location', 'Location'], ['owner', 'Current holder']]),
+    ...(showLatestChange ? [['activity', 'Latest change'], ['activityTime', 'Changed at'], ['changedBy', 'Changed by']] : showUpdatedDate ? [['updated', 'Modification date']] : []),
+  ];
+  const visibleColumns = columns.filter(([key]) => !hiddenColumns.includes(key));
   assets = useMemo(() => sortTableRows(assets, sort, (asset, key) => key === 'activityTime' ? (recordedActivityTime(asset) ? Date.parse(recordedActivityTime(asset)) : '') : key === 'activity' ? latestAssetChange(asset).summary : key === 'changedBy' ? latestAssetChange(asset).changedBy : asset[key]), [assets, sort]);
   const pagination = usePagination(assets.length, pageSize, JSON.stringify([resetKey, sort]));
   assets = assets.slice(pagination.start, pagination.end);
@@ -124,15 +136,29 @@ export default function AssetTable({
 
   useEffect(() => { lastClickIdx.current = null; dragState.current = null; }, [pagination.page, pageSize, resetKey, sort]);
 
-  if (!assets.length) {
-    return <div className="empty">No assets match the current filters.</div>;
-  }
+  const columnPicker = allowColumnSelection && <details className="asset-column-picker">
+    <summary className="button ghost">Columns</summary>
+    <div className="asset-column-options">
+      {columns.map(([key, label]) => <label key={key}>
+        <input type="checkbox" checked={!hiddenColumns.includes(key)} disabled={key === 'code'}
+          onChange={(event) => {
+            const visible = event.target.checked;
+            setHiddenColumns((previous) => visible ? previous.filter((column) => column !== key) : [...previous, key]);
+            if (!visible && sort.key === key) setSort(initialSort);
+          }} />
+        {label}
+      </label>)}
+    </div>
+  </details>;
+
+  if (!assets.length && !columnFilters) return <>{columnPicker}<div className="empty">No assets match the current filters.</div></>;
 
   const handleEdit = onEditAsset || onViewAsset;
   const allSelected = assets.length > 0 && selectedIds && assets.every((a) => selectedIds.has(a.id));
 
   return (
     <>
+    {columnPicker}
     <div className={`table-wrap${dragging ? ' drag-selecting' : ''}`}>
       <ResizableTable className="asset-table">
         <thead>
@@ -147,8 +173,8 @@ export default function AssetTable({
                 />
               </th>
             )}
-            {([['code', 'Asset number'], ['category', 'Category'], ['status', 'Status'], ...(showDepartment ? [['owner', 'Current holder'], ['department', 'Department'], ['location', 'Location']] : [['location', 'Location'], ['owner', 'Current holder']]), ...(showLatestChange ? [['activity', 'Latest change'], ['activityTime', 'Changed at'], ['changedBy', 'Changed by']] : showUpdatedDate ? [['updated', 'Modification date']] : [])]).map(([key, label]) => (
-              <SortableHeader key={key} column={{ key, label }} sort={sort} onSort={onSort} />
+            {visibleColumns.map(([key, label]) => (
+              <SortableHeader key={key} column={{ key, label }} sort={sort} onSort={onSort} filter={columnFilters?.[key]} />
             ))}
           </tr>
         </thead>
@@ -158,6 +184,9 @@ export default function AssetTable({
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
         >
+          {!assets.length && <tr><td colSpan={visibleColumns.length + Number(Boolean(onToggleSelect))}>
+            <div className="empty">No assets match the current filters.</div>
+          </td></tr>}
           {assets.map((asset, idx) => {
             const isSelected = selectedIds && selectedIds.has(asset.id);
             return (
@@ -194,50 +223,40 @@ export default function AssetTable({
                     />
                   </td>
                 )}
-                <td>
-                  <strong className="asset-code" style={{ fontSize: '13px', fontWeight: 700 }}>{asset.code}</strong>
-                </td>
-                <td>{asset.category}</td>
-                <td>
-                  <span className={`status ${statusClass(asset.status)}`}>
-                    {asset.status}
-                  </span>
-                </td>
-                {!showDepartment && <td>{asset.location || '—'}</td>}
-                <td>
-                  {onChangeOwner ? (
-                    <button
-                      type="button"
-                      className={`holder-badge-btn ${!asset.owner ? 'is-unassigned' : ''}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onChangeOwner(asset);
-                      }}
-                      title={asset.owner ? `Click to transfer ownership from ${asset.owner}` : `Click to assign owner to ${asset.code}`}
-                    >
-                      <span className="holder-name">{asset.owner || 'Unassigned'}</span>
-                      <span className="holder-transfer-icon" title="Transfer ownership">⇄</span>
-                    </button>
-                  ) : (
-                    <strong>{asset.owner || 'Unassigned'}</strong>
-                  )}
-                </td>
-                {showDepartment && <><td>{asset.department || '—'}</td><td>{asset.location || '—'}</td></>}
-                {showLatestChange && <><td className="asset-latest-change">{latestAssetChange(asset).summary}</td><td className="asset-change-time">{latestAssetChange(asset).time || 'Time not recorded'}</td><td>{latestAssetChange(asset).changedBy}</td></>}
-                {showUpdatedDate && !showLatestChange && (
-                  <td style={{ whiteSpace: 'nowrap' }}>
-                    <code style={{ fontSize: '11px', color: 'var(--ink)' }}>
-                      {asset.updated || '—'}
-                    </code>
-                  </td>
-                )}
+                {visibleColumns.map(([key]) => {
+                  switch (key) {
+                    case 'code': return <td key={key}><strong className="asset-code" style={{ fontSize: '13px', fontWeight: 700 }}>{asset.code}</strong></td>;
+                    case 'status': return <td key={key}><span className={`status ${statusClass(asset.status)}`}>{asset.status}</span></td>;
+                    case 'owner': return <td key={key}>
+                      {onChangeOwner ? (
+                        <button
+                          type="button"
+                          className={`holder-badge-btn ${!asset.owner ? 'is-unassigned' : ''}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onChangeOwner(asset);
+                          }}
+                          title={asset.owner ? `Click to transfer ownership from ${asset.owner}` : `Click to assign owner to ${asset.code}`}
+                        >
+                          <span className="holder-name">{asset.owner || 'Unassigned'}</span>
+                          <span className="holder-transfer-icon" title="Transfer ownership">⇄</span>
+                        </button>
+                      ) : <strong>{asset.owner || 'Unassigned'}</strong>}
+                    </td>;
+                    case 'activity': return <td key={key} className="asset-latest-change">{latestAssetChange(asset).summary}</td>;
+                    case 'activityTime': return <td key={key} className="asset-change-time">{latestAssetChange(asset).time || 'Time not recorded'}</td>;
+                    case 'changedBy': return <td key={key}>{latestAssetChange(asset).changedBy}</td>;
+                    case 'updated': return <td key={key} style={{ whiteSpace: 'nowrap' }}><code style={{ fontSize: '11px', color: 'var(--ink)' }}>{asset.updated || '—'}</code></td>;
+                    default: return <td key={key}>{asset[key] || '—'}</td>;
+                  }
+                })}
               </tr>
             );
           })}
         </tbody>
       </ResizableTable>
     </div>
-    {pageSize && <Pagination {...pagination} />}
+    {pageSize && assets.length > 0 && <Pagination {...pagination} />}
     </>
   );
 }

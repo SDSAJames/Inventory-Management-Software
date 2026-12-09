@@ -335,10 +335,10 @@ export default function AssetForm({ assetId, onClose, onOpenChangeOwner, default
               labelAction={canAddCategory && <button type="button" className="text-button" onClick={() => handleAddDirectoryOption('department')}>+ Add</button>} />
             <div className="field">
               <label htmlFor="issuedDate">Issued date</label>
-              <DateInput id="issuedDate" type="date" value={form.issuedDate || ''} onChange={set('issuedDate')} />
+              <DateInput id="issuedDate" aria-label="Issued date" type="date" value={form.issuedDate || ''} onChange={set('issuedDate')} />
             </div>
-            <div className="field"><label htmlFor="purchaseDate">Purchase date</label><DateInput id="purchaseDate" type="date" value={form.purchaseDate || ''} onChange={set('purchaseDate')} /></div>
-            <div className="field"><label htmlFor="warrantyExpirationDate">Warranty expiration date</label><DateInput id="warrantyExpirationDate" type="date" value={form.warrantyExpirationDate || ''} onChange={set('warrantyExpirationDate')} /></div>
+            <div className="field"><label htmlFor="purchaseDate">Purchase date</label><DateInput id="purchaseDate" aria-label="Purchase date" type="date" value={form.purchaseDate || ''} onChange={set('purchaseDate')} /></div>
+            <div className="field"><label htmlFor="warrantyExpirationDate">Warranty expiration date</label><DateInput id="warrantyExpirationDate" aria-label="Warranty expiration date" type="date" value={form.warrantyExpirationDate || ''} onChange={set('warrantyExpirationDate')} /></div>
             <div className="field asset-notes-field">
               <label htmlFor="notes">Notes</label>
               <input id="notes" value={form.notes} onChange={set('notes')} placeholder="Optional notes or asset condition" />
@@ -388,11 +388,11 @@ export default function AssetForm({ assetId, onClose, onOpenChangeOwner, default
               <ResizableTable className="ownership-history-table">
                 <thead>
                   <tr>
-                    <th style={{ width: '160px', whiteSpace: 'nowrap' }}>Date / Time</th>
-                    <th style={{ width: '145px' }}>Previous Holder</th>
-                    <th style={{ width: '155px' }}>New Holder</th>
-                    <th style={{ width: '125px' }}>Location</th>
-                    <th style={{ width: '165px' }}>Reason / Status</th>
+                    <th>Date / Time</th>
+                    <th>Previous Holder</th>
+                    <th>New Holder</th>
+                    <th>Location</th>
+                    <th>Reason / Status</th>
                     <th>Notes</th>
                   </tr>
                 </thead>

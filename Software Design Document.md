@@ -2,7 +2,7 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Document Version** | **v1.35.0** |
+| **Document Version** | **v1.37.1** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Document Status** | Approved / Production Specification |
 | **Release Date** | December 9, 2026 |
@@ -313,17 +313,17 @@ The frontend application provides operational views through the left sidebar, ad
 1. **Operations Dashboard (`/`)**:
    - Separate asset KPI cards for Total assets, Available now, Assigned assets, Loaned assets, Broken assets and Under repair, plus distinct Overdue loans, Unreturned records and Current business travelers counts.
    - Interactive category and location distribution diagrams with counts and percentages.
-   - Asset cards filter the full-width Recently updated table by the corresponding asset status. Clicking a location filters the same table to its assets. Switching the active card or location resets pagination to page 1. Overdue and Unreturned record cards navigate to the matching Assignments & Pickups tab.
+   - Asset cards filter the full-width Recently updated table by the corresponding asset status. Selecting a category or location filters the same table to its assets. The laptop category includes its charted variants. Switching the active filter resets pagination to page 1. Overdue and Unreturned record cards navigate to the matching Assignments & Pickups tab.
 2. **Asset Register (`/assets`)**:
    - Complete inventory data grid with multi-column filtering (Status, Category, Location, Search term across all fields).
-   - Category choices appear beside the selected-row count and wrap onto another line when the menu is too long.
+   - Category choices appear beside the selected-row count in a scrollable one-row menu.
    - Click and drag row selection with bulk status updates; single and bulk asset deletion in Assets/MES is restricted to admins in both the UI and API. Operators retain editing and import/export.
    - Interactive holder badges: clicking an owner opens the **Change Ownership Modal** directly.
    - Purchase and warranty expiration dates apply to every asset type and accept DD-MM-YYYY entry, converted to ISO before submission without changing existing stored dates or import conventions. Date validation and persistence cover asset editing, imports, exports, and restores.
    - Asset-number edits update linked custody and ownership-history references atomically; failed saves remain open with an error.
    - Clearing Current holder or selecting Available records IT custody and ownership history. Existing missing history is reconciled once with an explicit observation-time note when the original return date is unknown.
 3. **Assignments & Pickups (`/loans`)**:
-   - Employee laptop handovers are assignments; business traveler handovers are loans. Both share the Scheduled pickup list; picked-up employees appear under Assigned and business travelers under Loans. At pickup, laptop and monitor locations follow the borrower's department, while the custody record retains the rental location. Return records capture the laptop asset number actually received. Navigation and page headings use Assignments & Pickups; the `/loans` address is retained.
+   - Employee laptop handovers are assignments; business traveler handovers are loans. Both share the Scheduled pickup list; picked-up employees appear under Assigned and business travelers under Loans. At pickup, laptop and monitor locations follow the borrower's department, while the custody record retains the rental location. Return records capture the laptop asset number actually received. Navigation and page headings use Assignments & Pickups at `/loans`. The page title carries the overview tooltip. Tabs and actions share a compact row on wide screens and wrap on narrower screens.
    - Knox ID is the only required field in the add form; full name and PC assignment are optional. A Picked up checkbox beside Due date reveals the pickup-date field for an existing handover.
    - PC search includes Laptop, MES PC, and PC categories; monitor search accepts registered Monitor/Monitors assets. The main table displays PC asset numbers instead of sequence numbers.
    - Active, Scheduled, Overdue, Returned, and Unreturned (partial returns and overdue transfer pickups) custody views.
@@ -332,7 +332,7 @@ The frontend application provides operational views through the left sidebar, ad
    - Transfers can fulfill an existing schedule selected by Knox ID. Traveler recipients require reviewed start and end dates. Pickup timestamps display in local time, and generated notes use readable recipient details.
    - Equipment transfers accept a destination location and apply it to the recipient custody record and registered transferred assets.
    - Rental location accepts typed values with Directory suggestions. Full editing and pickup retain the requested PC and monitor checkboxes; pickup assigns actual PC and monitor asset numbers.
-   - Return forms use checkboxes to select returned devices and accessories, with asset fields aligned on the device row and accessory counts in compact fields beside wider item labels. A partial return forks the received equipment into a completed Returned record and remaining items into a linked active or overdue record; the browser cache shows the same split while the server saves it. Startup backs up and converts legacy partial-return records that were not split, then reconciles device ownership history when the recorded borrower still owns the returned device and no later active custody supersedes it. Unreturned includes partial-return balances and overdue equipment held by transfer recipients. Transfer history stays linked to the source and recipient. Missing registered laptops and monitors display their asset numbers. Returned-equipment summaries omit zero and blank quantities while return forms retain zero controls for unreturned items. Assignment tables start with compact column widths, including narrower Action and Ready columns. Drag a header border to resize columns throughout the data tables. Requested equipment fits on one line, and the table scrolls horizontally when needed. Edit full details exposes the shared returned-equipment controls only for records with an actual return. Corrections recalculate Complete/Partial status and refresh outstanding-item membership while preserving current asset custody.
+   - Return forms use checkboxes to select returned devices and accessories, with asset fields aligned on the device row and accessory counts in compact fields beside wider item labels. A partial return forks the received equipment into a completed Returned record and remaining items into a linked active or overdue record; the browser cache shows the same split while the server saves it. Startup backs up and converts legacy partial-return records that were not split, then reconciles device ownership history when the recorded borrower still owns the returned device and no later active custody supersedes it. Unreturned includes partial-return balances and overdue equipment held by transfer recipients. Transfer history stays linked to the source and recipient. Missing registered laptops and monitors display their asset numbers. Returned-equipment summaries omit zero and blank quantities while return forms retain zero controls for unreturned items. Assignment tables start with compact column widths, including narrower Action and Ready columns. Data tables use content-sized columns and compact cell padding. Drag a header border to adjust a column. Requested equipment fits on one line, and the table scrolls horizontally when needed. Edit full details exposes the shared returned-equipment controls only for records with an actual return. Corrections recalculate Complete/Partial status and refresh outstanding-item membership while preserving current asset custody.
    - Expand a picked-up outstanding loan to transfer all items or selected quantities to another owner. A different Knox ID is required; assignee name is optional. A partial transfer creates an archived Transferred record for moved items, preserves the original active loan for remaining items, and links both records to the recipient custody record and device ownership history. Fully transferred sources are archived as Transferred without a physical return.
    - One-click **"Confirm Pickup"** and **"Return Asset"** workflows.
    - Search across loan fields with selectable field and status filters.
@@ -356,7 +356,7 @@ The frontend application provides operational views through the left sidebar, ad
    - **Integrated Workflows**: Direct Return confirmation returning hardware to IT Department, trip editor, and new business traveler dispatch recording.
 6. **Asset & Organization Directory (`/directory`)**:
    - Manage asset categories, statuses, departments, and locations. Custom statuses can also be added from asset forms. Search and A–Z/Z–A sorting apply across the Directory; dropdowns default to ascending order.
-   - Keep each card heading and its Add/Select actions visible while the list scrolls. Enter submits reference-value edits. Trim outer whitespace while preserving internal spaces.
+   - Keep each card heading and its Add/Select actions visible while the list scrolls. Button labels stay on one line. Enter submits reference-value edits. Trim outer whitespace while preserving internal spaces.
    - In-use categories and departments remain protected. In-use locations can be renamed or merged into an existing location, updating all matching asset and assignment/loan location references in one transaction. Only unused values can be deleted.
    - Clicking any Directory value opens its matching asset list. Operators can search and edit those assets, then return to the refreshed list; reference-value protection remains separate.
    - IT Office is the default location; IT Department is the owner. Legacy Head Office and IT Department location values are normalized during startup, import, and restore. Under repair assets automatically use service center, with the location locked in single and batch asset forms while that status is selected.
@@ -408,13 +408,13 @@ Asset creation and editing reuse the editable Directory department selector, inc
 
 ### Register category navigation
 
-The shared Assets/MES register places its All entry and category entries beside the selection count. When entries do not fit on one line, the menu wraps onto additional lines instead of requiring horizontal scrolling. Adjacent actions wrap at smaller widths. Entries come from the current Directory pool plus categories used by the scoped inventory. Names are trimmed, deduplicated case-insensitively and sorted in natural ascending order. Scope rules keep standard and MES menus relevant to their own registers while retaining used categories and zero-count Directory choices. Counts show each category in the scoped inventory before search or status filtering. Category matching retains distinct saved names, including Laptop variants.
+The shared Assets/MES register places its All entry and category entries beside the selection count. The menu keeps a one-row height and scrolls through wrapped entries. Adjacent actions wrap at smaller widths. Entries come from the current Directory pool plus categories used by the scoped inventory. Names are trimmed, deduplicated case-insensitively and sorted in natural ascending order. Scope rules keep standard and MES menus relevant to their own registers while retaining used categories and zero-count Directory choices. Counts show each category in the scoped inventory before search or status filtering. Category matching retains distinct saved names, including Laptop variants.
 
 All is the initial selection. Category, search and status filters combine before sorting, pagination, exports and MES location grouping. Choosing a category clears row selection and resets paging. Menu choices and counts refresh from shared inventory and Directory state.
 
 ### Paged asset browsing and selection
 
-Overview, Assets and MES share pagination and multi-row selection. The default is 15 rows, with 10, 15, 20 and 30 available in the top-right selector. First and Last buttons jump to the beginning or end; Previous and Next move one page at a time. Filtering and sorting precede page slicing so every record remains reachable. Overview recent records retain modification-date ordering across pages. MES location groups and their expanded lists are paged while totals remain complete. Selection spans pages, with a top-left count and explicit clear action; header selection and range selection operate on visible rows. Exports continue to use all matching records.
+Overview, Assets and MES share pagination and multi-row selection. The default is 15 rows, with 10, 15, 20 and 30 available in the top-right selector. First and Last jump to the beginning or end. Previous and Next move one page at a time. The two button pairs use matching spacing and stay together when pagination wraps. Filtering and sorting precede page slicing so every record remains reachable. Overview recent records retain modification-date ordering across pages. MES location groups and their expanded lists are paged while totals remain complete. Selection spans pages, with a top-left count and explicit clear action; header selection and range selection operate on visible rows. Exports continue to use all matching records.
 
 Range selection can start from a row checkbox as well as a non-interactive row cell. The starting selection determines whether the dragged range is selected or cleared; the release click is suppressed so the endpoint is not toggled twice.
 
@@ -422,7 +422,7 @@ Range selection can start from a row checkbox as well as a non-interactive row c
 
 Departments are shared reference values across assets, assignment/pickup history and employees. New saved values register automatically in the Directory as part of the same database transaction. Startup registers missing references from existing records without changing history. Directory usage checks include historical custody and employee references, preventing rename or deletion of referenced values. Client dropdowns and Directory entries derive their choices from the same shared name collector.
 
-The shared Assets and MES register table, including MES location drilldowns, orders columns as Asset number, Category, Status, Current holder, Department and Location, and omits Modification date. Department participates in the existing shared sorting and register search.
+The shared Assets and MES register table, including MES location drilldowns, places Serial number next to Asset number. The Columns menu shows or hides optional data columns. Category and Status headers offer dropdown filters alongside their sort buttons. Serial number and Department participate in sorting and register search.
 
 ### Overview activity and borrower types
 
@@ -434,7 +434,7 @@ Shared date entry uses month, day and year controls in Tab order, followed by ti
 
 Focusing a date/time segment selects its current text so direct typing overwrites the existing value.
 
-Overview location chart selections filter the asset table to all assets at that location. The full asset register can open with the location search preset. Asset issue, purchase and warranty dates share the same date-entry component.
+Overview location chart selections filter the asset table to all assets at that location. The full asset register can open with the location search preset. Asset issue, purchase and warranty dates share the same date-entry component, with compact segments and one border per field.
 
 Overview activity expands equipment changes into labeled before/after values and preserves numeric zero. Equipment transfers accept manually typed month/day/year and 24-hour time alongside the native picker.
 
@@ -478,4 +478,4 @@ In & Out and Business Travelers calendars share the same visibility controls and
 
 ## 9. Version Control & History
 
-Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.35.0**.
+Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.37.1**.

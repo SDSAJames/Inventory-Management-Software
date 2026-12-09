@@ -21,6 +21,7 @@ import AssetForm from '../components/AssetForm';
 import BatchEditForm from '../components/BatchEditForm';
 import ChangeOwnerModal from '../components/ChangeOwnerModal';
 import { isMesEquipment, MES_ASSET_HEADERS } from '../lib/equipmentSchema';
+import { sortDirectoryOptions } from '../lib/directoryOptions';
 
 const SEARCH_FIELDS = ['All fields', 'Asset number', 'Category', 'Holder', 'Location', 'Department', 'Serial number'];
 
@@ -66,6 +67,7 @@ export default function AssetsPage({ mes = false }) {
   const registerAssets = useMemo(() => db.assets.filter((asset) => isMesEquipment(asset) === mes), [db.assets, mes]);
 
   const categoryOptions = useMemo(() => assetCategoryMenu(db.categories, registerAssets, { mes }), [db.categories, registerAssets, mes]);
+  const statusOptions = sortDirectoryOptions([...new Set([...STATUSES, ...(db.statuses || []).map((item) => item.name), ...registerAssets.map((asset) => asset.status)].filter(Boolean))]);
   const selectCategory = (category) => {
     if (category === filterCategory) return;
     setFilterCategory(category);
@@ -258,12 +260,22 @@ export default function AssetsPage({ mes = false }) {
           onSearchFieldChange={setSearchField}
           filterStatus={filterStatus}
           onFilterStatusChange={setFilterStatus}
-          statuses={[...new Set([...STATUSES, ...(db.statuses || []).map((item) => item.name)])]}
+          statuses={statusOptions}
           searchFieldOptions={SEARCH_FIELDS}
         />
         {mes && view === 'locations' ? <AssetLocationList pageSize={pageSize} resetKey={JSON.stringify([searchTerm, searchField, filterStatus, filterCategory])} assets={filtered} onEditAsset={setEditAssetId}
           onChangeOwner={setOwnerTargetAsset} /> : <AssetRegisterTable
           assets={filtered}
+          columnFilters={{
+            category: {
+              value: filterCategory ?? '', allValue: '', onChange: (value) => selectCategory(value || null),
+              options: [{ value: '', label: 'All categories' }, ...categoryOptions.map(({ key, name }) => ({ value: key, label: name }))],
+            },
+            status: {
+              value: filterStatus, allValue: 'All statuses', onChange: setFilterStatus,
+              options: ['All statuses', ...statusOptions].map((status) => ({ value: status, label: status })),
+            },
+          }}
           pageSize={pageSize} resetKey={JSON.stringify([searchTerm, searchField, filterStatus, filterCategory, view])}
           onEditAsset={setEditAssetId}
           onChangeOwner={(asset) => setOwnerTargetAsset(asset)}

@@ -19,6 +19,7 @@ const PAGE_META = {
   '/loans': {
     eyebrow: 'EMPLOYEE ASSIGNMENTS & TRAVELER PICKUP SCHEDULE',
     title: CUSTODY_PAGE_TITLE,
+    description: 'Manage employee laptop assignments and business-traveler equipment checkouts together, with shared pickup schedules, handovers, and returns. Click any row to view details.',
   },
   '/calendar': {
     eyebrow: 'EQUIPMENT CHECKOUT & RETURN SCHEDULE',
@@ -81,7 +82,7 @@ export default function TopBar() {
   return (
     <header className="topbar">
       <div className="topbar-title-wrap">
-        <h1>{current.title}</h1>
+        <h1 title={current.description} aria-description={current.description}>{current.title}</h1>
         <span className="topbar-tag">{current.eyebrow}</span>
       </div>
       <div className="top-actions">

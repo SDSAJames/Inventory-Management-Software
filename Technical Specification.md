@@ -2,7 +2,7 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Specification Version** | **v1.35.0** |
+| **Specification Version** | **v1.37.1** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Specification Status** | Approved / Production Architecture |
 | **Release Date** | December 9, 2026 |
@@ -83,7 +83,7 @@ Inventory-Management-Software/
 │   ├── components/
 │   │   ├── AppShell.jsx         # Global layout shell (Sidebar + Main panel + PatchHistoryModal + Toast)
 │   │   ├── Sidebar.jsx          # Collapsible navigation, hexagon SVG brand mark, clickable version indicator
-│   │   ├── TopBar.jsx           # High-density ~32px header, title, clickable version pill, offline indicator
+│   │   ├── TopBar.jsx           # High-density ~32px header, title with optional tooltip, clickable version pill, offline indicator
 │   │   ├── InOutCalendar.jsx    # Unified in/out schedule calendar with requester filtering & day inspection
 │   │   ├── PatchHistoryModal.jsx# In-app release notes viewer per version with search & filtering
 │   │   ├── TravelerCalendar.jsx # Monthly schedule calendar with location filtering & day inspection
@@ -137,7 +137,7 @@ Update the shared module for a rule or field mapping, then import it at each cal
 | `src/lib/loanEquipment.js`, `loanSelectors.js` | Checklist mappings, partial returns/transfers, loan grouping, and search. |
 | `src/lib/calendarDates.js`, `src/hooks/useCalendarMonth.js` | Calendar grids and month navigation. |
 | `src/lib/inOutSchedule.js`, `transferNotes.js` | Pending pickup indexes shared by both calendars and readable presentation of legacy generated transfer notes. |
-| `src/components/DirectoryPanel.jsx`, `DirectorySelect.jsx`, `LoanEquipmentFields.jsx`, `IPAddressFields.jsx` | Reusable directory and loan form controls. |
+| `src/components/DirectoryPanel.jsx`, `DirectorySelect.jsx`, `LoanEquipmentFields.jsx`, `IPAddressFields.jsx` | Reusable directory and loan form controls. Directory card button labels stay on one line. |
 | `src/lib/databaseLocations.js` | Immutable location normalization for browser cache, imports, restores, and state updates. |
 | `server/lib/assetRows.js`, `loanRows.js` | Shared database row serialization; explicit API and export profiles retain their respective defaults. |
 | `server/lib/assetLocations.js`, `assetLoans.js`, `loanDuplicates.js` | Transactional location migration, custody resets, and exact duplicate loan cleanup. |
@@ -516,9 +516,9 @@ mergeRecordDraft compares draft fields against the previous saved baseline, upda
 
 ### Shared register category menu
 
-AssetsPage owns the selected category and renders one shared category menu for standard and MES registers. The menu appears beside SelectionCount inside the register header and wraps category buttons onto additional lines when they do not fit. The action group can wrap at smaller widths. Menu data combines db.categories with categories in registerAssets, normalizes outer spaces and case for deduplication/matching, and sorts labels naturally ascending. All is the initial entry. Directory categories are scoped with the MES predicate; categories actually used by scoped assets remain available even when their name alone does not identify the register. Zero-count Directory choices remain visible. Counts derive from registerAssets before search/status filtering, so those controls do not remove menu choices.
+AssetsPage owns the selected category and renders one shared category menu for standard and MES registers. The menu appears beside SelectionCount inside the register header and uses a one-row viewport that scrolls through wrapped category buttons. The action group can wrap at smaller widths. Menu data combines db.categories with categories in registerAssets, normalizes outer spaces and case for deduplication/matching, and sorts labels naturally ascending. All is the initial entry. Directory categories are scoped with the MES predicate; categories actually used by scoped assets remain available even when their name alone does not identify the register. Zero-count Directory choices remain visible. Counts derive from registerAssets before search/status filtering, so those controls do not remove menu choices.
 
-The selected category is an exact normalized name filter over registerAssets, combined with the existing search and status predicates. It is included in pagination reset keys for AssetRegisterTable and AssetLocationList; category changes clear selected asset IDs. Export consumes the same filtered collection. Changes to shared categories or assets recalculate menu data without a separate category cache; saved Laptop variants are not merged by this menu.
+The category header dropdown shares the register category selection. The Status header dropdown shares the search toolbar status filter. The selected category is an exact normalized name filter over registerAssets, combined with the existing search and status predicates. It is included in pagination reset keys for AssetRegisterTable and AssetLocationList; category changes clear selected asset IDs. Export consumes the same filtered collection. Changes to shared categories or assets recalculate menu data without a separate category cache; saved Laptop variants are not merged by this menu.
 
 ### MES location distribution
 
@@ -528,7 +528,7 @@ AssetForm renders Department through DirectorySelect with allowCustom and Direct
 
 ### Shared pagination and asset selection
 
-`usePagination` derives a bounded page, record range and navigation from total count, page size and a reset key; filters, sort or size changes begin at page one and deletions clamp the visible page. Shared Pagination controls include First/Last jumps and Previous/Next steps. `AssetTable` memoizes whole-result sorting before slicing and rendering page rows; Overview initializes sorting to modification date descending. `Pagination`, `RowCountSelect` and `SelectionCount` supply shared controls. Page owners default to 15 and allow 10/15/20/30; Directory tables remain unpaged unless opted in. `AssetLocationList` uses the same paginator for location groups and passes size to the expanded table, without slicing assets before counting.
+`usePagination` derives a bounded page, record range and navigation from total count, page size and a reset key; filters, sort or size changes begin at page one and deletions clamp the visible page. Shared Pagination controls include First/Last jumps and Previous/Next steps, with a 16px gap within each button pair. `AssetTable` memoizes whole-result sorting before slicing and rendering page rows; Overview initializes sorting to modification date descending. `Pagination`, `RowCountSelect` and `SelectionCount` supply shared controls. Page owners default to 15 and allow 10/15/20/30; Directory tables remain unpaged unless opted in. `AssetLocationList` uses the same paginator for location groups and passes size to the expanded table, without slicing assets before counting.
 
 Assignments & Pickups sorts the full filtered result before showing 12 rows per page. The selection checkbox applies to the entire filtered result. Traveler lists and restore history show ten rows per page, account and activity lists show eight, and the release notes page shows six entries. Traveler clipboard actions use the complete result across pages.
 
@@ -542,7 +542,7 @@ Checkbox-origin gestures: AssetTable identifies data-row-selection inputs as val
 
 The shared `departmentDirectoryNames` collector merges explicit Directory names with saved record departments and sorts/deduplicates them. DbProvider applies it on initial cache load and every shared state update, making choices visible immediately across modules. Directory department rows also show assignment/pickup history counts and mark historical or employee references In use. Tests cover legacy backfill, transactional rollback, duplicate prevention, history-only protection, pickup-to-export linking and restore under unique department constraints.
 
-AssetRegisterTable wraps AssetTable with showDepartment=true and showUpdatedDate=false. AssetsPage and AssetLocationList reuse this wrapper for both registers and MES location drilldowns. When showDepartment is enabled, headers and cells use Asset number, Category, Status, Current holder, Department and Location order, using the existing sortTableRows path. Department is also included in register search mappings. Other table callers retain their existing column defaults.
+AssetRegisterTable enables the serial and department columns and the Columns menu in Assets, MES, and MES location drilldowns. AssetTable uses the same visible-column list for headers and cells. Hiding the active sort column restores the default asset-number sort.
 
 ### Asset activity and Overview presentation
 
@@ -556,13 +556,13 @@ DateInput renders keyboard-accessible month / day / year segments, with datetime
 
 Date segments and the transfer date text field select their current values on focus to support direct overwrite typing.
 
-Overview passes location selection from the location distribution chart and legend into its asset table filter. The full Assets page accepts a `location` query parameter as its initial Location search. Asset issued, purchase and warranty dates all use DateInput, with legacy asset date strings normalized before display.
+Overview passes location selection from the location distribution chart and legend into its asset table filter. The full Assets page accepts a `location` query parameter as its initial Location search. Asset issued, purchase and warranty dates all use DateInput, with legacy asset date strings normalized before display. Asset-form text input styles exclude the date segments and native picker so the shared date control owns their sizing.
 
 `latestAssetChange` expands loan equipment JSON changes into item-level differences using equipment labels and zero defaults for quantities. The transfer date field accepts `MM/DD/YYYY HH:mm`, validates calendar/time ranges, and retains a calendar picker.
 
 `LoanForm` uses the same schedule fields for primary and additional employee or business traveler cards. Each new card copies the primary location, start date, applicable due date, device request flags, accessory quantities, and other peripherals. Device asset numbers remain independently entered. Each card has independent identity, equipment and pickup fields. `POST /api/loans/batch-create` creates the records in one transaction. Retries use the same record IDs so a committed batch can be acknowledged without duplicating its records or ownership history.
 
-`LoanTable` uses compact default column widths, reduced cell padding, and fine gridlines. Shared header separators resize columns by pointer or arrow keys. Native data tables measure their initial column widths before applying a colgroup. Calendar day grids synchronize fixed column tracks between their headers and rows. Width adjustments apply across tabs while the page is open, and the table scrolls horizontally when needed. The Ready column uses the compact pickup readiness switch with an accessible name and on/off state. Sort buttons support keyboard input, and the active column shows the direction arrow. Missing timestamps appear as a dash, including missing `changedAt` values in the All records Last modified column. Expanded details show pickup by transfer and the outstanding equipment list. Returned equipment summaries in expanded details filter zero and blank values. Return forms use zero to record quantities not received.
+The Assignments & Pickups toolbar groups lifecycle tabs and actions in a wrapping flex row. `LoanTable` uses compact default column widths, reduced cell padding, and fine gridlines. Shared header separators resize columns by pointer or arrow keys. Native data tables start at their content width and measure the displayed columns before applying a colgroup on resize. Calendar day grids synchronize fixed column tracks between their headers and rows. Width adjustments apply across tabs while the page is open, and the table scrolls horizontally when needed. The Ready column uses the compact pickup readiness switch with an accessible name and on/off state. Sort buttons support keyboard input, and the active column shows the direction arrow. Missing timestamps appear as a dash, including missing `changedAt` values in the All records Last modified column. Expanded details show pickup by transfer and the outstanding equipment list. Returned equipment summaries in expanded details filter zero and blank values. Return forms use zero to record quantities not received.
 
 `EditLoanForm` initializes the Picked up checkbox from the saved timestamp. Checking it fills the current local timestamp and enables the date fields. The edit request continues to use `pickupDate` for custody changes. A saved pickup on a returned or transferred record locks the checkbox while allowing timestamp corrections. When an active pickup is reverted, the server returns each issued device that still belongs to that custody record to IT and includes it in the edit response.
 

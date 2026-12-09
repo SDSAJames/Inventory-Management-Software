@@ -1,4 +1,4 @@
-import { assetMix, assetLocationMix, assetsWithCustodyActivity } from '../lib/overviewAssets';
+import { assetMix, assetMixCategory, assetLocationMix, assetsWithCustodyActivity } from '../lib/overviewAssets';
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDb } from '../hooks/useDb';
@@ -24,6 +24,7 @@ export default function OverviewPage() {
   const [ownerTargetAsset, setOwnerTargetAsset] = useState(null);
   const [activeFilter, setActiveFilter] = useState('recent');
   const [selectedLocation, setSelectedLocation] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('');
 
   const categories = useMemo(() => assetMix(db.assets), [db.assets]);
   const locations = useMemo(() => assetLocationMix(db.assets), [db.assets]);
@@ -31,9 +32,9 @@ export default function OverviewPage() {
   const { assetGroups, overdue, unreturned, currentTravelers } = useMemo(
     () => overviewDashboardMetrics(overviewAssets, db.loans), [overviewAssets, db.loans],
   );
-  const displayedAssets = selectedLocation
-    ? overviewAssets.filter((asset) => (getAssetLocation(asset.status, asset.location, '') || 'Unspecified').toLowerCase() === selectedLocation.toLowerCase())
-    : assetGroups[activeFilter] || overviewAssets;
+  let displayedAssets = assetGroups[activeFilter] || overviewAssets;
+  if (selectedCategory) displayedAssets = overviewAssets.filter((asset) => assetMixCategory(asset) === selectedCategory);
+  if (selectedLocation) displayedAssets = overviewAssets.filter((asset) => (getAssetLocation(asset.status, asset.location, '') || 'Unspecified').toLowerCase() === selectedLocation.toLowerCase());
   const assetCards = [
     { key: 'all', label: 'Total assets', note: 'All inventory assets' },
     { key: 'available', label: 'Available now', note: 'Assets ready to assign' },
@@ -62,6 +63,12 @@ export default function OverviewPage() {
     subtitle: `All inventory assets currently at ${selectedLocation}`,
     linkTarget: '/assets?location=' + encodeURIComponent(selectedLocation),
     linkText: 'Open asset register →',
+  } : selectedCategory ? {
+    title: `${selectedCategory} assets`,
+    badge: `${displayedAssets.length} items`,
+    subtitle: `Inventory in the ${selectedCategory} category`,
+    linkTarget: '/assets',
+    linkText: 'View full register →',
   } : filterMeta;
 
   return (
@@ -81,16 +88,25 @@ export default function OverviewPage() {
           <div className="overview-dashboard">
             <div>
               <div className="panel-heading"><h3>Asset mix</h3></div>
-              <DistributionChart items={categories} label="Asset mix" />
+              <DistributionChart items={categories} label="Asset mix" selectedLabel={selectedCategory}
+                onItemSelect={(category) => {
+                  setSelectedLocation('');
+                  setActiveFilter('recent');
+                  setSelectedCategory((previous) => previous === category ? '' : category);
+                }} />
             </div>
             <div>
               <div className="panel-heading"><h3>Asset locations</h3></div>
-              <LocationDistribution items={locations} onSelectLocation={(location) => { setSelectedLocation(location); setActiveFilter('all'); }} />
+              <LocationDistribution items={locations} onSelectLocation={(location) => { setSelectedCategory(''); setSelectedLocation(location); setActiveFilter('all'); }} />
             </div>
             <div className="stat-grid overview-stats" aria-label="Asset summary">
               {assetCards.map(({ key, label, note, variant }) => <StatCard
                 key={key} label={label} value={assetGroups[key].length} note={note} variant={variant}
-                onClick={() => setActiveFilter((previous) => previous === key ? 'recent' : key)} active={activeFilter === key}
+                onClick={() => {
+                  setSelectedCategory('');
+                  setSelectedLocation('');
+                  setActiveFilter((previous) => !selectedLocation && !selectedCategory && previous === key ? 'recent' : key);
+                }} active={!selectedLocation && !selectedCategory && activeFilter === key}
               />)}
               <StatCard label="Overdue loans" value={overdue.length} note="Past-due custody records" variant="alert"
                 onClick={() => navigate('/loans?tab=overdue')} />
@@ -127,12 +143,12 @@ export default function OverviewPage() {
             </div>
             <div className="overview-panel-actions" style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
               {selectedLocation && <button type="button" className="text-button" onClick={() => setSelectedLocation('')}>Show all locations</button>}
-              {!selectedLocation && activeFilter !== 'recent' && (
+              {!selectedLocation && (selectedCategory || activeFilter !== 'recent') && (
                 <button
                   type="button"
                   className="text-button"
                   style={{ textDecoration: 'underline' }}
-                  onClick={() => setActiveFilter('recent')}
+                  onClick={() => { setSelectedCategory(''); setActiveFilter('recent'); }}
                   title="Switch back to recently updated assets"
                 >
                   ⟲ Show recently updated
@@ -149,7 +165,7 @@ export default function OverviewPage() {
           </div>
           <AssetTable
             assets={displayedAssets}
-            pageSize={pageSize} resetKey={JSON.stringify([activeFilter, selectedLocation])} initialSort={{ key: 'activityTime', dir: 'desc' }} showLatestChange
+            pageSize={pageSize} resetKey={JSON.stringify([activeFilter, selectedLocation, selectedCategory])} initialSort={{ key: 'activityTime', dir: 'desc' }} showLatestChange
             selectedIds={selectedIds} onToggleSelect={handleToggleSelect}
             onToggleSelectAll={handleToggleSelectAll} onRangeSelect={handleRangeSelect}
             showUpdatedDate={true}

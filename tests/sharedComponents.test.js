@@ -566,6 +566,46 @@ test('range selection by drag or Shift-click suppresses editing and uses the vis
   assert.deepEqual(ranges[1], [['1', '2', '3', '4', '5', '6'], true]);
 });
 
+test('asset header filters share register state and can clear an empty result', () => {
+  const app = harness({ assets: [
+    { id: 'pc', code: 'PC-1', category: 'Laptop', status: 'Available' },
+    { id: 'mon', code: 'MON-1', category: 'Monitor', status: 'Assigned' },
+  ] });
+  const render = () => nodes(app.render('pages/AssetsPage', {}));
+  const findControl = (tree, label) => tree.find((node) => node.type === 'select' && node.props['aria-label'] === label);
+  const codes = (tree) => tree.filter((node) => node.props.className === 'asset-code').map((node) => node.props.children[0]);
+  findControl(render(), 'Filter by Category').props.onChange({ target: { value: 'laptop' } });
+  let tree = render();
+  assert.deepEqual(codes(tree), ['PC-1']);
+  assert.equal(tree.find((node) => node.type === 'button' && node.props.children.includes('Laptop')).props['aria-pressed'], true);
+  findControl(tree, 'Filter by Status').props.onChange({ target: { value: 'Assigned' } });
+  tree = render();
+  assert.deepEqual(codes(tree), []);
+  assert.equal(findControl(tree, 'Status filter').props.value, 'Assigned');
+  findControl(tree, 'Filter by Category').props.onChange({ target: { value: '' } });
+  assert.deepEqual(codes(render()), ['MON-1']);
+});
+
+test('asset register column choices remove matching headers and cells', () => {
+  const app = harness();
+  const props = { assets: [{ id: 'asset', code: 'PC-1', serial: 'SN-123', location: 'Office' }] };
+  const render = () => nodes(app.render('AssetRegisterTable', props));
+  const serialChoice = (tree) => nodes(tree.find((node) => node.type === 'label' && node.props.children.includes('Serial number')))
+    .find((node) => node.props.type === 'checkbox');
+  let tree = render();
+  assert.ok(tree.some((node) => node.type === 'td' && node.props.children.includes('SN-123')));
+  tree.find((node) => node.props.title === 'Sort by Serial number ascending').props.onClick();
+  serialChoice(render()).props.onChange({ target: { checked: false } });
+  tree = render();
+  assert.ok(!tree.some((node) => node.type === 'td' && node.props.children.includes('SN-123')));
+  assert.ok(!tree.some((node) => node.type === 'button' && node.props.children.includes('Serial number')));
+  const sorted = tree.find((node) => node.props['aria-sort'] === 'ascending');
+  assert.ok(nodes(sorted).some((node) => node.type === 'button' && node.props.children.includes('Asset number')));
+  assert.equal(tree.filter((node) => node.type === 'td').length, tree.filter((node) => node.type === 'th').length);
+  serialChoice(tree).props.onChange({ target: { checked: true } });
+  assert.ok(render().some((node) => node.type === 'td' && node.props.children.includes('SN-123')));
+});
+
 test('all three page headers default to 15 rows and report selections across pages', () => {
   for (const [component, mes] of [['pages/AssetsPage', false], ['pages/AssetsPage', true], ['pages/OverviewPage', false]]) {
     const assets = Array.from({ length: 34 }, (_, i) => ({ id: String(i), code: (mes ? 'MESPC-' : 'AST-') + i, category: mes ? 'MES PC' : 'Laptop', status: 'Available', updated: '2026-11-13' }));
@@ -574,7 +614,7 @@ test('all three page headers default to 15 rows and report selections across pag
     assert.equal(tree.find((node) => node.props['aria-label'] === 'Rows per page').props.value, 15);
     if (component === 'pages/AssetsPage') {
       const headers = tree.filter((node) => node.type === 'th').flatMap((node) => nodes(node).filter((child) => child.type === 'button').map((child) => child.props.children[0]));
-      assert.deepEqual(headers, ['Asset number', 'Category', 'Status', 'Current holder', 'Department', 'Location']);
+      assert.deepEqual(headers, ['Asset number', 'Serial number', 'Category', 'Status', 'Current holder', 'Department', 'Location']);
     }
     assert.equal(tree.filter((node) => node.props.className === 'asset-code').length, 15);
     tree.find((node) => node.props.title === 'Select all rows on this page').props.onChange();
@@ -667,6 +707,26 @@ test('Overview places date-only records last without displaying an invented date
   assert.equal(times[1], 'Time not recorded'); assert.ok(!times.some((time) => time.includes('2026-11-16')));
   const diagram = tree.find((node) => node.type === 'svg' && node.props.className === 'location-distribution-chart' && node.props['aria-label'].startsWith('Asset locations:'));
   assert.ok(diagram); assert.match(diagram.props['aria-label'], /Stack, 1/); assert.match(diagram.props['aria-label'], /IT Office, 1/);
+});
+
+test('Overview Asset mix opens laptop variants and resets the inventory page', () => {
+  const app = harness({ assets: [
+    { id: 'laptop', code: 'PC-1', category: 'Laptop', location: 'Office' },
+    { id: 'variant', code: 'PC-2', category: 'Laptop (Vendor A)', location: 'Office' },
+    ...Array.from({ length: 15 }, (_, index) => ({ id: `monitor-${index}`, code: `MON-${index}`, category: 'Monitor', location: 'Storage' })),
+  ] });
+  const render = () => nodes(app.render('pages/OverviewPage', {}));
+  let tree = render();
+  tree.find((node) => node.props['aria-label'] === 'Last page').props.onClick();
+  tree = render();
+  assert.equal(tree.filter((node) => node.props.className === 'asset-code').length, 2);
+  tree.find((node) => node.type === 'button' && node.props['aria-label']?.startsWith('Laptop:')).props.onClick();
+  tree = render();
+  assert.deepEqual(tree.filter((node) => node.props.className === 'asset-code').map((node) => node.props.children[0]), ['PC-1', 'PC-2']);
+  assert.ok(tree.some((node) => node.type === 'h3' && node.props.children.includes('Laptop assets')));
+  tree.find((node) => node.type === 'button' && node.props['aria-label']?.startsWith('Storage:')).props.onClick();
+  tree = render();
+  assert.equal(tree.filter((node) => node.props.className === 'asset-code' && node.props.children[0].startsWith('MON-')).length, 15);
 });
 
 test('assignment table sorts the full result before paging and resets the page when the sort changes', () => {

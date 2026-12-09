@@ -12,19 +12,20 @@ function arcPath(start, share) {
 }
 
 /** Shared category/location diagram with matching segment and legend feedback. */
-export default function DistributionChart({ items = [], label = 'Asset mix', emptyMessage = 'No assets to display.', collapsedLegendLimit, onItemSelect }) {
+export default function DistributionChart({ items = [], label = 'Asset mix', emptyMessage = 'No assets to display.', collapsedLegendLimit, onItemSelect, selectedLabel }) {
   const [activeLabel, setActiveLabel] = useState(null);
   const [expanded, setExpanded] = useState(false);
   const values = items.filter((item) => item.count > 0);
   const canFold = Number.isInteger(collapsedLegendLimit) && collapsedLegendLimit > 0 && values.length > collapsedLegendLimit;
   const visibleValues = canFold && !expanded ? values.slice(0, collapsedLegendLimit) : values;
   const total = values.reduce((sum, item) => sum + item.count, 0);
-  const active = values.find((item) => item.label === activeLabel);
+  const active = values.find((item) => item.label === (activeLabel || selectedLabel));
   if (!total) return <p className="empty">{emptyMessage}</p>;
   const detailId = `${label.toLowerCase().replace(/\W+/g, '-')}-details`;
   const legendId = `${detailId}-legend`;
   const details = (item) => `${item.label}: ${item.count} asset${item.count === 1 ? '' : 's'} (${(item.count / total * 100).toFixed(1)}%)`;
   const interaction = (item) => ({
+    'aria-pressed': selectedLabel === undefined ? undefined : selectedLabel === item.label,
     onMouseEnter: () => setActiveLabel(item.label),
     onMouseLeave: () => setActiveLabel(null),
     onFocus: () => setActiveLabel(item.label),

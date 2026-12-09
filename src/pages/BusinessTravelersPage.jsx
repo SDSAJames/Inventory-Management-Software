@@ -22,14 +22,14 @@ import EditLoanForm from '../components/EditLoanForm';
 import TravelerCalendar from '../components/TravelerCalendar';
 
 const rosterColumns = [
-  { key: 'originalIndex', label: 'No', style: { width: '40px' } },
-  { key: 'assignee', label: 'Traveler', style: { minWidth: '150px' } },
-  { key: 'location', label: 'Current Location', style: { minWidth: '130px' } },
-  { key: 'department', label: 'Department', style: { minWidth: '110px' } },
-  { key: 'assetCode', label: 'Asset Number', style: { minWidth: '160px' } },
-  { key: 'ip', label: 'Knox IP', style: { minWidth: '110px' } },
-  { key: 'startDate', label: 'Travel Dates', sortLabel: 'travel start date', style: { minWidth: '180px' } },
-  { key: 'tripStatus', label: 'Status', style: { minWidth: '100px' } },
+  { key: 'originalIndex', label: 'No' },
+  { key: 'assignee', label: 'Traveler' },
+  { key: 'location', label: 'Current Location' },
+  { key: 'department', label: 'Department' },
+  { key: 'assetCode', label: 'Asset Number' },
+  { key: 'ip', label: 'Knox IP' },
+  { key: 'startDate', label: 'Travel Dates', sortLabel: 'travel start date' },
+  { key: 'tripStatus', label: 'Status' },
 ];
 
 export default function BusinessTravelersPage() {
@@ -428,8 +428,8 @@ export default function BusinessTravelersPage() {
                 <thead>
                   <tr>
                     {[['originalIndex', 'No'], ['assignee', 'Traveler'], ['location', 'Location'], ['assetCode', 'Asset Number'], ['endDate', 'Due Date'], ['overdueDays', 'Overdue By'], ['ip', 'Knox IP']].map(([key, label]) => <SortableHeader key={key} column={{ key, label }} sort={overdueSort} onSort={sortOverdue} />)}
-                    <th style={{ minWidth: '210px' }}>Items not returned</th>
-                    <th style={{ width: '170px', textAlign: 'right' }}>Actions</th>
+                    <th>Items not returned</th>
+                    <th style={{ textAlign: 'right' }}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -630,7 +630,7 @@ export default function BusinessTravelersPage() {
             <thead>
               <tr>
                 {rosterColumns.map((column) => <SortableHeader key={column.key} column={column} sort={rosterSort} onSort={sortRoster} />)}
-                <th style={{ width: '130px', textAlign: 'right' }}>Actions</th>
+                <th style={{ textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
