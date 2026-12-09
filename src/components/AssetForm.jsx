@@ -1,3 +1,4 @@
+import ResizableTable from "./ResizableTable";
 import { trimDirectoryValue } from '../../shared/directoryFields.js';
 import { useRecordDraft } from '../hooks/useRecordDraft';
 import DateInput from './DateInput';
@@ -384,7 +385,7 @@ export default function AssetForm({ assetId, onClose, onOpenChangeOwner, default
             </div>
           ) : (
             <div className="ownership-history-wrap">
-              <table className="ownership-history-table">
+              <ResizableTable className="ownership-history-table">
                 <thead>
                   <tr>
                     <th style={{ width: '160px', whiteSpace: 'nowrap' }}>Date / Time</th>
@@ -435,7 +436,7 @@ export default function AssetForm({ assetId, onClose, onOpenChangeOwner, default
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </ResizableTable>
             </div>
           )}
 

@@ -1,3 +1,4 @@
+import ResizableTable from "./ResizableTable";
 import CalendarPickedUpSection from './CalendarPickedUpSection';
 import CalendarPickupReadiness from './CalendarPickupReadiness';
 import { enrichCustodyRecords } from '../lib/custodyRecords';
@@ -683,7 +684,7 @@ export default function InOutCalendar({
                   <span>📥 Outgoing: Checkouts & Departures ({selectedDayData.outgoing.length})</span>
                 </div>
 
-                <div className="day-modal-cards-grid">
+                <ResizableTable calendarGrid className="day-modal-cards-grid">
                     <div className="day-modal-table-head outgoing-table-head"><span>Name</span><span>Knox ID</span><span>Borrower</span><span>Department</span><span>Status</span><span>Location</span><span>Expected return</span><span>Equipment</span><span>Actions</span></div>
                     {selectedDayData.outgoing.map((loan) => (
                       <div key={`out-card-${loan.id}`} className="day-detail-card outgoing-card is-editable-row" onClick={(event) => { if (!event.target.closest('button') && onEditLoan) onEditLoan(loan.id); }} onKeyDown={(event) => { if (!event.target.closest('button') && onEditLoan && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onEditLoan(loan.id); } }} tabIndex={onEditLoan ? 0 : undefined} role={onEditLoan ? 'group' : undefined} aria-label={onEditLoan ? `Edit schedule for ${loan.assignee || loan.knoxId}` : undefined}>
@@ -757,7 +758,7 @@ export default function InOutCalendar({
                         </div>
                       </div>
                     ))}
-                </div>
+                </ResizableTable>
               </div>
             )}
 
@@ -768,7 +769,7 @@ export default function InOutCalendar({
                   <span>📤 Incoming: Returns & Check-ins ({selectedDayData.incoming.length})</span>
                 </div>
 
-                <div className="day-modal-cards-grid">
+                <ResizableTable calendarGrid className="day-modal-cards-grid">
                     <div className="day-modal-table-head incoming-table-head"><span>Name</span><span>Knox ID</span><span>Borrower</span><span>Department</span><span>Location</span><span>Due date</span><span>Equipment</span><span>Actions</span></div>
                     {selectedDayData.incoming.map((loan) => (
                       <div
@@ -837,7 +838,7 @@ export default function InOutCalendar({
                         </div>
                       </div>
                     ))}
-                </div>
+                </ResizableTable>
               </div>
             )}
           </div>

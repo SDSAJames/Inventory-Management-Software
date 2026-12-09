@@ -1,3 +1,4 @@
+import ResizableTable from "../components/ResizableTable";
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { useAuth } from '../hooks/useAuth';
@@ -107,7 +108,7 @@ export default function BackupsPage() {
     <section className="panel admin-panel">
       <div className="panel-heading"><div><h3>Database history</h3><p className="view-subtitle">{loading ? 'Loading restore points…' : `${history.length} recent restore point${history.length === 1 ? '' : 's'}`} · Newest first · Up to 50</p></div></div>
       <div className="admin-table-wrap backup-history-wrap" aria-busy={loading}>
-        <table className="admin-table backup-history-table"><thead><tr><th scope="col">Saved</th><th scope="col">Restore point</th><th scope="col">Action</th></tr></thead>
+        <ResizableTable className="admin-table backup-history-table"><thead><tr><th scope="col">Saved</th><th scope="col">Restore point</th><th scope="col">Action</th></tr></thead>
           <tbody>{history.slice(historyPages.start, historyPages.end).map((snapshot) => <tr key={snapshot.id}>
             <td><time dateTime={snapshot.created_at}>{savedAt(snapshot.created_at)}</time></td>
             <td>{snapshot.description || 'Database restore point'}</td>
@@ -117,7 +118,7 @@ export default function BackupsPage() {
             </div></td>
           </tr>)}
           {!history.length && <tr><td colSpan={3}>{loading ? 'Loading history…' : historyError ? 'History could not be loaded. Use Refresh history to try again.' : 'No restore points yet. Create one above or import inventory to save one automatically.'}</td></tr>}</tbody>
-        </table>
+        </ResizableTable>
       </div>
       {!loading && historyPages.pages > 1 && <Pagination {...historyPages} label="Restore point pages" />}
     </section>

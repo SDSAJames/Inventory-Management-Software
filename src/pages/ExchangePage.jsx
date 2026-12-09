@@ -1,3 +1,4 @@
+import ResizableTable from "../components/ResizableTable";
 import { useState, useRef } from 'react';
 import { useDb } from '../hooks/useDb';
 import { useToast } from '../hooks/useToast';
@@ -412,7 +413,7 @@ export default function ExchangePage() {
             {/* Table Preview */}
             <div className="table-wrap" style={{ maxHeight: '280px', overflow: 'auto', marginBottom: '16px', border: '1px solid var(--line)', borderRadius: '6px' }}>
               {activeTab === 'equipments' && previewData.equipments ? (
-                <table className="loan-table" style={{ fontSize: '11px', whiteSpace: 'nowrap' }}>
+                <ResizableTable className="loan-table" style={{ fontSize: '11px', whiteSpace: 'nowrap' }}>
                   <thead>
                     <tr>
                       {(previewData.equipmentSourceHeaders || []).map((header, index) => (
@@ -445,9 +446,9 @@ export default function ExchangePage() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </ResizableTable>
               ) : previewData.loans ? (
-                <table className="loan-table" style={{ fontSize: '11px', whiteSpace: 'nowrap' }}>
+                <ResizableTable className="loan-table" style={{ fontSize: '11px', whiteSpace: 'nowrap' }}>
                   <thead>
                     <tr>
                       {(previewData.loanSourceRows?.[0] || []).map((header, index) => (
@@ -464,7 +465,7 @@ export default function ExchangePage() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </ResizableTable>
               ) : null}
             </div>
 

@@ -1,3 +1,4 @@
+import ResizableTable from "../components/ResizableTable";
 import SortableHeader from '../components/SortableHeader';
 import { sortTableRows } from '../lib/tableSort';
 import TravelerContactList from '../components/TravelerContactList';
@@ -423,7 +424,7 @@ export default function BusinessTravelersPage() {
             </div>
           ) : (
             <div className="table-wrap">
-              <table className="loan-table simple-loan-table overdue-table">
+              <ResizableTable className="loan-table simple-loan-table overdue-table">
                 <thead>
                   <tr>
                     {[['originalIndex', 'No'], ['assignee', 'Traveler'], ['location', 'Location'], ['assetCode', 'Asset Number'], ['endDate', 'Due Date'], ['overdueDays', 'Overdue By'], ['ip', 'Knox IP']].map(([key, label]) => <SortableHeader key={key} column={{ key, label }} sort={overdueSort} onSort={sortOverdue} />)}
@@ -498,7 +499,7 @@ export default function BusinessTravelersPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </ResizableTable>
             </div>
           )}
           {overduePages.pages > 1 && <Pagination {...overduePages} label="Overdue traveler pages" />}
@@ -625,7 +626,7 @@ export default function BusinessTravelersPage() {
 
         {/* Table grid */}
         <div className="table-wrap">
-          <table className="loan-table simple-loan-table">
+          <ResizableTable className="loan-table simple-loan-table">
             <thead>
               <tr>
                 {rosterColumns.map((column) => <SortableHeader key={column.key} column={column} sort={rosterSort} onSort={sortRoster} />)}
@@ -738,7 +739,7 @@ export default function BusinessTravelersPage() {
                 ))
               )}
             </tbody>
-          </table>
+          </ResizableTable>
         </div>
         {rosterPages.pages > 1 && <Pagination {...rosterPages} label="Traveler roster pages" />}
       </section>

@@ -1,3 +1,4 @@
+import ColumnResizeHandle from "./ColumnResizeHandle";
 import { borrowerType, tracksEndDate } from '../../shared/loanRules.js';
 import { isPendingPickup } from '../../shared/loanLocations.js';
 import DateInput from './DateInput';
@@ -48,9 +49,9 @@ const CONTEXT_COLUMNS = [
 ];
 
 const COMPACT_COLUMN_WIDTHS = {
-  readyForPickup: 68,
+  readyForPickup: 54,
   assigneeType: 112,
-  assetCode: 112,
+  assetCode: 140,
   knoxId: 108,
   assignee: 132,
   location: 104,
@@ -61,6 +62,8 @@ const COMPACT_COLUMN_WIDTHS = {
   status: 98,
   lastModified: 128,
 };
+
+const MIN_COLUMN_WIDTHS = { selection: 36, action: 64, readyForPickup: 50, assetCode: 128 };
 
 function LoanContextCells({ loan, onToggleReady, showPickupReadiness, showBorrowerType }) {
   return <>
@@ -97,6 +100,8 @@ export default function LoanTable({
   pageSize,
   paginationKey = '',
   initialSort = { key: null, dir: 'asc' },
+  columnWidths = {},
+  onColumnResize,
 }) {
   const [editingId, setEditingId] = useState(null);
   const [draft, setDraft] = useState(null);
@@ -118,8 +123,14 @@ export default function LoanTable({
     return [...CONTEXT_COLUMNS.filter((column) => column.key === 'readyForPickup' ? showPickupReadiness : scheduled), ...visible];
   }, [scheduled, showPickupReadiness, showPickupDate, showReturnDate, showStatus, showLocation, showLastModified]);
   const totalColumns = columns.length + 1;
-  const actionWidth = selectable ? 36 : 96;
-  const tableWidth = columns.reduce((width, column) => width + COMPACT_COLUMN_WIDTHS[column.key], actionWidth);
+  const actionKey = selectable ? 'selection' : 'action';
+  const getWidth = (key) => columnWidths[key] ?? COMPACT_COLUMN_WIDTHS[key] ?? (key === 'selection' ? 36 : 68);
+  const actionWidth = getWidth(actionKey);
+  const tableWidth = columns.reduce((width, column) => width + getWidth(column.key), actionWidth);
+
+  const resizeHandle = (key, label) => onColumnResize && <ColumnResizeHandle
+    label={label} width={getWidth(key)} minimum={MIN_COLUMN_WIDTHS[key] ?? 60}
+    onResize={(width) => onColumnResize(key, width)} />;
 
   // Keep the original position (No) attached to each loan, then apply sorting.
   const sortedRows = useMemo(() => {
@@ -198,7 +209,7 @@ export default function LoanTable({
       <table className={`loan-table simple-loan-table compact-loan-table ${scheduled ? 'scheduled-loan-table' : ''} ${selectable ? 'selectable-loan-table' : ''}`} style={{ width: tableWidth }}>
         <colgroup>
           <col style={{ width: actionWidth }} />
-          {columns.map((column) => <col key={column.key} style={{ width: COMPACT_COLUMN_WIDTHS[column.key] }} />)}
+          {columns.map((column) => <col key={column.key} style={{ width: getWidth(column.key) }} />)}
         </colgroup>
         <thead>
           <tr>
@@ -213,9 +224,10 @@ export default function LoanTable({
                   }}
                   onChange={() => onToggleSelectAll && onToggleSelectAll(loans)}
                 />
+                {resizeHandle(actionKey, 'selection')}
               </th>
             ) : (
-              <th className="col-action">Action</th>
+              <th className="col-action">Action{resizeHandle(actionKey, 'Action')}</th>
             )}
             {columns.map((col) => {
               const isActive = sort.key === col.key;
@@ -237,6 +249,7 @@ export default function LoanTable({
                     {col.label}
                     {isActive && <span className="sort-indicator" aria-hidden="true">{sort.dir === 'asc' ? '▲' : '▼'}</span>}
                   </button>
+                  {resizeHandle(col.key, col.label)}
                 </th>
               );
             })}
@@ -444,7 +457,7 @@ export default function LoanTable({
                   <td className="col-no">
                     <strong>{loan.assetCode || eq.Laptop || '—'}</strong>
                     {!isPickedUp && !isReturned && (eq.RequestedPC || eq.RequestedMonitor) && (
-                      <span className="loan-request-summary">Requested: {[eq.RequestedPC && 'PC', eq.RequestedMonitor && 'Monitor'].filter(Boolean).join(', ')}</span>
+                      <span className="loan-request-summary loan-request-items">Requested: {[eq.RequestedPC && 'PC', eq.RequestedMonitor && 'Monitor'].filter(Boolean).join(', ')}</span>
                     )}
                   </td>
                   <td className="col-knox">

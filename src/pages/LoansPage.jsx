@@ -1,3 +1,4 @@
+import ResizableTable from "../components/ResizableTable";
 import DateInput from '../components/DateInput';
 import LoanReturnForm from '../components/LoanReturnForm';
 import LoanSummary from '../components/LoanSummary';
@@ -49,6 +50,7 @@ export default function LoansPage() {
   const [swapTarget, setSwapTarget] = useState(null);
   const [editLoanId, setEditLoanId] = useState(null);
   const [editMode, setEditMode] = useState(false);
+  const [columnWidths, setColumnWidths] = useState({});
 
   // Pickup modal state
   const [pickupTarget, setPickupTarget] = useState(null);
@@ -692,6 +694,8 @@ export default function LoansPage() {
         )}
         <LoanTable
           key={category}
+          columnWidths={columnWidths}
+          onColumnResize={(key, width) => setColumnWidths((previous) => previous[key] === width ? previous : { ...previous, [key]: width })}
           initialSort={category === 'overdue'
             ? { key: 'endDate', dir: 'asc' }
             : category === 'returned'
@@ -967,7 +971,7 @@ export default function LoansPage() {
             </div>
 
             <div className="table-wrap import-preview-table" style={{ maxHeight: '380px', overflow: 'auto' }}>
-              <table style={{ whiteSpace: 'nowrap', fontSize: '11px' }}>
+              <ResizableTable style={{ whiteSpace: 'nowrap', fontSize: '11px' }}>
                 <thead>
                   <tr>
                     <th>No</th>
@@ -1027,7 +1031,7 @@ export default function LoansPage() {
                     );
                   })}
                 </tbody>
-              </table>
+              </ResizableTable>
             </div>
 
             <div className="form-actions">

@@ -1496,9 +1496,33 @@ tbody tr:hover { background: #f8fafc; }
   table-layout: fixed;
 }
 .compact-loan-table > thead > tr > th {
+  position: relative;
   background: var(--panel);
   border-block: 1px solid var(--line);
 }
+:where(th, .day-modal-table-head > span):has(> .column-resize-handle) {
+  position: relative;
+  padding-inline-end: 12px;
+}
+.compact-loan-table > thead > tr > th:has(> .column-resize-handle) { padding-inline-end: 10px; }
+table:has(> .resized-columns) :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
+.column-resize-handle {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 10px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.column-resize-handle::after {
+  position: absolute;
+  inset: 4px 2px 4px auto;
+  width: 2px;
+  border-radius: 2px;
+  background: #cbd5e1;
+  content: '';
+}
+.column-resize-handle:is(:hover, :focus-visible, :active)::after { background: var(--blue); }
+.compact-loan-table .loan-request-items { white-space: nowrap; }
 .loan-table.compact-loan-table :is(th, td):not(.loan-detail-td) {
   width: auto;
   min-width: 0;
@@ -1511,7 +1535,7 @@ tbody tr:hover { background: #f8fafc; }
 }
 .compact-loan-table .col-readiness { text-align: center; }
 .compact-loan-table .col-readiness .pickup-readiness-toggle {
-  padding: 3px 6px;
+  padding: 3px 2px;
   vertical-align: middle;
 }
 .compact-loan-table .loan-date-cell { font-variant-numeric: tabular-nums; }
@@ -5199,9 +5223,10 @@ button.profile-chip:focus-visible { outline: 2px solid var(--blue); outline-offs
 .in-out-day-modal .day-card-footer { grid-column: 10; align-items: stretch; margin: 0; padding: 0; border-left: 0; }
 .in-out-day-modal .day-card-footer button { text-align: left; }
 .in-out-day-modal .day-modal-table-head.outgoing-table-head,
-.in-out-day-modal .day-detail-card.outgoing-card { grid-template-columns: minmax(130px, 1.1fr) minmax(95px, .8fr) minmax(90px, .75fr) minmax(100px, .8fr) minmax(110px, .9fr) minmax(100px, .8fr) minmax(130px, 1fr) minmax(250px, 1.8fr) minmax(130px, auto); min-width: 1220px; }
+.in-out-day-modal .day-detail-card.outgoing-card { grid-template-columns: var(--resized-columns, minmax(130px, 1.1fr) minmax(95px, .8fr) minmax(90px, .75fr) minmax(100px, .8fr) minmax(110px, .9fr) minmax(100px, .8fr) minmax(130px, 1fr) minmax(250px, 1.8fr) minmax(130px, auto)); min-width: var(--resized-grid-width, 1220px); }
 .in-out-day-modal .day-modal-table-head.incoming-table-head,
-.in-out-day-modal .day-detail-card.incoming-card { grid-template-columns: minmax(140px, 1.15fr) minmax(105px, .85fr) minmax(100px, .8fr) minmax(105px, .85fr) minmax(110px, .85fr) minmax(155px, 1.1fr) minmax(260px, 1.8fr) minmax(140px, auto); min-width: 1160px; }
+.in-out-day-modal .day-detail-card.incoming-card { grid-template-columns: var(--resized-columns, minmax(140px, 1.15fr) minmax(105px, .85fr) minmax(100px, .8fr) minmax(105px, .85fr) minmax(110px, .85fr) minmax(155px, 1.1fr) minmax(260px, 1.8fr) minmax(140px, auto)); min-width: var(--resized-grid-width, 1160px); }
+.in-out-day-modal .day-modal-cards-grid > :is(.day-modal-table-head, .day-detail-card) { width: var(--resized-grid-width, auto); }
 .in-out-day-modal .day-detail-card.outgoing-card .day-card-info-item:nth-child(1) { grid-column: 6; }
 .in-out-day-modal .day-detail-card.outgoing-card .day-card-info-item:nth-child(2) { grid-column: 7; }
 .in-out-day-modal .day-detail-card.outgoing-card .day-card-accessories { grid-column: 8; }

@@ -37,6 +37,7 @@ function harness(database = {}, { effects = false, createBatch = (loans) => loan
     const module = { exports: {} };
     const resolve = (specifier) => {
       if (specifier === 'react') return hooks;
+      if (specifier.endsWith('/ResizableTable')) return { default: ({ calendarGrid, children, ...props }) => e(calendarGrid ? 'div' : 'table', props, ...children), __esModule: true };
       if (specifier === 'react-router-dom') return { useSearchParams: () => [new URLSearchParams()], useNavigate: () => () => {} };
       if (specifier === '../lib/db') return { loadAssetExportHeaders: () => null, saveAssetExportHeaders() {} };
       if (specifier.includes('/hooks/useDb')) return { useDb: () => context };
@@ -238,6 +239,36 @@ test('all table modes align headers, row cells, readiness and expanded detail sp
     assert.ok(tree.some((node) => node.props['aria-expanded'] === true));
     assert.equal(tree.find((node) => node.props.colSpan)?.props.colSpan, headers.length);
   }
+});
+
+test('dragging a loan column resizes its cells without changing the sort', () => {
+  const app = harness();
+  const loan = { id: 'scheduled', equipment: { RequestedPC: true, RequestedMonitor: true } };
+  let widths = {};
+  const render = () => nodes(app.render('LoanTable', {
+    loans: [loan], assets: [], scheduled: true, initialSort: { key: 'startDate', dir: 'asc' },
+    columnWidths: widths, onColumnResize: (key, width) => { widths = { ...widths, [key]: width }; },
+  }));
+  const handle = (tree) => tree.find((node) => node.props['aria-label'] === 'Resize PC asset # column');
+  const table = (tree) => tree.find((node) => node.type === 'table');
+  let tree = render();
+  const initialTableWidth = table(tree).props.style.width;
+  const initialColumnWidth = handle(tree).props['aria-valuenow'];
+  const pointer = { pointerId: 1, button: 0, clientX: 100, preventDefault() {}, currentTarget: { focus() {}, setPointerCapture(id) { assert.equal(id, 1); } } };
+  handle(tree).props.onPointerDown(pointer);
+  handle(tree).props.onPointerMove({ ...pointer, clientX: 160 });
+  tree = render();
+  assert.equal(table(tree).props.style.width, initialTableWidth + 60);
+  assert.equal(tree.find((node) => node.type === 'col' && node.props.key === 'assetCode').props.style.width, initialColumnWidth + 60);
+  assert.equal(tree.find((node) => node.props['aria-sort'] === 'ascending').props.key, 'startDate');
+  handle(tree).props.onPointerMove({ ...pointer, clientX: 0 });
+  assert.equal(widths.assetCode, handle(tree).props['aria-valuemin']);
+  handle(tree).props.onLostPointerCapture(pointer);
+  handle(tree).props.onPointerMove({ ...pointer, clientX: 200 });
+  assert.equal(widths.assetCode, handle(tree).props['aria-valuemin']);
+  tree = render();
+  handle(tree).props.onKeyDown({ key: 'ArrowRight', preventDefault() {} });
+  assert.equal(widths.assetCode, handle(tree).props['aria-valuemin'] + 12);
 });
 
 test('shared calendar navigation calls the same month, year and day actions', () => {

@@ -2,7 +2,7 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Specification Version** | **v1.33.1** |
+| **Specification Version** | **v1.35.0** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Specification Status** | Approved / Production Architecture |
 | **Release Date** | December 9, 2026 |
@@ -562,7 +562,7 @@ Overview passes location selection from the location distribution chart and lege
 
 `LoanForm` uses the same schedule fields for primary and additional employee or business traveler cards. Each new card copies the primary location, start date, applicable due date, device request flags, accessory quantities, and other peripherals. Device asset numbers remain independently entered. Each card has independent identity, equipment and pickup fields. `POST /api/loans/batch-create` creates the records in one transaction. Retries use the same record IDs so a committed batch can be acknowledged without duplicating its records or ownership history.
 
-`LoanTable` uses compact fixed column widths, reduced cell padding, and fine gridlines, with horizontal scrolling when needed. The Ready column uses the compact pickup readiness switch with an accessible name and on/off state. Sort buttons support keyboard input, and the active column shows the direction arrow. Missing timestamps appear as a dash, including missing `changedAt` values in the All records Last modified column. Expanded details show pickup by transfer and the outstanding equipment list. Returned equipment summaries in expanded details filter zero and blank values. Return forms use zero to record quantities not received.
+`LoanTable` uses compact default column widths, reduced cell padding, and fine gridlines. Shared header separators resize columns by pointer or arrow keys. Native data tables measure their initial column widths before applying a colgroup. Calendar day grids synchronize fixed column tracks between their headers and rows. Width adjustments apply across tabs while the page is open, and the table scrolls horizontally when needed. The Ready column uses the compact pickup readiness switch with an accessible name and on/off state. Sort buttons support keyboard input, and the active column shows the direction arrow. Missing timestamps appear as a dash, including missing `changedAt` values in the All records Last modified column. Expanded details show pickup by transfer and the outstanding equipment list. Returned equipment summaries in expanded details filter zero and blank values. Return forms use zero to record quantities not received.
 
 `EditLoanForm` initializes the Picked up checkbox from the saved timestamp. Checking it fills the current local timestamp and enables the date fields. The edit request continues to use `pickupDate` for custody changes. A saved pickup on a returned or transferred record locks the checkbox while allowing timestamp corrections. When an active pickup is reverted, the server returns each issued device that still belongs to that custody record to IT and includes it in the edit response.
 

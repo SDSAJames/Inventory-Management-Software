@@ -1,3 +1,4 @@
+import ResizableTable from "../components/ResizableTable";
 import { useAuth } from '../hooks/useAuth';
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -410,7 +411,7 @@ export default function AssetsPage({ mes = false }) {
                   <strong>New assets to be created ({importPreview.added.length})</strong>
                 </div>
                 <div className="table-wrap import-preview-table">
-                  <table>
+                  <ResizableTable>
                     <thead>
                       <tr><th>Code</th><th>Serial</th><th>Status</th><th>Holder</th><th>Issued</th></tr>
                     </thead>
@@ -425,7 +426,7 @@ export default function AssetsPage({ mes = false }) {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </ResizableTable>
                 </div>
               </>
             )}
@@ -437,7 +438,7 @@ export default function AssetsPage({ mes = false }) {
                   <strong style={{ color: '#be665a' }}>Existing assets to be updated ({importPreview.duplicates.length})</strong>
                 </div>
                 <div className="table-wrap import-preview-table">
-                  <table>
+                  <ResizableTable>
                     <thead>
                       <tr><th>Code</th><th>Incoming Serial</th><th>Incoming Status</th><th>Incoming Holder</th><th>Incoming Issued</th></tr>
                     </thead>
@@ -452,7 +453,7 @@ export default function AssetsPage({ mes = false }) {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </ResizableTable>
                 </div>
               </>
             )}

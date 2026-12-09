@@ -6,6 +6,22 @@ This file is generated from [`src/data/patchHistory.js`](src/data/patchHistory.j
 
 The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.35.0] — 2026-12-09
+
+### Resize Columns Across Data Tables
+
+Extend column resizing to asset and traveler tables, calendar day grids, administrative history, and import previews. Tighten Action and Ready in Assignments & Pickups.
+
+---
+
+## [1.34.0] — 2026-12-09
+
+### Adjust Assignment Column Widths
+
+Resize Assignments & Pickups columns by dragging their header borders. Keep PC and monitor requests on one line.
+
+---
+
 ## [1.33.1] — 2026-12-09
 
 ### Track Outstanding Equipment After Transfers

@@ -1,3 +1,4 @@
+import ResizableTable from "./ResizableTable";
 import { useMemo, useState } from 'react';
 import { normalizeDateToIso, readableLoanDate } from '../lib/utils';
 import { getLoanEndDate } from '../lib/loanEquipment';
@@ -28,13 +29,13 @@ export default function TravelerContactList({ records, title, description, empty
     <div className="panel-heading"><h3>{title} ({records.length})</h3></div>
     <p className="view-subtitle">{description}</p>
     <KnoxIdClipboard records={records} label={`${title} Knox IDs`} />
-    <div className="table-wrap"><table className="loan-table"><thead><tr>
+    <div className="table-wrap"><ResizableTable className="loan-table"><thead><tr>
       {contactColumns.map((column) => <SortableHeader key={column.key} column={column} sort={sort} onSort={sortBy} />)}
       <SortableHeader column={{ key: 'followUpReason', label: reasonLabel }} sort={sort} onSort={sortBy} />
       <th>Action</th>
     </tr></thead>
       <tbody>{rows.slice(pagination.start, pagination.end).map((loan) => <tr key={loan.id}><td>{loan.knoxId || 'Missing Knox ID'}</td><td>{loan.assignee}</td><td>{loan.assetCode || '—'}</td><td>{loan.location}</td><td>{readableLoanDate(getLoanEndDate(loan)) || '—'}</td><td>{loan.followUpReason}</td><td><button type="button" className="text-button" onClick={() => onEdit(loan.id)}>View / edit</button></td></tr>)}
-      {!records.length && <tr><td colSpan={7}>{emptyMessage}</td></tr>}</tbody></table></div>
+      {!records.length && <tr><td colSpan={7}>{emptyMessage}</td></tr>}</tbody></ResizableTable></div>
     {pagination.pages > 1 && <Pagination {...pagination} label="Traveler contact pages" />}
   </section>;
 }

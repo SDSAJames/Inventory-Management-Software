@@ -9,6 +9,22 @@ export const PATCH_HISTORY = [
   {
     version: APP_VERSION,
     date: '2026-12-09',
+    title: 'Resize Columns Across Data Tables',
+    tag: 'Minor',
+    type: 'minor',
+    summary: 'Extend column resizing to asset and traveler tables, calendar day grids, administrative history, and import previews. Tighten Action and Ready in Assignments & Pickups.',
+  },
+  {
+    version: '1.34.0',
+    date: '2026-12-09',
+    title: 'Adjust Assignment Column Widths',
+    tag: 'Minor',
+    type: 'minor',
+    summary: 'Resize Assignments & Pickups columns by dragging their header borders. Keep PC and monitor requests on one line.',
+  },
+  {
+    version: '1.33.1',
+    date: '2026-12-09',
     title: 'Track Outstanding Equipment After Transfers',
     tag: 'Patch',
     type: 'patch',

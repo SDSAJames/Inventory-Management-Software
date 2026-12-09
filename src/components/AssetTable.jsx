@@ -1,3 +1,4 @@
+import ResizableTable from "./ResizableTable";
 import { latestAssetChange, recordedActivityTime } from '../lib/overviewAssets';
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { statusClass } from '../lib/utils';
@@ -133,7 +134,7 @@ export default function AssetTable({
   return (
     <>
     <div className={`table-wrap${dragging ? ' drag-selecting' : ''}`}>
-      <table className="asset-table">
+      <ResizableTable className="asset-table">
         <thead>
           <tr>
             {onToggleSelect && (
@@ -234,7 +235,7 @@ export default function AssetTable({
             );
           })}
         </tbody>
-      </table>
+      </ResizableTable>
     </div>
     {pageSize && <Pagination {...pagination} />}
     </>
