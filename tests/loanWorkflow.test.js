@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { splitLoanEquipment } from '../shared/loanTransfer.js';
 import { transferLoan } from '../server/lib/loanTransfer.js';
 import { ensureInventorySchema } from '../server/db/schema.js';
+import { exportLoanRow } from '../server/lib/loanRows.js';
 import { groupLoans } from '../src/lib/loanSelectors.js';
 
 test('employee pickups remain scheduled without a handover even after planned dates', () => {
@@ -33,6 +34,42 @@ function fixture() {
     VALUES ('pc', 'PC-1', 'PC-1', 'Old Owner', 'On loan', '2026-11-01', '2026-11-01');`);
   return db;
 }
+
+test('partial transfers preserve the sender’s assigned or loaned remainder and its custody', () => {
+  for (const [borrower, tab, assetStatus] of [
+    ['Employee', 'assigned', 'Assigned'],
+    ['Business traveler', 'loaned', 'On loan'],
+  ]) {
+    const db = fixture();
+    try {
+      // Older records can carry equipment references only in equipment_json.
+      db.prepare("UPDATE loans SET asset_code = '', assignee_type = ?, end_date = '9999-01-01', equipment_json = ? WHERE id = 'source'")
+        .run(borrower, JSON.stringify({ Laptop: 'PC-1', Monitor: 'MON-1', Others: 'Headset' }));
+      db.prepare("UPDATE assets SET status = ? WHERE id = 'pc'").run(assetStatus);
+      db.prepare("INSERT INTO assets (id, code, name, owner, status, created_at) VALUES ('monitor', 'MON-1', 'Monitor', 'Old Owner', ?, '2026-11-01')").run(assetStatus);
+
+      const targetId = transferLoan(db, 'source', { knoxId: 'new.owner', selection: { Monitor: 'MON-1' } });
+      const loans = db.prepare('SELECT * FROM loans').all().map(exportLoanRow);
+      const sender = loans.find((loan) => loan.id === 'source');
+      const event = loans.find((loan) => loan.status === 'Transferred');
+      const recipient = loans.find((loan) => loan.id === targetId);
+      const groups = groupLoans(loans);
+      assert.ok(groups[tab].includes(sender));
+      assert.ok(!groups.unreturned.includes(sender));
+      assert.equal(sender.assetCode, 'PC-1');
+      assert.equal(sender.equipment.Others, 'Headset');
+      assert.ok(!sender.equipment.Monitor);
+      assert.deepEqual(event.equipment, { Monitor: 'MON-1' });
+      assert.equal(event.transferParentId, sender.id);
+      assert.equal(event.transferRecipientId, recipient.id);
+      assert.equal(recipient.transferParentId, event.id);
+      const laptop = db.prepare("SELECT owner, status FROM assets WHERE id = 'pc'").get();
+      assert.equal(laptop.owner, 'Old Owner');
+      assert.equal(laptop.status, assetStatus);
+      assert.equal(db.prepare("SELECT owner FROM assets WHERE id = 'monitor'").get().owner, 'new.owner');
+    } finally { db.close(); }
+  }
+});
 
 test('equipment transfers use the selected date for pickup and ownership history', () => {
   const db = fixture();

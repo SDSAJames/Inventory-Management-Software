@@ -1,6 +1,6 @@
 import { trimDirectoryFields } from '../../shared/directoryFields.js';
 import { randomUUID } from 'node:crypto';
-import { splitLoanEquipment, equipmentForTransferredPickup } from '../../shared/loanTransfer.js';
+import { splitLoanEquipment, equipmentForTransferredPickup, transferableEquipment } from '../../shared/loanTransfer.js';
 import { borrowerType, tracksEndDate, custodyStatusForBorrower, isLoanReturned, requiresKnoxId } from '../../shared/loanRules.js';
 import { normalizeLocation } from '../../shared/assetRules.js';
 import { formatCalendarDateTime } from '../../shared/dateTime.js';
@@ -17,7 +17,7 @@ export function transferLoan(database, id, { knoxId, assignee = '', assigneeType
   const sameKnox = targetKnox && targetKnox.toLowerCase() === String(source.knox_id || '').trim().toLowerCase();
   const sameNamedOwner = !targetKnox && targetAssignee && targetAssignee.toLowerCase() === String(source.assignee || '').trim().toLowerCase();
   if ((requiresKnoxId(targetType) && !targetKnox) || sameKnox || sameNamedOwner) throw new Error(requiresKnoxId(targetType) ? 'Enter a different new owner Knox ID' : 'Choose a different owner');
-  const equipment = { ...JSON.parse(source.equipment_json || '{}'), Laptop: source.asset_code || '', Others: source.others || '' };
+  const equipment = transferableEquipment(JSON.parse(source.equipment_json || '{}'), source.asset_code, source.others);
   const { remaining, transferred, complete } = splitLoanEquipment(equipment, selection);
   const recordedAt = new Date().toISOString();
   if (transferDate !== undefined && (typeof transferDate !== 'string' || !/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:?\d{2})$/i.test(transferDate) || Number.isNaN(Date.parse(transferDate)))) throw new Error('Enter a valid transfer date and time');
@@ -107,9 +107,9 @@ export function transferLoan(database, id, { knoxId, assignee = '', assigneeType
       ? ', transfer_group_id = ?, transfer_recipient_id = ?'
       : '';
     database.prepare(`UPDATE loans SET asset_code = ?, equipment_json = ?, others = ?, note = ?, status = ?, is_archived = ?${sourceTransferLineage} WHERE id = ?`).run(
-      complete ? source.asset_code : remaining.Laptop || '',
+      complete ? equipment.Laptop : remaining.Laptop || '',
       complete ? source.equipment_json || JSON.stringify(equipment) : JSON.stringify(remaining),
-      complete ? source.others || '' : remaining.Others || '',
+      complete ? equipment.Others : remaining.Others || '',
       [source.note, sourceTransferNote].filter(Boolean).join('\n'),
       complete ? 'Transferred' : source.status,
       complete ? 1 : 0,

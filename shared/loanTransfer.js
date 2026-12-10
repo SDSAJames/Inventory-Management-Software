@@ -1,5 +1,14 @@
 import { DEVICE_KEYS, EQUIPMENT_KEYS, normalizeEquipmentQuantities } from './equipment.js';
+import { pcAssetCode } from './pcReferences.js';
 export const TRANSFER_ITEMS = EQUIPMENT_KEYS;
+
+export function transferableEquipment(equipment = {}, assetCode, others) {
+  return {
+    ...equipment,
+    Laptop: pcAssetCode(assetCode) || pcAssetCode(equipment?.Laptop),
+    Others: String(others ?? '').trim() || equipment?.Others || '',
+  };
+}
 
 /** A schedule's equipment describes planned pickup, not additional held quantities. */
 export function equipmentForTransferredPickup(planned, transferred) {

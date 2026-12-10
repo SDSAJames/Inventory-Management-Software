@@ -6,6 +6,14 @@ This file is generated from [`src/data/patchHistory.js`](src/data/patchHistory.j
 
 The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.37.4] — 2026-12-10
+
+### Keep Equipment in Custody After Partial Transfers
+
+Preserve the sender’s remaining assigned or loaned equipment when splitting a transfer, including equipment stored in older records. Remove the black click outline from Overview charts.
+
+---
+
 ## [1.37.3] — 2026-12-10
 
 ### Simplify Asset Register Filters

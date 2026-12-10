@@ -4468,12 +4468,14 @@ textarea.input-error-red {
 .location-distribution-legend small { color: var(--muted); width: 42px; text-align: right; }
 
 .distribution-segment { cursor: pointer; transition: stroke-width .15s ease, opacity .15s ease; }
-.distribution-segment:focus-visible { outline: none; filter: drop-shadow(0 0 1px var(--blue-dark)); }
+.distribution-segment:focus { outline: none; }
+.distribution-segment:focus-visible { filter: drop-shadow(0 0 1px var(--blue-dark)); }
 .distribution-details { min-height: 44px; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 3px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .distribution-details strong { color: var(--ink); }
 .location-distribution-legend li { padding: 0; }
 .distribution-legend-button { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 7px 6px; border: 0; border-radius: 6px; background: transparent; color: var(--ink); text-align: left; font: inherit; }
 .distribution-legend-button.active, .distribution-legend-button:hover { background: var(--blue-light); color: var(--blue); }
+.distribution-legend-button:focus:not(:focus-visible) { outline: none; }
 .distribution-legend-button:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) { .distribution-segment { transition: none; } }
 

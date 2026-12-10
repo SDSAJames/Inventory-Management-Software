@@ -4,14 +4,14 @@ import AssigneeFields from './AssigneeFields';
 import { useState } from 'react';
 import { api } from '../lib/api';
 import { useDb } from '../hooks/useDb';
-import { TRANSFER_ITEMS } from '../../shared/loanTransfer.js';
+import { TRANSFER_ITEMS, transferableEquipment } from '../../shared/loanTransfer.js';
 import { isLoanReturned, tracksEndDate } from '../../shared/loanRules.js';
 import { todayIso, nowLocalIso } from '../lib/utils';
 import DirectorySelect from './DirectorySelect';
 import TransferDateTimeInput from './TransferDateTimeInput';
 export default function LoanTransferForm({ loan, onClose }) {
   const { db, setDb } = useDb();
-  const equipment = { ...loan.equipment, Laptop: loan.assetCode || loan.equipment?.Laptop, Others: loan.others };
+  const equipment = transferableEquipment(loan.equipment, loan.assetCode, loan.others);
   const items = TRANSFER_ITEMS.filter((key) => equipment[key] && String(equipment[key]) !== '0');
   const [selection, setSelection] = useState({});
   const [knoxId, setKnoxId] = useState('');

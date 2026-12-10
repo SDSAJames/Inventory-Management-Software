@@ -9,6 +9,14 @@ export const PATCH_HISTORY = [
   {
     version: APP_VERSION,
     date: '2026-12-10',
+    title: 'Keep Equipment in Custody After Partial Transfers',
+    tag: 'Patch',
+    type: 'patch',
+    summary: 'Preserve the sender’s remaining assigned or loaned equipment when splitting a transfer, including equipment stored in older records. Remove the black click outline from Overview charts.',
+  },
+  {
+    version: '1.37.3',
+    date: '2026-12-10',
     title: 'Simplify Asset Register Filters',
     tag: 'Patch',
     type: 'patch',
