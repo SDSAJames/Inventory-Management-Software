@@ -5,7 +5,7 @@ export function assetCategoryKey(category) {
 }
 
 /** Combine Directory choices with categories already present in this register. */
-export function assetCategoryMenu(categories = [], registerAssets = [], { mes = false } = {}) {
+export function assetCategoryOptions(categories = [], registerAssets = [], { mes = false } = {}) {
   const counts = new Map();
   for (const asset of registerAssets) {
     const key = assetCategoryKey(asset.category);

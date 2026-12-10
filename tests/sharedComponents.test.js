@@ -488,18 +488,25 @@ test('location view counts every asset by type and opens editable assets for onl
   assert.deepEqual(opened, ['mon']);
 });
 
-test('MES location tab retains the register scope and its shared search', () => {
+test('MES location tab retains register scope and the category filter', () => {
   const app = harness({ assets: [
     { id: 'one', code: 'MESPC-1', category: 'MES PC', location: 'Stack' },
-    { id: 'two', code: 'MESM-1', category: 'MES Monitor', location: 'Stack' },
+    { id: 'two', code: 'MESM-1', category: 'MES Monitor', location: 'Storage' },
     { id: 'other', code: 'AST-1', category: 'Laptop', location: 'Other' },
   ] });
   const props = { mes: true };
-  let tree = nodes(app.render('pages/AssetsPage', props));
+  const render = () => nodes(app.render('pages/AssetsPage', props));
+  const category = (tree) => tree.find((node) => node.props['aria-label'] === 'Filter by Category');
+  const locations = (tree) => tree.filter((node) => node.props.className === 'asset-location-heading')
+    .map((heading) => nodes(heading).find((node) => node.type === 'strong').props.children[0]);
+  let tree = render();
+  category(tree).props.onChange({ target: { value: 'category:mes pc' } });
   tree.find((node) => node.type === 'button' && node.props.children[0] === 'Location').props.onClick();
-  tree = nodes(app.render('pages/AssetsPage', props));
-  assert.equal(tree.filter((node) => node.props.className === 'asset-location-heading').length, 1);
-  assert.ok(!tree.some((node) => node.type === 'strong' && node.props.children[0] === 'Other'));
+  tree = render();
+  assert.deepEqual(locations(tree), ['Stack']);
+  assert.equal(category(tree).props.value, 'category:mes pc');
+  category(tree).props.onChange({ target: { value: '' } });
+  assert.deepEqual(locations(render()), ['Stack', 'Storage']);
 });
 
 
@@ -573,20 +580,29 @@ test('asset header filters share register state and can clear an empty result', 
   const app = harness({ assets: [
     { id: 'pc', code: 'PC-1', category: 'Laptop', status: 'Available' },
     { id: 'mon', code: 'MON-1', category: 'Monitor', status: 'Assigned' },
+    { id: 'legacy', code: 'LEG-1', category: '', status: 'Available' },
   ] });
   const render = () => nodes(app.render('pages/AssetsPage', {}));
   const findControl = (tree, label) => tree.find((node) => node.type === 'select' && node.props['aria-label'] === label);
   const codes = (tree) => tree.filter((node) => node.props.className === 'asset-code').map((node) => node.props.children[0]);
-  findControl(render(), 'Filter by Category').props.onChange({ target: { value: 'laptop' } });
+  findControl(render(), 'Filter by Category').props.onChange({ target: { value: 'category:laptop' } });
   let tree = render();
   assert.deepEqual(codes(tree), ['PC-1']);
-  assert.equal(tree.find((node) => node.type === 'button' && node.props.children.includes('Laptop')).props['aria-pressed'], true);
+  assert.equal(findControl(tree, 'Filter by Category').props.value, 'category:laptop');
+  assert.ok(!tree.some((node) => node.props.className === 'asset-category-menu'));
   findControl(tree, 'Filter by Status').props.onChange({ target: { value: 'Assigned' } });
   tree = render();
   assert.deepEqual(codes(tree), []);
-  assert.equal(findControl(tree, 'Status filter').props.value, 'Assigned');
-  findControl(tree, 'Filter by Category').props.onChange({ target: { value: '' } });
-  assert.deepEqual(codes(render()), ['MON-1']);
+  assert.equal(findControl(tree, 'Filter by Status').props.value, 'Assigned');
+  const categoryChoice = tree.find((node) => node.type === 'label' && node.props.children.includes('Category'));
+  nodes(categoryChoice).find((node) => node.props.type === 'checkbox').props.onChange({ target: { checked: false } });
+  tree = render();
+  const toolbar = tree.find((node) => node.props.className === 'asset-table-tools');
+  findControl(nodes(toolbar), 'Filter by Category').props.onChange({ target: { value: 'category:' } });
+  findControl(render(), 'Filter by Status').props.onChange({ target: { value: 'All statuses' } });
+  assert.deepEqual(codes(render()), ['LEG-1']);
+  findControl(render(), 'Filter by Category').props.onChange({ target: { value: '' } });
+  assert.deepEqual(codes(render()), ['LEG-1', 'MON-1', 'PC-1']);
 });
 
 test('asset register column choices remove matching headers and cells', () => {

@@ -1,14 +1,9 @@
-import { sortDirectoryOptions } from '../lib/directoryOptions';
-
 export default function SearchBar({
   id = 'search-input',
   searchTerm = '',
   onSearchChange,
   searchField,
   onSearchFieldChange,
-  filterStatus,
-  onFilterStatusChange,
-  statuses,
   searchFieldOptions,
   placeholder = 'Search asset number (e.g. SPE-1234), category or holder',
   children,
@@ -48,21 +43,6 @@ export default function SearchBar({
         >
           {searchFieldOptions.map((f) => (
             <option key={f} value={f}>{f}</option>
-          ))}
-        </select>
-      )}
-
-      {statuses && statuses.length > 0 && onFilterStatusChange && (
-        <select
-          id={`${id}-status-select`}
-          className="filter"
-          value={filterStatus}
-          onChange={(e) => onFilterStatusChange(e.target.value)}
-          aria-label="Status filter"
-        >
-          <option value="All statuses">All statuses</option>
-          {sortDirectoryOptions(statuses).map((s) => (
-            <option key={s} value={s}>{s}</option>
           ))}
         </select>
       )}

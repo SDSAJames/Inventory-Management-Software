@@ -2,10 +2,10 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Specification Version** | **v1.37.2** |
+| **Specification Version** | **v1.37.3** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Specification Status** | Approved / Production Architecture |
-| **Release Date** | December 9, 2026 |
+| **Release Date** | December 10, 2026 |
 | **Target Runtime** | Corporate Intranet Server & Modern Browsers (Chromium 100+, Firefox 100+, Safari 16+) |
 | **Source Repository** | [Inventory-Management-Software](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software) |
 | **Related Documents** | [Software Design Document.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/Software%20Design%20Document.md), [PATCH_NOTES.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/PATCH_NOTES.md) |
@@ -519,11 +519,11 @@ mergeRecordDraft compares draft fields against the previous saved baseline, upda
 
 `/assets` and `/mes` render keyed instances of `AssetsPage`, with a `mes` prop controlling the shared `isMesEquipment` predicate, scoped counts, import validation and Excel headers. MES creation defaults to MES PC. Register navigation resets selection and open dialogs; both operate on the same asset IDs and database APIs. `AssetTable` uses `SortableHeader` and `sortTableRows`, including sorted display order for range selection. `DirectoryCombobox` clears its transient filter on focus/reopening; choosing an option closes the list and preserves editable custom values. Regression tests cover register partitioning, natural sorting/selection and the complete Edit Loan department list after filtering.
 
-### Shared register category menu
+### Shared register filters
 
-AssetsPage owns the selected category and renders one shared category menu for standard and MES registers. The menu appears beside SelectionCount inside the register header and uses a one-row viewport that scrolls through wrapped category buttons. The action group can wrap at smaller widths. Menu data combines db.categories with categories in registerAssets, normalizes outer spaces and case for deduplication/matching, and sorts labels naturally ascending. All is the initial entry. Directory categories are scoped with the MES predicate; categories actually used by scoped assets remain available even when their name alone does not identify the register. Zero-count Directory choices remain visible. Counts derive from registerAssets before search/status filtering, so those controls do not remove menu choices.
+AssetsPage owns the category and status filter state for each register. SortableHeader renders the shared FilterSelect beside its sort button. AssetTable moves the filter into its toolbar when the corresponding column is hidden. MES Location uses the same controls in its search toolbar. Each native select shows its current option and highlights an active filter.
 
-The category header dropdown shares the register category selection. The Status header dropdown shares the search toolbar status filter. The selected category is an exact normalized name filter over registerAssets, combined with the existing search and status predicates. It is included in pagination reset keys for AssetRegisterTable and AssetLocationList; category changes clear selected asset IDs. Export consumes the same filtered collection. Changes to shared categories or assets recalculate menu data without a separate category cache; saved Laptop variants are not merged by this menu.
+Category choices merge scoped Directory categories with categories present in the register. Matching trims spaces, ignores case, and retains distinct saved category names. All categories and Uncategorized use separate select values. Counts come from the register before search and status filtering. Filters are applied before pagination, location grouping, and export. Category changes clear row selection.
 
 ### MES location distribution
 

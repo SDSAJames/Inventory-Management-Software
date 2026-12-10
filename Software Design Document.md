@@ -2,10 +2,10 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Document Version** | **v1.37.2** |
+| **Document Version** | **v1.37.3** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Document Status** | Approved / Production Specification |
-| **Release Date** | December 9, 2026 |
+| **Release Date** | December 10, 2026 |
 | **Target Environment** | Corporate Intranet Server (Multi-Host Network Deployment) |
 | **Tech Stack** | Node.js 22+, Express 5, SQLite (`node:sqlite`), React 19, Vite 6, React Router 7, Vanilla CSS |
 | **Related Documents** | [Technical Specification.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/Technical%20Specification.md), [PATCH_NOTES.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/PATCH_NOTES.md) |
@@ -316,7 +316,7 @@ The frontend application provides operational views through the left sidebar, ad
    - Asset cards filter the full-width Recently updated table by the corresponding asset status. Selecting a category or location filters the same table to its assets. The laptop category includes its charted variants. Switching the active filter resets pagination to page 1. Overdue and Unreturned record cards navigate to the matching Assignments & Pickups tab.
 2. **Asset Register (`/assets`)**:
    - Complete inventory data grid with multi-column filtering (Status, Category, Location, Search term across all fields).
-   - Category choices appear beside the selected-row count in a scrollable one-row menu. Search and column controls share the row above the register when space allows.
+   - Category and Status filters sit beside their column sort controls. Search and column controls share the row above the register when space allows.
    - Click and drag row selection with bulk status updates; single and bulk asset deletion in Assets/MES is restricted to admins in both the UI and API. Operators retain editing and import/export.
    - Interactive holder badges: clicking an owner opens the **Change Ownership Modal** directly.
    - Purchase and warranty expiration dates apply to every asset type and accept DD-MM-YYYY entry, converted to ISO before submission without changing existing stored dates or import conventions. Date validation and persistence cover asset editing, imports, exports, and restores.
@@ -406,11 +406,11 @@ The MES page adds Assets and Location views over the same filtered inventory. Lo
 
 Asset creation and editing reuse the editable Directory department selector, including typing to filter, keyboard selection, retained custom values and the existing add-to-Directory action. The same asset dialog serves both registers.
 
-### Register category navigation
+### Register filters
 
-The shared Assets/MES register places its All entry and category entries beside the selection count. The menu keeps a one-row height and scrolls through wrapped entries. Adjacent actions wrap at smaller widths. Entries come from the current Directory pool plus categories used by the scoped inventory. Names are trimmed, deduplicated case-insensitively and sorted in natural ascending order. Scope rules keep standard and MES menus relevant to their own registers while retaining used categories and zero-count Directory choices. Counts show each category in the scoped inventory before search or status filtering. Category matching retains distinct saved names, including Laptop variants.
+Assets and MES display the selected Category and Status in compact dropdowns. Active filters use a tinted background. When a filterable column is hidden or MES is grouped by location, its dropdown appears beside search. Category choices come from Directory and the current register, with counts calculated before search and status filtering. Distinct Laptop categories and unused Directory choices remain available.
 
-All is the initial selection. Category, search and status filters combine before sorting, pagination, exports and MES location grouping. Choosing a category clears row selection and resets paging. Menu choices and counts refresh from shared inventory and Directory state.
+All categories is the initial selection. Category, search, and status filters combine before sorting, pagination, exports, and MES location grouping. Choosing a category clears row selection and resets paging.
 
 ### Paged asset browsing and selection
 
@@ -478,4 +478,4 @@ In & Out and Business Travelers calendars share the same visibility controls and
 
 ## 9. Version Control & History
 
-Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.37.2**.
+Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.37.3**.

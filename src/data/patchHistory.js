@@ -8,6 +8,14 @@ import { APP_VERSION } from '../lib/constants.js';
 export const PATCH_HISTORY = [
   {
     version: APP_VERSION,
+    date: '2026-12-10',
+    title: 'Simplify Asset Register Filters',
+    tag: 'Patch',
+    type: 'patch',
+    summary: 'Move category selection into the dropdowns for Assets and MES. Show the active Category and Status choices, keep category counts, and make both filters available beside search in MES Location view.',
+  },
+  {
+    version: '1.37.2',
     date: '2026-12-09',
     title: 'Compact Workspace and Shared Schedule Tables',
     tag: 'Patch',

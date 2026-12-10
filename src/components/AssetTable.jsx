@@ -4,6 +4,7 @@ import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { statusClass } from '../lib/utils';
 import usePagination from '../hooks/usePagination';
 import Pagination from './Pagination';
+import FilterSelect from './FilterSelect';
 import SortableHeader from './SortableHeader';
 import { sortTableRows } from '../lib/tableSort';
 
@@ -160,7 +161,12 @@ export default function AssetTable({
     </div>
   </details>;
 
-  const tools = (filters || columnPicker) && <div className="asset-table-tools">{filters}{columnPicker}</div>;
+  const hiddenColumnFilters = columns.filter(([key]) => hiddenColumns.includes(key) && columnFilters?.[key]);
+  const tools = (filters || hiddenColumnFilters.length > 0 || columnPicker) && <div className="asset-table-tools">
+    {filters}
+    {hiddenColumnFilters.map(([key, label]) => <FilterSelect key={key} label={label} filter={columnFilters[key]} />)}
+    {columnPicker}
+  </div>;
   if (!assets.length && !columnFilters) return <>{tools}<div className="empty">No assets match the current filters.</div></>;
 
   const handleEdit = onEditAsset || onViewAsset;

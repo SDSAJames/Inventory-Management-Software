@@ -6,6 +6,14 @@ This file is generated from [`src/data/patchHistory.js`](src/data/patchHistory.j
 
 The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.37.3] — 2026-12-10
+
+### Simplify Asset Register Filters
+
+Move category selection into the dropdowns for Assets and MES. Show the active Category and Status choices, keep category counts, and make both filters available beside search in MES Location view.
+
+---
+
 ## [1.37.2] — 2026-12-09
 
 ### Compact Workspace and Shared Schedule Tables

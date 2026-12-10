@@ -12,9 +12,9 @@ import { loadAssetExportHeaders, saveAssetExportHeaders } from '../lib/db';
 import useAssetSelection from '../hooks/useAssetSelection';
 import { RowCountSelect, SelectionCount } from '../components/Pagination';
 import AssetRegisterTable from '../components/AssetRegisterTable';
-import AssetCategoryMenu from '../components/AssetCategoryMenu';
-import { assetCategoryMenu, assetCategoryKey } from '../lib/assetCategoryMenu';
+import { assetCategoryOptions, assetCategoryKey } from '../lib/assetCategoryOptions';
 import AssetLocationList from '../components/AssetLocationList';
+import FilterSelect from '../components/FilterSelect';
 import SearchBar from '../components/SearchBar';
 import Modal from '../components/Modal';
 import AssetForm from '../components/AssetForm';
@@ -66,7 +66,7 @@ export default function AssetsPage({ mes = false }) {
 
   const registerAssets = useMemo(() => db.assets.filter((asset) => isMesEquipment(asset) === mes), [db.assets, mes]);
 
-  const categoryOptions = useMemo(() => assetCategoryMenu(db.categories, registerAssets, { mes }), [db.categories, registerAssets, mes]);
+  const categoryOptions = useMemo(() => assetCategoryOptions(db.categories, registerAssets, { mes }), [db.categories, registerAssets, mes]);
   const statusOptions = sortDirectoryOptions([...new Set([...STATUSES, ...(db.statuses || []).map((item) => item.name), ...registerAssets.map((asset) => asset.status)].filter(Boolean))]);
   const selectCategory = (category) => {
     if (category === filterCategory) return;
@@ -201,26 +201,44 @@ export default function AssetsPage({ mes = false }) {
     toast(`${filtered.length} asset${filtered.length === 1 ? '' : 's'} exported.`);
   };
 
+  const locationView = mes && view === 'locations';
+  const resetKey = JSON.stringify([searchTerm, searchField, filterStatus, filterCategory, view]);
+  const columnFilters = {
+    category: {
+      value: filterCategory === null ? '' : `category:${filterCategory}`,
+      allValue: '',
+      onChange: (value) => selectCategory(value ? value.slice('category:'.length) : null),
+      options: [
+        { value: '', label: 'All categories' },
+        ...categoryOptions.map(({ key, name, count }) => ({ value: `category:${key}`, label: `${name} (${count})` })),
+      ],
+    },
+    status: {
+      value: filterStatus,
+      allValue: 'All statuses',
+      onChange: setFilterStatus,
+      options: ['All statuses', ...statusOptions].map((status) => ({ value: status, label: status })),
+    },
+  };
   const searchControls = <SearchBar
     searchTerm={searchTerm}
     onSearchChange={setSearchTerm}
     searchField={searchField}
     onSearchFieldChange={setSearchField}
-    filterStatus={filterStatus}
-    onFilterStatusChange={setFilterStatus}
-    statuses={statusOptions}
     searchFieldOptions={SEARCH_FIELDS}
-  />;
+  >
+    {locationView && <>
+      <FilterSelect label="Category" filter={columnFilters.category} />
+      <FilterSelect label="Status" filter={columnFilters.status} />
+    </>}
+  </SearchBar>;
 
   return (
     <>
       <div className="view-header asset-register-header">
         <div className="asset-register-summary">
-          <div className="asset-register-selection">
-            <SelectionCount count={selectedIds.size} onClear={() => setSelectedIds(new Set())} />
-            <AssetCategoryMenu categories={categoryOptions} total={registerAssets.length} selected={filterCategory} onChange={selectCategory} />
-          </div>
           <p>{filtered.length} of {registerAssets.length} {mes ? "MES equipment records" : "assets"} shown</p>
+          <SelectionCount count={selectedIds.size} onClear={() => setSelectedIds(new Set())} />
         </div>
         <div className="view-header-actions">
           {selectedIds.size > 0 && (
@@ -264,24 +282,15 @@ export default function AssetsPage({ mes = false }) {
       </div>}
 
       <section className="panel">
-        {mes && view === 'locations' ? <>
+        {locationView ? <>
           {searchControls}
-          <AssetLocationList pageSize={pageSize} resetKey={JSON.stringify([searchTerm, searchField, filterStatus, filterCategory])} assets={filtered} onEditAsset={setEditAssetId}
+          <AssetLocationList pageSize={pageSize} resetKey={resetKey} assets={filtered} onEditAsset={setEditAssetId}
             onChangeOwner={setOwnerTargetAsset} />
         </> : <AssetRegisterTable
           assets={filtered}
           filters={searchControls}
-          columnFilters={{
-            category: {
-              value: filterCategory ?? '', allValue: '', onChange: (value) => selectCategory(value || null),
-              options: [{ value: '', label: 'All categories' }, ...categoryOptions.map(({ key, name }) => ({ value: key, label: name }))],
-            },
-            status: {
-              value: filterStatus, allValue: 'All statuses', onChange: setFilterStatus,
-              options: ['All statuses', ...statusOptions].map((status) => ({ value: status, label: status })),
-            },
-          }}
-          pageSize={pageSize} resetKey={JSON.stringify([searchTerm, searchField, filterStatus, filterCategory, view])}
+          columnFilters={columnFilters}
+          pageSize={pageSize} resetKey={resetKey}
           onEditAsset={setEditAssetId}
           onChangeOwner={(asset) => setOwnerTargetAsset(asset)}
           selectedIds={selectedIds}
