@@ -429,26 +429,6 @@ tbody tr:hover { background: #f8fafc; }
 .bar-track { height: 7px; background: #e2e8f0; border-radius: 8px; overflow: hidden; }
 .bar-fill { height: 100%; border-radius: 8px; background: linear-gradient(90deg, var(--blue), #38bdf8); }
 
-/* ── Quick actions ────────────────────────────────────── */
-.quick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
-.quick-actions button {
-  text-align: left;
-  padding: 13px;
-  border: 1px solid var(--line);
-  background: #f8fafc;
-  color: var(--blue-dark);
-  border-radius: 6px;
-  font-size: 11px;
-  font-weight: 500;
-  transition: all 0.15s ease;
-}
-.quick-actions button:hover {
-  background: var(--blue-light);
-  border-color: #c9def8;
-  color: var(--blue);
-}
-.quick-icon { display: block; color: var(--blue); font-size: 20px; margin-bottom: 8px; }
-
 /* ── Forms ─────────────────────────────────────────────── */
 .form-grid {
   display: grid;
@@ -4488,10 +4468,30 @@ textarea.input-error-red {
 .overview-dashboard .location-distribution-chart { grid-area: chart; width: 130px; }
 .overview-dashboard .distribution-details { grid-area: details; }
 .overview-dashboard .distribution-legend { grid-area: legend; }
-.overview-quick-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; }
+.overview-quick-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--line); margin-top: 8px; padding-top: 6px; }
 .overview-quick-actions h3 { margin: 0; font-size: 14px; }
-.overview-quick-actions .quick-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.overview-quick-actions .quick-icon { display: inline; margin: 0 6px 0 0; font-size: 14px; }
+.overview-quick-actions .quick-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.overview-quick-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #f8fafc;
+  color: var(--blue-dark);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: left;
+}
+.overview-quick-actions button:hover {
+  background: var(--blue-light);
+  border-color: #c9def8;
+  color: var(--blue);
+}
+.overview-quick-actions .quick-icon { color: var(--blue); font-size: 14px; }
 @media (max-width: 1200px) {
   .overview-dashboard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .overview-dashboard > .overview-stats { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }

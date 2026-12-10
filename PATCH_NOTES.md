@@ -6,6 +6,14 @@ This file is generated from [`src/data/patchHistory.js`](src/data/patchHistory.j
 
 The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.37.5] — 2026-12-10
+
+### Compact Overview Quick Actions
+
+Reduce the vertical padding inside Overview quick-action buttons and tighten the spacing above the row.
+
+---
+
 ## [1.37.4] — 2026-12-10
 
 ### Keep Equipment in Custody After Partial Transfers

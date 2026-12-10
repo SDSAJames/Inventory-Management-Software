@@ -9,6 +9,14 @@ export const PATCH_HISTORY = [
   {
     version: APP_VERSION,
     date: '2026-12-10',
+    title: 'Compact Overview Quick Actions',
+    tag: 'Patch',
+    type: 'patch',
+    summary: 'Reduce the vertical padding inside Overview quick-action buttons and tighten the spacing above the row.',
+  },
+  {
+    version: '1.37.4',
+    date: '2026-12-10',
     title: 'Keep Equipment in Custody After Partial Transfers',
     tag: 'Patch',
     type: 'patch',
