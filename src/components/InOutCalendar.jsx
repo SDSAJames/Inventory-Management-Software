@@ -1,40 +1,17 @@
-import ResizableTable from "./ResizableTable";
-import CalendarPickedUpSection from './CalendarPickedUpSection';
-import CalendarPickupReadiness from './CalendarPickupReadiness';
+import CalendarMonthGrid from './CalendarMonthGrid';
+import CalendarDayFilters from './CalendarDayFilters';
+import CalendarDayScheduleTable from './CalendarDayScheduleTable';
 import { enrichCustodyRecords } from '../lib/custodyRecords';
 import CalendarNavigation from './CalendarNavigation';
-import CalendarWeekdays from './CalendarWeekdays';
 import { indexInOutSchedule, scheduleForDay, filterCalendarRecords } from '../lib/inOutSchedule.js';
 import CalendarVisibilityFilters from './CalendarVisibilityFilters';
 import { useCalendarVisibility } from '../hooks/useCalendarVisibility.js';
-import { canRecordReturn } from "../../shared/loanRules.js";
 import { useState, useMemo } from 'react';
-import { todayIso, readableLoanDate } from "../lib/utils";
+import { todayIso } from "../lib/utils";
 import { getLoanEndDate } from "../lib/loanEquipment";
 import Modal from './Modal';
 import { calendarMonthPrefix, formatCalendarDayTitle as formatDayTitle } from '../lib/calendarDates.js';
 import { useCalendarMonth } from '../hooks/useCalendarMonth.js';
-
-const getCalendarEquipmentEntries = (loan) => {
-  const assetCode = String(loan.assetCode || '').trim();
-  const assetModel = String(loan.assetModel || '').trim();
-  const normalizedAssetCode = assetCode.toLowerCase();
-  const assetLabel = [assetCode, assetModel].filter(Boolean).join(' — ');
-  const equipmentEntries = Object.entries(loan.equipment || {}).filter(([key, value]) => {
-    if (!value || ['requestedpc', 'requestedmonitor', 'pickupmethod'].includes(String(key).trim().toLowerCase())) return false;
-    const normalizedValue = String(value).trim().toLowerCase();
-    const repeatsAsset = normalizedAssetCode && (
-      normalizedValue === normalizedAssetCode ||
-      normalizedValue.startsWith(`${normalizedAssetCode} `) ||
-      normalizedValue.startsWith(`${normalizedAssetCode}(`)
-    );
-    return !repeatsAsset;
-  });
-  return [
-    ...(assetLabel ? [['Asset', assetLabel]] : []),
-    ...equipmentEntries,
-  ];
-};
 
 export default function InOutCalendar({
   loans = [],
@@ -150,6 +127,12 @@ export default function InOutCalendar({
   const scheduleIndex = useMemo(() => indexInOutSchedule(filterCalendarRecords(enrichedLoans, hideReturned), { hidePickedUp }), [enrichedLoans, hideReturned, hidePickedUp]);
   const { outgoingByDate, incomingByDate, pickedUpByDate } = scheduleIndex;
   const selectedDayData = selectedDay ? scheduleForDay(scheduleIndex, selectedDay.dateStr, matchesFilters) : null;
+  const dayOptions = selectedDayData ? [
+    { key: 'all', label: 'All', count: selectedDayData.outgoing.length + selectedDayData.incoming.length + selectedDayData.pickedUp.length },
+    { key: 'outgoing', label: 'Out / Checkout', count: selectedDayData.outgoing.length },
+    { key: 'incoming', label: 'In / Return', count: selectedDayData.incoming.length },
+    ...(!hidePickedUp ? [{ key: 'pickedup', label: 'Picked up', count: selectedDayData.pickedUp.length }] : []),
+  ] : [];
   const dayModalEditItems = selectedDayData && onEditLoan ? [
     ...(dayModalFilter === 'all' || dayModalFilter === 'outgoing' ? selectedDayData.outgoing : []),
     ...(dayModalFilter === 'all' || dayModalFilter === 'incoming' ? selectedDayData.incoming : []),
@@ -235,7 +218,7 @@ export default function InOutCalendar({
             <button
               type="button"
               className="button small-btn"
-              onClick={onRecordLoan}
+              onClick={() => onRecordLoan()}
               title="Record new equipment checkout schedule"
               id="record-in-out-schedule-btn"
             >
@@ -472,142 +455,14 @@ export default function InOutCalendar({
         </div>
       </div>
 
-      {/* ── Calendar Grid ───────────────────────────────────── */}
-      <div className="calendar-grid-wrapper">
-        {/* Weekday Headers */}
-        <CalendarWeekdays />
-
-        {/* 42-day Month Days Grid */}
-        <div className="calendar-days-grid">
-          {calendarDays.map((cell) => {
-            const isToday = cell.dateStr === today;
-            const pickedUpList = (pickedUpByDate.get(cell.dateStr) || []).filter(matchesFilters);
-            const showPickedUp = eventTypeFilter === 'all' || eventTypeFilter === 'pickedup';
-            const outgoingList = (outgoingByDate.get(cell.dateStr) || []).filter(matchesFilters);
-            const incomingList = (incomingByDate.get(cell.dateStr) || []).filter(matchesFilters);
-
-            const showOutgoing = eventTypeFilter === 'all' || eventTypeFilter === 'outgoing';
-            const showIncoming = eventTypeFilter === 'all' || eventTypeFilter === 'incoming';
-
-            const totalEvents = (showPickedUp ? pickedUpList.length : 0) +
-              (showOutgoing ? outgoingList.length : 0) +
-              (showIncoming ? incomingList.length : 0);
-
-            const hasOverdue = incomingList.some((t) => t.isOverdue);
-
-            return (
-              <div
-                key={cell.dateStr}
-                className={`calendar-day-cell ${
-                  cell.isCurrentMonth ? 'current-month' : 'other-month'
-                } ${isToday ? 'is-today' : ''} ${hasOverdue ? 'has-overdue' : ''} ${
-                  totalEvents > 0 ? 'has-events' : ''
-                }`}
-                onClick={() => handleOpenDay(cell.dateStr)}
-                title={`Click to view schedule for ${cell.dateStr}`}
-              >
-                {/* Cell Header: Day Number + Count Badges */}
-                <div className="cal-day-header">
-                  <span className={`cal-day-number ${isToday ? 'today-pill' : ''}`}>
-                    {cell.dayNum}
-                  </span>
-
-                  {totalEvents > 0 && (
-                    <div className="cal-day-indicators">
-                      {showOutgoing && outgoingList.length > 0 && (
-                        <span
-                          className="cal-count-indicator incoming"
-                          title={`${outgoingList.length} checkouts / departing`}
-                        >
-                          ↓{outgoingList.length}
-                        </span>
-                      )}
-                      {showIncoming && incomingList.length > 0 && (
-                        <span
-                          className={`cal-count-indicator returning ${hasOverdue ? 'alert' : ''}`}
-                          title={`${incomingList.length} returns / arrivals`}
-                        >
-                          ↑{incomingList.length}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {/* Event Chips Container */}
-                <div className="cal-chips-container">
-                  {showPickedUp && pickedUpList.slice(0, 2).map((loan) => <div key={`pickedup-${loan.id}`} className="cal-chip returned-chip" title={`Picked up: ${loan.knoxId || loan.assignee} · ${loan.assetCode || 'No PC'}`}><span className="chip-icon">✓</span><span className="chip-name">Picked up · {loan.knoxId || loan.assignee}</span></div>)}
-                  {/* Outgoing (Checkouts / Departures) */}
-                  {showOutgoing &&
-                    outgoingList.slice(0, 2).map((l) => (
-                      <div
-                        key={`out-${l.id}`}
-                        className="cal-chip incoming-chip in-out-chip"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleOpenDay(cell.dateStr);
-                        }}
-                        title={`Out: ${l.assignee} (${l.userTypeLabel}) • Asset: ${l.assetCode} (${l.location})`}
-                      >
-                        <span className="chip-icon">📥</span>
-                        <span className={`chip-user-badge ${l.isTraveler ? 'traveler' : 'employee'}`}>
-                          {l.userType === 'Contractor' ? 'CTR' : l.isTraveler ? 'TRV' : 'SPE'}
-                        </span>
-                        <span className="chip-name">{l.assignee}</span>
-                        {l.assetCode && <span className="chip-loc">• {l.assetCode}</span>}
-                      </div>
-                    ))}
-
-                  {/* Incoming (Returns / Due back) */}
-                  {showIncoming &&
-                    incomingList.slice(0, 2).map((l) => {
-                      const chipClass = l.isReturned
-                        ? 'returned-chip'
-                        : l.isOverdue
-                        ? 'overdue-chip'
-                        : 'returning-chip';
-                      const chipIcon = l.isReturned ? '✓' : l.isOverdue ? '⚠️' : '📤';
-                      return (
-                        <div
-                          key={`in-${l.id}`}
-                          className={`cal-chip ${chipClass} in-out-chip`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleOpenDay(cell.dateStr);
-                          }}
-                          title={`In: ${l.assignee} (${l.userTypeLabel}) • ${
-                            l.isReturned ? 'Returned' : l.isOverdue ? 'Overdue' : 'Due'
-                          } (${l.assetCode})`}
-                        >
-                          <span className="chip-icon">{chipIcon}</span>
-                          <span className={`chip-user-badge ${l.isTraveler ? 'traveler' : 'employee'}`}>
-                            {l.userType === 'Contractor' ? 'CTR' : l.isTraveler ? 'TRV' : 'SPE'}
-                          </span>
-                          <span className="chip-name">{l.assignee}</span>
-                          {l.isOverdue && <span className="chip-loc">• Overdue</span>}
-                        </div>
-                      );
-                    })}
-
-                  {/* Overflow count indicator */}
-                  {totalEvents > 4 && (
-                    <div
-                      className="cal-more-chip"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleOpenDay(cell.dateStr);
-                      }}
-                      title="Click to view all events for this date"
-                    >
-                      +{totalEvents - 4} more requests...
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      <CalendarMonthGrid days={calendarDays} today={today} showBorrower onOpenDay={handleOpenDay} getEvents={(date) => {
+        const { outgoing, incoming, pickedUp } = scheduleForDay(scheduleIndex, date, matchesFilters);
+        return {
+          outgoing: eventTypeFilter === 'all' || eventTypeFilter === 'outgoing' ? outgoing : [],
+          incoming: eventTypeFilter === 'all' || eventTypeFilter === 'incoming' ? incoming : [],
+          pickedUp: eventTypeFilter === 'all' || eventTypeFilter === 'pickedup' ? pickedUp : [],
+        };
+      }} />
 
       {/* ── Day Detail Modal Dialog ─────────────────────────── */}
       {selectedDayData && (
@@ -617,41 +472,10 @@ export default function InOutCalendar({
           className="in-out-day-modal"
           onClose={() => setSelectedDayData(null)}
         >
-          <div className="day-modal-header">
-            <div>
-              <span className="day-modal-eyebrow">EQUIPMENT IN & OUT SCHEDULE</span>
-              <h2 className="day-modal-title">{formatDayTitle(selectedDayData.dateStr)}</h2>
-              <span className="day-modal-subtitle">
-                {(selectedDayData.outgoing?.length || 0) + (selectedDayData.incoming?.length || 0) + selectedDayData.pickedUp.length} schedule requests recorded for this date
-              </span>
-            </div>
-
-            {/* Quick Filter tabs inside modal */}
-            <div className="calendar-type-pills day-modal-pills">
-              {!hidePickedUp && <button type="button" className={`loan-tab ${dayModalFilter === 'pickedup' ? 'active' : ''}`} onClick={() => setDayModalFilter('pickedup')}>Picked up ({selectedDayData.pickedUp.length})</button>}
-              <button
-                type="button"
-                className={`cal-filter-pill ${dayModalFilter === 'all' ? 'active' : ''}`}
-                onClick={() => setDayModalFilter('all')}
-              >
-                All ({selectedDayData.outgoing.length + selectedDayData.incoming.length + selectedDayData.pickedUp.length})
-              </button>
-              <button
-                type="button"
-                className={`cal-filter-pill incoming-pill ${dayModalFilter === 'outgoing' ? 'active' : ''}`}
-                onClick={() => setDayModalFilter('outgoing')}
-              >
-                📥 Out / Checkout ({selectedDayData.outgoing.length})
-              </button>
-              <button
-                type="button"
-                className={`cal-filter-pill returning-pill ${dayModalFilter === 'incoming' ? 'active' : ''}`}
-                onClick={() => setDayModalFilter('incoming')}
-              >
-                📤 In / Return ({selectedDayData.incoming.length})
-              </button>
-            </div>
-          </div>
+          <header className="day-modal-header">
+            <h2 className="day-modal-title">{formatDayTitle(selectedDayData.dateStr)}</h2>
+            <CalendarDayFilters options={dayOptions} value={dayModalFilter} onChange={setDayModalFilter} />
+          </header>
 
           <div className="day-modal-toolbar">
             <CalendarVisibilityFilters hideReturned={hideReturned} setHideReturned={setHideReturned} hidePickedUp={hidePickedUp} setHidePickedUp={setHidePickedUp} />
@@ -676,171 +500,21 @@ export default function InOutCalendar({
           </div>
 
           <div className="day-modal-content-stream">
-            {!hidePickedUp && selectedDayData.pickedUp.length > 0 && (dayModalFilter === 'all' || dayModalFilter === 'pickedup') && <CalendarPickedUpSection records={selectedDayData.pickedUp} />}
-            {/* 1. Outgoing Section (Checkouts & Departures) */}
-            {selectedDayData.outgoing.length > 0 && (dayModalFilter === 'all' || dayModalFilter === 'outgoing') && (
-              <div className="day-modal-section">
-                <div className="day-modal-section-title incoming-title">
-                  <span>📥 Outgoing: Checkouts & Departures ({selectedDayData.outgoing.length})</span>
-                </div>
-
-                <ResizableTable calendarGrid className="day-modal-cards-grid">
-                    <div className="day-modal-table-head outgoing-table-head"><span>Name</span><span>Knox ID</span><span>Borrower</span><span>Department</span><span>Status</span><span>Location</span><span>Expected return</span><span>Equipment</span><span>Actions</span></div>
-                    {selectedDayData.outgoing.map((loan) => (
-                      <div key={`out-card-${loan.id}`} className="day-detail-card outgoing-card is-editable-row" onClick={(event) => { if (!event.target.closest('button') && onEditLoan) onEditLoan(loan.id); }} onKeyDown={(event) => { if (!event.target.closest('button') && onEditLoan && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onEditLoan(loan.id); } }} tabIndex={onEditLoan ? 0 : undefined} role={onEditLoan ? 'group' : undefined} aria-label={onEditLoan ? `Edit schedule for ${loan.assignee || loan.knoxId}` : undefined}>
-                        <div className="day-card-header">
-                          <strong className="day-row-name">{loan.assignee || 'Unknown Staff'}</strong>
-                          <code className="day-row-knox">{loan.knoxId || 'N/A'}</code>
-                          <span className="day-row-borrower">{loan.userTypeLabel}</span>
-                          <span className="day-row-department">{loan.department || 'Operations'}</span>
-                          <div className="day-row-state">
-                            <span className={`status ${
-                              loan.computedStatus === 'In Field'
-                                ? 'status-warning'
-                                : loan.computedStatus === 'Overdue'
-                                ? 'status-danger'
-                                : 'status-archived'
-                            }`}>
-                              {loan.computedStatus || 'Scheduled'}
-                            </span>
-                            <CalendarPickupReadiness loan={loan} compact />
-                          </div>
-                        </div>
-                        <div className="day-card-body">
-                          <div className="day-card-info-item">
-                            <span className="info-lbl">Rental Location:</span>
-                            <span className="info-val">📍 {loan.location}</span>
-                          </div>
-                          <div className="day-card-info-item">
-                            <span className="info-lbl">Expected Return:</span>
-                            <span className="info-val">{readableLoanDate(getLoanEndDate(loan)) || 'Indefinite'}</span>
-                          </div>
-
-                          {getCalendarEquipmentEntries(loan).length > 0 && (
-                            <div className="day-card-accessories">
-                              <span className="info-lbl">Accessories:</span>
-                              <div className="accessory-tags-wrap">
-                                {getCalendarEquipmentEntries(loan).map(([key, val]) => (
-                                    <span key={key} className="acc-tag">
-                                      {key}: {val}
-                                    </span>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="day-card-footer">
-                          {!loan.hasPickup && onPickupLoan && (
-                            <button
-                              type="button"
-                              className="button small-btn ghost"
-                              onClick={() => {
-                                onPickupLoan(loan.id, todayIso());
-                                setSelectedDayData(null);
-                              }}
-                            >
-                              Confirm Pickup
-                            </button>
-                          )}
-                          {!loan.isReturned && canRecordReturn(loan) && onReturnLoan && (
-                            <button
-                              type="button"
-                              className="button small-btn"
-                              onClick={() => {
-                                setSelectedDayData(null);
-                                onReturnLoan(loan);
-                              }}
-                            >
-                              Return Asset
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                </ResizableTable>
-              </div>
+            {!hidePickedUp && (dayModalFilter === 'all' || dayModalFilter === 'pickedup') && (
+              <CalendarDayScheduleTable title="Picked up" kind="pickup" records={selectedDayData.pickedUp}
+                showBorrower showEdit={false} onEdit={onEditLoan} />
             )}
-
-            {/* 2. Incoming Section (Returns & Check-ins) */}
-            {selectedDayData.incoming.length > 0 && (dayModalFilter === 'all' || dayModalFilter === 'incoming') && (
-              <div className="day-modal-section" style={{ marginTop: '20px' }}>
-                <div className="day-modal-section-title returning-title">
-                  <span>📤 Incoming: Returns & Check-ins ({selectedDayData.incoming.length})</span>
-                </div>
-
-                <ResizableTable calendarGrid className="day-modal-cards-grid">
-                    <div className="day-modal-table-head incoming-table-head"><span>Name</span><span>Knox ID</span><span>Borrower</span><span>Department</span><span>Location</span><span>Due date</span><span>Equipment</span><span>Actions</span></div>
-                    {selectedDayData.incoming.map((loan) => (
-                      <div
-                        key={`in-card-${loan.id}`}
-                        className={`day-detail-card incoming-card is-editable-row ${
-                          loan.isOverdue ? 'overdue-card' : loan.isReturned ? 'returned-card' : ''
-                        }`}
-                        onClick={(event) => { if (!event.target.closest('button') && onEditLoan) onEditLoan(loan.id); }}
-                        onKeyDown={(event) => { if (!event.target.closest('button') && onEditLoan && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onEditLoan(loan.id); } }}
-                        tabIndex={onEditLoan ? 0 : undefined}
-                        role={onEditLoan ? 'group' : undefined}
-                        aria-label={onEditLoan ? `Edit schedule for ${loan.assignee || loan.knoxId}` : undefined}
-                      >
-                        <div className="day-card-header">
-                          <strong className="day-row-name">{loan.assignee || 'Unknown Staff'}</strong>
-                          <code className="day-row-knox">{loan.knoxId || 'N/A'}</code>
-                          <span className="day-row-borrower">{loan.userTypeLabel}</span>
-                          <span className="day-row-department">{loan.department || 'Operations'}</span>
-                        </div>
-
-                        <div className="day-card-body">
-                          <div className="day-card-info-item">
-                            <span className="info-lbl">Rental Location:</span>
-                            <span className="info-val">📍 {loan.location}</span>
-                          </div>
-                          <div className="day-card-info-item">
-                            <span className="info-lbl">Scheduled Due Date:</span>
-                            <span className="info-val calendar-due-value">
-                              <span>{readableLoanDate(getLoanEndDate(loan))}</span>
-                              {loan.isOverdue && <span className="status status-danger">Overdue</span>}
-                              {loan.isReturned && <span className="status status-archived">Returned</span>}
-                            </span>
-                            {loan.isReturned && (
-                              <span className="info-val" style={{ color: '#059669', fontWeight: 600 }}>
-                                ✓ {readableLoanDate(loan.returnDate || loan.returnedDate)}
-                              </span>
-                            )}
-                          </div>
-                          {getCalendarEquipmentEntries(loan).length > 0 && (
-                            <div className="day-card-accessories">
-                              <span className="info-lbl">Accessories:</span>
-                              <div className="accessory-tags-wrap">
-                                {getCalendarEquipmentEntries(loan).map(([key, val]) => (
-                                    <span key={key} className="acc-tag">
-                                      {key}: {val}
-                                    </span>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="day-card-footer">
-                          {!loan.isReturned && canRecordReturn(loan) && onReturnLoan && (
-                            <button
-                              type="button"
-                              className="button small-btn"
-                              onClick={() => {
-                                setSelectedDayData(null);
-                                onReturnLoan(loan);
-                              }}
-                            >
-                              Return Asset to IT
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                </ResizableTable>
-              </div>
+            {(dayModalFilter === 'all' || dayModalFilter === 'outgoing') && (
+              <CalendarDayScheduleTable title="Outgoing checkouts" kind="checkout" records={selectedDayData.outgoing}
+                showBorrower showEdit={false} onEdit={onEditLoan}
+                onPickup={onPickupLoan && ((id) => { onPickupLoan(id, todayIso()); setSelectedDayData(null); })} />
             )}
+            {(dayModalFilter === 'all' || dayModalFilter === 'incoming') && (
+              <CalendarDayScheduleTable title="Incoming returns" kind="return" records={selectedDayData.incoming}
+                showBorrower showEdit={false} onEdit={onEditLoan}
+                onReturn={onReturnLoan && ((loan) => { setSelectedDayData(null); onReturnLoan(loan); })} />
+            )}
+            {!dayOptions.find(({ key }) => key === dayModalFilter)?.count && <p className="empty">No schedules match this view.</p>}
           </div>
         </Modal>
       )}

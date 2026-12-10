@@ -8,7 +8,7 @@ import SortableHeader from './SortableHeader';
 import { sortTableRows } from '../lib/tableSort';
 
 export default function AssetTable({
-  assets,
+  assets: sourceAssets,
   onEditAsset,
   onViewAsset,
   onChangeOwner,
@@ -22,6 +22,7 @@ export default function AssetTable({
   showSerial = false,
   allowColumnSelection = false,
   columnFilters,
+  filters,
   pageSize = null,
   resetKey = '',
   initialSort = { key: 'code', dir: 'asc' },
@@ -36,9 +37,17 @@ export default function AssetTable({
     ...(showLatestChange ? [['activity', 'Latest change'], ['activityTime', 'Changed at'], ['changedBy', 'Changed by']] : showUpdatedDate ? [['updated', 'Modification date']] : []),
   ];
   const visibleColumns = columns.filter(([key]) => !hiddenColumns.includes(key));
-  assets = useMemo(() => sortTableRows(assets, sort, (asset, key) => key === 'activityTime' ? (recordedActivityTime(asset) ? Date.parse(recordedActivityTime(asset)) : '') : key === 'activity' ? latestAssetChange(asset).summary : key === 'changedBy' ? latestAssetChange(asset).changedBy : asset[key]), [assets, sort]);
-  const pagination = usePagination(assets.length, pageSize, JSON.stringify([resetKey, sort]));
-  assets = assets.slice(pagination.start, pagination.end);
+  const sortedAssets = useMemo(() => sortTableRows(sourceAssets, sort, (asset, key) => {
+    if (key === 'activityTime') {
+      const time = recordedActivityTime(asset);
+      return time ? Date.parse(time) : '';
+    }
+    if (key === 'activity') return latestAssetChange(asset).summary;
+    if (key === 'changedBy') return latestAssetChange(asset).changedBy;
+    return asset[key];
+  }), [sourceAssets, sort]);
+  const pagination = usePagination(sortedAssets.length, pageSize, JSON.stringify([resetKey, sort]));
+  const assets = useMemo(() => sortedAssets.slice(pagination.start, pagination.end), [sortedAssets, pagination.start, pagination.end]);
   const suppressClick = useRef(false);
   const onSort = (key) => setSort((previous) => ({ key, dir: previous.key === key && previous.dir === 'asc' ? 'desc' : 'asc' }));
   const tbodyRef = useRef(null);
@@ -151,14 +160,15 @@ export default function AssetTable({
     </div>
   </details>;
 
-  if (!assets.length && !columnFilters) return <>{columnPicker}<div className="empty">No assets match the current filters.</div></>;
+  const tools = (filters || columnPicker) && <div className="asset-table-tools">{filters}{columnPicker}</div>;
+  if (!assets.length && !columnFilters) return <>{tools}<div className="empty">No assets match the current filters.</div></>;
 
   const handleEdit = onEditAsset || onViewAsset;
   const allSelected = assets.length > 0 && selectedIds && assets.every((a) => selectedIds.has(a.id));
 
   return (
     <>
-    {columnPicker}
+    {tools}
     <div className={`table-wrap${dragging ? ' drag-selecting' : ''}`}>
       <ResizableTable className="asset-table">
         <thead>

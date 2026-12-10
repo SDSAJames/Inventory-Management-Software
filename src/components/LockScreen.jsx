@@ -1,3 +1,4 @@
+import BrandLogo from './BrandLogo';
 import { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { APP_VERSION } from '../lib/constants';
@@ -48,19 +49,7 @@ export default function LockScreen() {
         {/* Header / Brand Mark */}
         <div className="lockscreen-brand-header">
           <div className="lockscreen-logo-badge" title="StarPlus Energy">
-            <svg
-              className="lockscreen-logo-svg"
-              viewBox="0 0 29 48"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              role="img"
-              aria-label="StarPlus Energy Logo"
-            >
-              <path
-                d="M28.8537 6.30267L17.7469 0V12.9163L28.8537 19.2189V6.30267ZM12.7844 0L0 7.25467V23.0679L16.0691 32.1867V48L28.8537 40.7452V24.9319L12.7844 15.8133V0ZM0 41.6973L11.1066 48V35.0837L0 28.7811V41.6973Z"
-                fill="#1449d6"
-              />
-            </svg>
+            <BrandLogo className="lockscreen-logo-svg" />
           </div>
 
           <div className="lockscreen-title-group">
@@ -136,7 +125,6 @@ export default function LockScreen() {
                 onClick={() => setShowPassword(!showPassword)}
                 title={showPassword ? 'Hide password' : 'Show password'}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                tabIndex={-1}
               >
                 {showPassword ? '🙈' : '👁️'}
               </button>

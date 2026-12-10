@@ -31,7 +31,7 @@ function DirectoryCombobox({ id, label, options, value, onChange, placeholder, d
       value={value ?? ''} placeholder={placeholder || `Select or type ${label.toLowerCase()}`}
       onChange={(event) => { onChange(event); setFilter(event.target.value); setOpen(true); setActiveIndex(-1); }}
       onKeyDown={(event) => {
-        if (event.key === 'Escape') { event.stopPropagation(); setOpen(false); }
+        if (event.key === 'Escape' && open) { event.preventDefault(); setOpen(false); }
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           event.preventDefault();
           if (!open) { setFilter(''); setOpen(true); setActiveIndex(event.key === 'ArrowDown' ? 0 : options.length - 1); }

@@ -201,6 +201,17 @@ export default function AssetsPage({ mes = false }) {
     toast(`${filtered.length} asset${filtered.length === 1 ? '' : 's'} exported.`);
   };
 
+  const searchControls = <SearchBar
+    searchTerm={searchTerm}
+    onSearchChange={setSearchTerm}
+    searchField={searchField}
+    onSearchFieldChange={setSearchField}
+    filterStatus={filterStatus}
+    onFilterStatusChange={setFilterStatus}
+    statuses={statusOptions}
+    searchFieldOptions={SEARCH_FIELDS}
+  />;
+
   return (
     <>
       <div className="view-header asset-register-header">
@@ -253,19 +264,13 @@ export default function AssetsPage({ mes = false }) {
       </div>}
 
       <section className="panel">
-        <SearchBar
-          searchTerm={searchTerm}
-          onSearchChange={setSearchTerm}
-          searchField={searchField}
-          onSearchFieldChange={setSearchField}
-          filterStatus={filterStatus}
-          onFilterStatusChange={setFilterStatus}
-          statuses={statusOptions}
-          searchFieldOptions={SEARCH_FIELDS}
-        />
-        {mes && view === 'locations' ? <AssetLocationList pageSize={pageSize} resetKey={JSON.stringify([searchTerm, searchField, filterStatus, filterCategory])} assets={filtered} onEditAsset={setEditAssetId}
-          onChangeOwner={setOwnerTargetAsset} /> : <AssetRegisterTable
+        {mes && view === 'locations' ? <>
+          {searchControls}
+          <AssetLocationList pageSize={pageSize} resetKey={JSON.stringify([searchTerm, searchField, filterStatus, filterCategory])} assets={filtered} onEditAsset={setEditAssetId}
+            onChangeOwner={setOwnerTargetAsset} />
+        </> : <AssetRegisterTable
           assets={filtered}
+          filters={searchControls}
           columnFilters={{
             category: {
               value: filterCategory ?? '', allValue: '', onChange: (value) => selectCategory(value || null),

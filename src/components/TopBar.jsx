@@ -1,68 +1,13 @@
 import UndoSavedChange from './UndoSavedChange';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { CUSTODY_PAGE_TITLE } from '../lib/constants';
-
-const PAGE_META = {
-  '/': {
-    eyebrow: 'STARPLUS ENERGY • INVENTORY PORTAL',
-    title: 'Operations Dashboard',
-  },
-  '/assets': {
-    eyebrow: 'HARDWARE & EQUIPMENT REGISTER',
-    title: 'Asset Register',
-  },
-  '/mes': {
-    eyebrow: 'MANUFACTURING EQUIPMENT REGISTER',
-    title: 'MES',
-  },
-  '/loans': {
-    eyebrow: 'EMPLOYEE ASSIGNMENTS & TRAVELER PICKUP SCHEDULE',
-    title: CUSTODY_PAGE_TITLE,
-    description: 'Manage employee laptop assignments and business-traveler equipment checkouts together, with shared pickup schedules, handovers, and returns. Click any row to view details.',
-  },
-  '/calendar': {
-    eyebrow: 'EQUIPMENT CHECKOUT & RETURN SCHEDULE',
-    title: 'In & Out Calendar',
-  },
-  '/in-out-calendar': {
-    eyebrow: 'EQUIPMENT CHECKOUT & RETURN SCHEDULE',
-    title: 'In & Out Calendar',
-  },
-  '/business-travelers': {
-    eyebrow: 'FIELD DEPLOYMENTS & MOBILE WORKFORCE',
-    title: 'Business Travelers',
-  },
-  '/travelers': {
-    eyebrow: 'FIELD DEPLOYMENTS & MOBILE WORKFORCE',
-    title: 'Business Travelers',
-  },
-  '/directory': {
-    eyebrow: 'REFERENCE LISTS & ORGANIZATION DATA',
-    title: 'Asset & Organization Directory',
-  },
-  '/exchange': {
-    eyebrow: 'IMPORT & EXPORT',
-    title: 'Data Exchange',
-  },
-  '/backups': { eyebrow: 'ADMINISTRATION', title: 'Backup & Restore' },
-  '/users': { eyebrow: 'ADMINISTRATION', title: 'User Management' },
-  '/profile': { eyebrow: 'MY ACCOUNT', title: 'My Account' },
-  '/patch-history': {
-    eyebrow: 'SYSTEM RELEASES & CHANGELOG',
-    title: 'Patch History & Release Notes',
-  },
-  '/changelog': {
-    eyebrow: 'SYSTEM RELEASES & CHANGELOG',
-    title: 'Patch History & Release Notes',
-  },
-};
+import { currentAppRoute } from '../appRoutes';
 
 export default function TopBar() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-  const current = PAGE_META[pathname] ?? {
+  const current = currentAppRoute(pathname) ?? {
     eyebrow: 'ASSET OPERATIONS',
     title: 'Asset Management',
   };

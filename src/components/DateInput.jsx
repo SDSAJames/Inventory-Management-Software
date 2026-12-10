@@ -58,7 +58,6 @@ export default function DateInput({ type = 'date', id, min, max, value = '', onC
   };
 
   const label = props['aria-label'] || props['aria-labelledby'] || 'Date';
-  const fieldNames = { month: 'month', day: 'day', year: 'year', hour: 'hour', minute: 'minute', second: 'second' };
   const segment = (key, caption, maxLength, widthClass = '') => <input
     id={key === 'month' ? id : undefined}
     className={`date-input-part ${widthClass}`}
@@ -67,7 +66,7 @@ export default function DateInput({ type = 'date', id, min, max, value = '', onC
     autoComplete="off"
     maxLength={maxLength}
     placeholder={caption}
-    aria-label={`${label} ${fieldNames[key]}`}
+    aria-label={`${label} ${key}`}
     required={required}
     disabled={disabled}
     value={parts[key]}
@@ -75,7 +74,6 @@ export default function DateInput({ type = 'date', id, min, max, value = '', onC
     onChange={(event) => updatePart(key, event.target.value, maxLength)}
   />;
 
-  const pickerValue = withTime ? value : value;
   return <div className={`date-input-control ${className}`}>
     {segment('month', 'MM', 2)}<span aria-hidden="true">/</span>
     {segment('day', 'DD', 2)}<span aria-hidden="true">/</span>
@@ -92,10 +90,13 @@ export default function DateInput({ type = 'date', id, min, max, value = '', onC
         catch { pickerRef.current?.focus(); pickerRef.current?.click(); }
       }}>▦</button>
     <input {...props} ref={pickerRef} className="date-input-native-picker" tabIndex={-1} aria-hidden="true" type={type}
-      value={pickerValue} min={min || (withTime ? '0001-01-01T00:00' : '0001-01-01')} max={max || (withTime ? '9999-12-31T23:59:59.999' : '9999-12-31')}
+      value={value} min={min || (withTime ? '0001-01-01T00:00' : '0001-01-01')} max={max || (withTime ? '9999-12-31T23:59:59.999' : '9999-12-31')}
       step={step} placeholder={placeholder} disabled={disabled} onChange={(event) => {
-        emittedValue.current = event.target.value;
-        setParts(splitDateValue(event.target.value, withSeconds));
+        const nextValue = event.target.value;
+        const nextParts = splitDateValue(nextValue, withSeconds);
+        if (nextValue && !completeValue(nextParts, withTime, withSeconds, min, max)) return;
+        emittedValue.current = nextValue;
+        setParts(nextParts);
         onChange?.(event);
       }} />
   </div>;

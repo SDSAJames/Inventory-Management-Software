@@ -42,7 +42,9 @@ export default function BusinessTravelersPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedLocation, setSelectedLocation] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('active'); // 'all' | 'active' | 'scheduled' | 'overdue' | 'returned'
-  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [createStartDate, setCreateStartDate] = useState(null);
+  const openCreate = (date = '') => setCreateStartDate(date);
+  const closeCreate = () => setCreateStartDate(null);
   const [editLoanId, setEditLoanId] = useState(null);
   const [returnConfirmTarget, setReturnConfirmTarget] = useState(null);
   const [isFullScreen, setIsFullScreen] = useState(false);
@@ -249,7 +251,7 @@ export default function BusinessTravelersPage() {
           >
             📅 In & Out Calendar →
           </button>
-          <button className="button" onClick={() => setShowCreateModal(true)}>
+          <button className="button" onClick={() => openCreate()}>
             + Record Business Traveler
           </button>
         </div>
@@ -516,9 +518,10 @@ export default function BusinessTravelersPage() {
           locations={locationsBreakdown.map((l) => l.location)}
           selectedLocation={selectedLocation}
           onSelectLocation={setSelectedLocation}
-          onEditTraveler={(id) => setEditLoanId(id)}
-          onReturnTraveler={(traveler) => setReturnConfirmTarget(traveler)}
-          onRecordTraveler={() => setShowCreateModal(true)}
+          editingLoanId={editLoanId}
+          onEditTraveler={setEditLoanId}
+          onReturnTraveler={setReturnConfirmTarget}
+          onRecordTraveler={openCreate}
         />
       )}
 
@@ -565,7 +568,7 @@ export default function BusinessTravelersPage() {
                 type="button"
                 className="button"
                 style={{ fontSize: '12px', padding: '6px 12px' }}
-                onClick={() => setShowCreateModal(true)}
+                onClick={() => openCreate()}
               >
                 + Record Traveler
               </button>
@@ -746,10 +749,11 @@ export default function BusinessTravelersPage() {
       )}
 
       {/* ── Modal: Create Business Traveler Assignment ───────── */}
-      <Modal open={showCreateModal} size="wide" onClose={() => setShowCreateModal(false)}>
+      <Modal open={createStartDate !== null} size="wide" onClose={closeCreate}>
         <LoanForm
           defaultAssigneeType="Business traveler"
-          onClose={() => setShowCreateModal(false)}
+          initialStartDate={createStartDate}
+          onClose={closeCreate}
         />
       </Modal>
 

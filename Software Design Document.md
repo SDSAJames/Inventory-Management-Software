@@ -2,7 +2,7 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Document Version** | **v1.37.1** |
+| **Document Version** | **v1.37.2** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Document Status** | Approved / Production Specification |
 | **Release Date** | December 9, 2026 |
@@ -308,7 +308,7 @@ Imports remove exact duplicate records. Startup cleanup creates a restore point 
 
 ## 7. User Interface Layout & Views
 
-The frontend application provides operational views through the left sidebar, admin tools only for admins, and a personal profile through the top-bar account control:
+The frontend application provides operational views through the left sidebar, admin tools only for admins, and a personal profile through the top-bar account control. On phones, navigation moves to a horizontal bar and Patch Notes stays available beside the brand. Dialogs keep keyboard focus on the active dialog and return focus to the previous control when it remains available.
 
 1. **Operations Dashboard (`/`)**:
    - Separate asset KPI cards for Total assets, Available now, Assigned assets, Loaned assets, Broken assets and Under repair, plus distinct Overdue loans, Unreturned records and Current business travelers counts.
@@ -316,14 +316,14 @@ The frontend application provides operational views through the left sidebar, ad
    - Asset cards filter the full-width Recently updated table by the corresponding asset status. Selecting a category or location filters the same table to its assets. The laptop category includes its charted variants. Switching the active filter resets pagination to page 1. Overdue and Unreturned record cards navigate to the matching Assignments & Pickups tab.
 2. **Asset Register (`/assets`)**:
    - Complete inventory data grid with multi-column filtering (Status, Category, Location, Search term across all fields).
-   - Category choices appear beside the selected-row count in a scrollable one-row menu.
+   - Category choices appear beside the selected-row count in a scrollable one-row menu. Search and column controls share the row above the register when space allows.
    - Click and drag row selection with bulk status updates; single and bulk asset deletion in Assets/MES is restricted to admins in both the UI and API. Operators retain editing and import/export.
    - Interactive holder badges: clicking an owner opens the **Change Ownership Modal** directly.
    - Purchase and warranty expiration dates apply to every asset type and accept DD-MM-YYYY entry, converted to ISO before submission without changing existing stored dates or import conventions. Date validation and persistence cover asset editing, imports, exports, and restores.
    - Asset-number edits update linked custody and ownership-history references atomically; failed saves remain open with an error.
    - Clearing Current holder or selecting Available records IT custody and ownership history. Existing missing history is reconciled once with an explicit observation-time note when the original return date is unknown.
 3. **Assignments & Pickups (`/loans`)**:
-   - Employee laptop handovers are assignments; business traveler handovers are loans. Both share the Scheduled pickup list; picked-up employees appear under Assigned and business travelers under Loans. At pickup, laptop and monitor locations follow the borrower's department, while the custody record retains the rental location. Return records capture the laptop asset number actually received. Navigation and page headings use Assignments & Pickups at `/loans`. The page title carries the overview tooltip. Tabs and actions share a compact row on wide screens and wrap on narrower screens.
+   - Employee laptop handovers are assignments; business traveler handovers are loans. Both share the Scheduled pickup list; picked-up employees appear under Assigned and business travelers under Loans. At pickup, laptop and monitor locations follow the borrower's department, while the custody record retains the rental location. Return records capture the laptop asset number actually received. Navigation and page headings use Assignments & Pickups at `/loans`. The page title carries the overview tooltip. Tabs and actions share a compact row on wide screens and wrap on narrower screens. Activating a row in Edit mode opens the full record editor.
    - Knox ID is the only required field in the add form; full name and PC assignment are optional. A Picked up checkbox beside Due date reveals the pickup-date field for an existing handover.
    - PC search includes Laptop, MES PC, and PC categories; monitor search accepts registered Monitor/Monitors assets. The main table displays PC asset numbers instead of sequence numbers.
    - Active, Scheduled, Overdue, Returned, and Unreturned (partial returns and overdue transfer pickups) custody views.
@@ -342,11 +342,11 @@ The frontend application provides operational views through the left sidebar, ad
    - Universal schedule calendar tracking hardware checkouts (Out / Departure) and returns (In / Return) across all enterprise personnel.
    - Encompasses all requester types, displaying both standard SPE Employees and mobile Business Travelers.
    - Multi-tier filtering: filter by Requester Type (`Business traveler` vs `SPE employee`), select an individual requester from a categorized dropdown, filter by flow direction (`Out` vs `In`), or search by keyword. Hide-returned and hide-picked-up preferences persist separately from Business Travelers.
-   - The page opens directly on the calendar without summary cards or a descriptive subtitle. Its day-detail table keeps Name, Knox ID, Borrower, Department, outgoing Status, Location, Due date, Equipment, and Actions aligned in one compact row. Asset number and model are included in Equipment. Empty schedule sections are hidden; incoming rows show only meaningful Overdue or Returned badges beside the due date. Row text uses consistent compact typography. Per-schedule Edit actions share a toolbar row with visibility toggles and Add Schedule, while clicking a schedule row also opens its edit form; closing the editor restores the selected day's details. Incoming rows do not repeat Due Today. Picked-up and completed records leave outgoing schedules; return actions require pickup.
-   - Outgoing status and pickup readiness share the Status cell. The switch shows readiness without a repeated text label. Long values wrap within their cells, and narrow windows can scroll across the table.
+   - The page opens directly on the calendar without summary cards or a descriptive subtitle. Its day-detail table keeps Name, Knox ID, Borrower, Department, Location, Ready for outgoing schedules, the applicable date, Equipment, and available Actions aligned in one compact row. Asset number and model are included in Equipment. Empty schedule sections are hidden; incoming rows show only meaningful Overdue or Returned badges beside the due date. Row text uses consistent compact typography. Per-schedule Edit actions share a toolbar row with visibility toggles and Add Schedule, while clicking a schedule row also opens its edit form; closing the editor restores the selected day's details. Incoming rows do not repeat Due Today. Picked-up and completed records leave outgoing schedules; return actions require pickup.
+   - Outgoing schedules show only the switch in the Ready column. Long values wrap within their cells, and narrow windows can scroll across the table. Adding a schedule from a day dialog uses that day as the initial start date.
 5. **Business Travelers (`/business-travelers`)**:
    - Dedicated mobile workforce custody and field deployment management (accessible via `/business-travelers` with automatic `/travelers` redirection).
-   - Its separate day dialog also uses full-width rows. Pending arrivals exclude completed pickups and refresh while the dialog is open.
+   - Its day dialog uses the same resizable schedule table as In & Out. Pending arrivals exclude completed pickups and refresh while the dialog is open. Closing an editor returns to the selected day.
    - **Exclusive Calendar View Mode**: Operators selecting **"Calendar View"** see solely the monthly schedule calendar (`TravelerCalendar.jsx`), omitting KPI stat cards and location panels for an uncluttered planning experience.
    - **"How Many They Are"**: Real-time KPI statistics include Current business travelers using the same distinct-person rule as Overview, alongside record-based scheduled pickups and overdue loans. A person with several records counts once in the current-traveler card.
    - **"Where They Are"**: Interactive location distribution grid grouping travelers by deployment facility (Kokomo Plant, Regional Office, Detroit Center, IT Office) with one-click filtering.
@@ -478,4 +478,4 @@ In & Out and Business Travelers calendars share the same visibility controls and
 
 ## 9. Version Control & History
 
-Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.37.1**.
+Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.37.2**.

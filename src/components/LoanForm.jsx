@@ -20,11 +20,14 @@ function updateSchedule(form, field, value) {
   return next;
 }
 
-export default function LoanForm({ onClose, defaultAssigneeType = 'Business traveler', onSuccess }) {
+export default function LoanForm({ onClose, defaultAssigneeType = 'Business traveler', initialStartDate, onSuccess }) {
   const { db, addLoan, addLoans } = useDb();
   const toast = useToast();
 
-  const [form, setForm] = useState(() => createLoanForm(undefined, defaultAssigneeType));
+  const [form, setForm] = useState(() => {
+    const initial = createLoanForm(undefined, defaultAssigneeType);
+    return initialStartDate ? { ...initial, startDate: initialStartDate } : initial;
+  });
   const [additionalSchedules, setAdditionalSchedules] = useState([]);
   const primaryScheduleId = useRef(null);
   const canAddUsers = form.assigneeType === 'Employee' || form.assigneeType === 'Business traveler';

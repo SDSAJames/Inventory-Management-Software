@@ -11,11 +11,11 @@ export default function CalendarPage() {
   const { db, pickupLoan } = useDb();
   const toast = useToast();
 
-  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [createStartDate, setCreateStartDate] = useState(null);
   const [editLoanId, setEditLoanId] = useState(null);
   const [returnConfirmTarget, setReturnConfirmTarget] = useState(null);
 
-  /* Handle return confirmation. */
+  const closeCreate = () => setCreateStartDate(null);
 
   return (
     <div className="calendar-page-container">
@@ -25,12 +25,9 @@ export default function CalendarPage() {
         assets={db.assets}
         locations={db.locations}
         editingLoanId={editLoanId}
-        onRecordLoan={() => setShowCreateModal(true)}
-        onEditLoan={(id) => setEditLoanId(id)}
-        onReturnLoan={(loan) => {
-          setReturnConfirmTarget(loan);
-
-        }}
+        onRecordLoan={(date = '') => setCreateStartDate(date)}
+        onEditLoan={setEditLoanId}
+        onReturnLoan={setReturnConfirmTarget}
         onPickupLoan={(id, date) => {
           pickupLoan(id, date);
           toast('Equipment pickup confirmed');
@@ -38,10 +35,11 @@ export default function CalendarPage() {
       />
 
       {/* ── Modal: Record New In/Out Schedule ─────────────────── */}
-      <Modal open={showCreateModal} size="wide" onClose={() => setShowCreateModal(false)}>
+      <Modal open={createStartDate !== null} size="wide" onClose={closeCreate}>
         <LoanForm
           defaultAssigneeType="Business traveler"
-          onClose={() => setShowCreateModal(false)}
+          initialStartDate={createStartDate}
+          onClose={closeCreate}
           onSuccess={() => toast('New in/out equipment schedule recorded')}
         />
       </Modal>

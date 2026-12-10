@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { splitLoanEquipment } from '../shared/loanTransfer.js';
 import { transferLoan } from '../server/lib/loanTransfer.js';
+import { ensureInventorySchema } from '../server/db/schema.js';
 import { groupLoans } from '../src/lib/loanSelectors.js';
 
 test('employee pickups remain scheduled without a handover even after planned dates', () => {
@@ -25,13 +26,11 @@ test('partial transfers conserve quantities and validate selected devices', () =
 
 function fixture() {
   const db = new DatabaseSync(':memory:');
-  db.exec(`CREATE TABLE loans (id TEXT PRIMARY KEY, asset_code TEXT, knox_id TEXT, assignee TEXT, assignee_type TEXT, pickup_date TEXT, start_date TEXT, end_date TEXT, status TEXT, equipment_json TEXT, others TEXT, note TEXT, return_date TEXT, returned_date TEXT, returned_equipment_json TEXT, return_status TEXT, is_archived INTEGER, ready_for_pickup INTEGER, created_at TEXT);
-    CREATE TABLE assets (id TEXT, code TEXT, owner TEXT, status TEXT, updated TEXT);
-    CREATE TABLE ownership_history (id TEXT, asset_code TEXT, previous_owner TEXT, new_owner TEXT, date TEXT, reason TEXT, notes TEXT, created_at TEXT);
-    INSERT INTO loans VALUES ('source','PC-1','old.owner','Old Owner','Business traveler','2026-11-01','2026-11-01','2026-11-30','Active','{"Laptop":"PC-1","Dongle":"2"}','','original','','',NULL,'',0,0,'2026-11-01');
-    INSERT INTO assets VALUES ('pc','PC-1','Old Owner','On loan','2026-11-01');
-    ALTER TABLE assets ADD COLUMN location TEXT;
-    ALTER TABLE assets ADD COLUMN department TEXT;`);
+  ensureInventorySchema(db);
+  db.exec(`INSERT INTO loans (id, asset_code, knox_id, assignee, pickup_date, start_date, end_date, equipment_json, note, created_at)
+    VALUES ('source', 'PC-1', 'old.owner', 'Old Owner', '2026-11-01', '2026-11-01', '2026-11-30', '{"Laptop":"PC-1","Dongle":"2"}', 'original', '2026-11-01');
+    INSERT INTO assets (id, code, name, owner, status, updated, created_at)
+    VALUES ('pc', 'PC-1', 'PC-1', 'Old Owner', 'On loan', '2026-11-01', '2026-11-01');`);
   return db;
 }
 
@@ -128,7 +127,10 @@ test('transfer fulfills the selected schedule once with actual equipment and pic
     db.prepare("UPDATE loans SET asset_code = ?, equipment_json = ? WHERE id = 'schedule'").run('PLANNED-PC', JSON.stringify({ Laptop: 'PLANNED-PC', Monitor: 'PLANNED-MON', RequestedPC: true, Adapter: '5' }));
     const id = transferLoan(db, 'source', { scheduleId: 'schedule', selection: { Laptop: 'PC-1', Dongle: '1' }, startDate: '2026-11-05', endDate: '2026-11-25' });
     assert.equal(id, 'schedule');
-    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM loans').get().count, 2);
+    const event = db.prepare("SELECT * FROM loans WHERE status = 'Transferred'").get();
+    assert.equal(event.transfer_parent_id, 'source');
+    assert.equal(event.transfer_recipient_id, 'schedule');
+    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM loans').get().count, 3);
     const schedule = db.prepare("SELECT * FROM loans WHERE id = 'schedule'").get();
     assert.ok(schedule.pickup_date);
     assert.notEqual(schedule.status, 'Scheduled');

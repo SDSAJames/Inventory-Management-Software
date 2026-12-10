@@ -1,14 +1,12 @@
 import ResizableTable from "../components/ResizableTable";
-import DateInput from '../components/DateInput';
+import LoanPickupModal from '../components/LoanPickupModal';
 import LoanReturnForm from '../components/LoanReturnForm';
-import LoanSummary from '../components/LoanSummary';
 import { createLoanReturnForm, buildLoanReturnDetails } from '../lib/loanForms';
 import TimestampField from '../components/TimestampField';
-import EquipmentRequestFields from '../components/EquipmentRequestFields';
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useDb } from '../hooks/useDb';
-import { buildLoanEquipment, buildReturnedEquipment, equipmentQuantitiesToForm, updateLoanFormField, getReturnStatus, getLoanEndDate } from "../lib/loanEquipment";
+import { buildReturnedEquipment, equipmentQuantitiesToForm, getReturnStatus, getLoanEndDate } from "../lib/loanEquipment";
 import { useToast } from '../hooks/useToast';
 import { nowLocalIso, readableLoanDate, todayIso, statusClass } from '../lib/utils';
 import { parseDelimitedText, parseLoansText, detectFileType } from '../lib/txtImport';
@@ -22,22 +20,28 @@ import Modal from '../components/Modal';
 import LoanForm from '../components/LoanForm';
 import EditLoanForm from '../components/EditLoanForm';
 import { LOAN_SEARCH_FIELDS, groupLoans, filterLoanGroups, getLoanGroup } from '../lib/loanSelectors.js';
-import { DEFAULT_LOCATION } from '../../shared/referenceData.js';
-import { readableTransferNote } from '../lib/transferNotes';
 import AssetAutocomplete from '../components/AssetAutocomplete';
 import { PC_CATEGORIES } from '../lib/assetCategories';
 import LoanTransferForm from '../components/LoanTransferForm';
 import LoanSwapForm from '../components/LoanSwapForm';
-import LoanDirectoryFields from '../components/LoanDirectoryFields';
-import EquipmentAccessoryList from '../components/EquipmentAccessoryList';
+
+const LOAN_VIEWS = [
+  { key: 'scheduled', label: 'Scheduled', dot: 'scheduled-dot', description: 'Equipment awaiting handover. Use Pickup to record the time.' },
+  { key: 'assigned', label: 'Assigned', dot: 'loaned-dot', selectable: true, sort: { key: 'pickupDate', dir: 'desc' }, description: 'Equipment assigned to employees.' },
+  { key: 'loaned', label: 'Loans', dot: 'loaned-dot', selectable: true, sort: { key: 'pickupDate', dir: 'desc' }, description: 'Equipment checked out to business travelers.' },
+  { key: 'overdue', label: 'Overdue', dot: 'overdue-dot', alert: true, selectable: true, sort: { key: 'endDate', dir: 'asc' }, description: 'Equipment still out after its due date.' },
+  { key: 'returned', label: 'Returned', dot: 'returned-dot', sort: { key: 'returnDate', dir: 'desc' }, description: 'Completed assignments and loans. Revert a return to restore active custody.' },
+  { key: 'unreturned', label: 'Unreturned', dot: 'overdue-dot', alert: true, description: 'Equipment outstanding after a partial return or an overdue transfer pickup.' },
+  { key: 'all', label: 'All records', description: 'Complete assignment, loan, and pickup history.' },
+];
+const DEFAULT_LOAN_SORT = { key: 'startDate', dir: 'asc' };
 
 export default function LoansPage() {
-  const { db, updateLoan, pickupLoan, setLoanReadyForPickup, revertPickup, returnLoan, unarchiveLoan, deleteLoan, mergeImportData } = useDb();
+  const { db, setLoanReadyForPickup, revertPickup, returnLoan, unarchiveLoan, deleteLoan, mergeImportData } = useDb();
   const toast = useToast();
   const fileRef = useRef(null);
   const [searchParams] = useSearchParams();
 
-  // 4 Process categories: 'scheduled' | 'loaned' | 'overdue' | 'returned' | 'all'
   const [category, setCategory] = useState(
     () => searchParams.get('tab') || searchParams.get('category') || 'scheduled',
   );
@@ -52,17 +56,7 @@ export default function LoansPage() {
   const [editMode, setEditMode] = useState(false);
   const [columnWidths, setColumnWidths] = useState({});
 
-  // Pickup modal state
   const [pickupTarget, setPickupTarget] = useState(null);
-  const [pickupForm, setPickupForm] = useState({
-    pickupDate: '',
-    startDate: '',
-    endDate: '',
-    location: '',
-    ...equipmentQuantitiesToForm(),
-    others: '',
-    note: '',
-  });
 
   // Return & Archive modal state (one or many loans)
   const [returnTargets, setReturnTargets] = useState(null);
@@ -77,7 +71,7 @@ export default function LoansPage() {
   // Deletion confirmation modal state
   const [deleteTarget, setDeleteTarget] = useState(null);
 
-  // Loaned & Overdue tabs: checkbox selection + bulk delete confirmation
+  // Selected records and the bulk delete confirmation
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [showBulkDelete, setShowBulkDelete] = useState(false);
 
@@ -85,26 +79,19 @@ export default function LoansPage() {
   const [importPreview, setImportPreview] = useState(null);
 
   const loanGroups = useMemo(() => groupLoans(db.loans), [db.loans]);
-  const {
-    scheduled: scheduledLoans, assigned: assignedLoans, loaned: loanedLoans, overdue: overdueLoans,
-    returned: returnedLoans, unreturned: unreturnedLoans,
-  } = loanGroups;
   const filteredGroups = useMemo(
     () => filterLoanGroups(loanGroups, searchTerm, searchField),
     [loanGroups, searchTerm, searchField],
   );
-  const {
-    scheduled: filteredScheduledLoans, assigned: filteredAssignedLoans, loaned: filteredLoanedLoans,
-    overdue: filteredOverdueLoans, returned: filteredReturnedLoans,
-    unreturned: filteredUnreturnedLoans, all: filteredAllLoans,
-  } = filteredGroups;
+  const { all: filteredAllLoans } = filteredGroups;
+  const activeView = LOAN_VIEWS.find((view) => view.key === category) || LOAN_VIEWS.at(-1);
   const hasSearch = Boolean(searchTerm && searchTerm.trim());
   const displayedLoans = getLoanGroup(filteredGroups, category);
   const totalCategoryCount = getLoanGroup(loanGroups, category).length;
 
-  /* ── Selection & Bulk operations (Loaned & Overdue tabs) ── */
+  /* ── Selection & Bulk operations ───────────────────────── */
 
-  const isSelectableTab = category === 'assigned' || category === 'loaned' || category === 'overdue';
+  const isSelectableTab = Boolean(activeView.selectable);
 
   // Reset selection whenever the user switches tabs
   useEffect(() => {
@@ -147,55 +134,6 @@ export default function LoansPage() {
   };
 
   /* ── Pickup flow ────────────────────────────────── */
-
-  const handleOpenPickup = (loan) => {
-    setPickupTarget(loan);
-    const eq = loan.equipment || {};
-    setPickupForm({
-      pickupDate: nowLocalIso(),
-      assetCode: loan.assetCode || eq.Laptop || '',
-      requestPc: Boolean(eq.RequestedPC || loan.assetCode),
-      requestMonitor: Boolean(eq.RequestedMonitor || eq.Monitor),
-      startDate: (loan.startDate || loan.loanDate || todayIso()).slice(0, 10),
-      endDate: getLoanEndDate(loan).slice(0, 10),
-      location: loan.location || DEFAULT_LOCATION,
-      department: loan.department || '',
-      ...equipmentQuantitiesToForm(eq, { Adapter: eq.RequestedPC || loan.assetCode ? 1 : 0, Cable: eq.RequestedPC || loan.assetCode ? 1 : 0 }),
-      others: loan.others || '',
-      note: readableTransferNote(loan.note || loan.purpose || ''),
-    });
-  };
-
-  const updatePickupField = (field, val) => {
-    setPickupForm((prev) => updateLoanFormField(prev, field, val));
-  };
-
-  const handleConfirmPickup = async () => {
-    if (!pickupTarget) return;
-    const timestamp = pickupForm.pickupDate || nowLocalIso();
-    if (pickupForm.requestPc && !pickupForm.assetCode.trim()) return toast('Select the PC being picked up');
-    const details = {
-      assetCode: pickupForm.assetCode.trim(),
-      startDate: pickupForm.startDate,
-      loanDate: pickupForm.startDate,
-      endDate: pickupForm.endDate,
-      dueDate: pickupForm.endDate,
-      location: pickupForm.location,
-      department: pickupForm.department,
-      equipment: {
-        ...(pickupTarget.equipment || {}),
-        ...buildLoanEquipment(pickupForm, pickupForm.assetCode.trim()),
-        RequestedPC: pickupForm.requestPc,
-        RequestedMonitor: pickupForm.requestMonitor,
-      },
-      others: pickupForm.others,
-      note: pickupForm.note,
-    };
-
-    try { await pickupLoan(pickupTarget.id, timestamp, details); } catch (error) { toast(error.message || 'Could not record pickup'); return; }
-    toast(`Device and accessories picked up for ${pickupTarget.assignee || 'assignee'}`);
-    setPickupTarget(null);
-  };
 
   const handleRevertPickup = (loan) => {
     revertPickup(loan.id);
@@ -361,134 +299,32 @@ export default function LoansPage() {
     toast(`${db.loans.length} custody record${db.loans.length === 1 ? '' : 's'} exported to Excel.`);
   };
 
-  /* ── Inline save ────────────────────────────────── */
-
-  const handleInlineSave = async (draft) => {
-    const changes = {
-      assetCode: draft.assetCode,
-      assignee: draft.assignee,
-      assigneeType: draft.assigneeType,
-      knoxId: draft.knoxId,
-      ip: draft.ip,
-      location: draft.location,
-      startDate: draft.startDate,
-      loanDate: draft.startDate || draft.loanDate,
-      endDate: getLoanEndDate(draft),
-      dueDate: getLoanEndDate(draft),
-      pickupDate: draft.pickupDate,
-      returnDate: draft.returnDate,
-      returnedDate: draft.returnDate || draft.returnedDate,
-      department: draft.department,
-      others: draft.others,
-      note: draft.note,
-      status: draft.status,
-      equipment: draft.equipment,
-    };
-
-    const assetUpdates = {
-      code: draft.assetCode,
-      owner: draft.assignee,
-      location: draft.location,
-    };
-
-    try { await updateLoan(draft.id, changes, assetUpdates); toast('Loan updated'); }
-    catch (error) { toast(error.message || 'Could not save loan'); throw error; }
-  };
-
   return (
     <>
       {transferTarget && <Modal open onClose={() => setTransferTarget(null)}><LoanTransferForm loan={transferTarget} onClose={() => setTransferTarget(null)} /></Modal>}
       {swapTarget && <Modal open onClose={() => setSwapTarget(null)}><LoanSwapForm loan={swapTarget} onClose={() => setSwapTarget(null)} /></Modal>}
       <div className="assignment-toolbar">
-        <div className="loan-tabs">
-          <button
-            className={`loan-tab ${category === 'scheduled' ? 'active' : ''}`}
-            onClick={() => setCategory('scheduled')}
-            title={hasSearch ? `${filteredScheduledLoans.length} matching of ${scheduledLoans.length} scheduled` : undefined}
-          >
-            <span className="category-dot scheduled-dot">●</span>
-            Scheduled
-            <span className="loan-tab-count">
-              {hasSearch ? filteredScheduledLoans.length : scheduledLoans.length}
-            </span>
-          </button>
-          <button
-            className={`loan-tab ${category === 'assigned' ? 'active' : ''}`}
-            onClick={() => setCategory('assigned')}
-            title={hasSearch ? `${filteredAssignedLoans.length} matching of ${assignedLoans.length} employee assignments` : undefined}
-          >
-            <span className="category-dot loaned-dot">●</span>
-            Assigned
-            <span className="loan-tab-count">
-              {hasSearch ? filteredAssignedLoans.length : assignedLoans.length}
-            </span>
-          </button>
-          <button
-            className={`loan-tab ${category === 'loaned' ? 'active' : ''}`}
-            onClick={() => setCategory('loaned')}
-            title={hasSearch ? `${filteredLoanedLoans.length} matching of ${loanedLoans.length} business-traveler loans` : undefined}
-          >
-            <span className="category-dot loaned-dot">●</span>
-            Loans
-            <span className="loan-tab-count">
-              {hasSearch ? filteredLoanedLoans.length : loanedLoans.length}
-            </span>
-          </button>
-          <button
-            className={`loan-tab ${category === 'overdue' ? 'active overdue-tab' : ''} ${overdueLoans.length > 0 ? 'tab-has-alert' : ''}`}
-            onClick={() => setCategory('overdue')}
-            title={
-              hasSearch
-                ? `${filteredOverdueLoans.length} matching of ${overdueLoans.length} overdue`
-                : overdueLoans.length > 0
-                ? `${overdueLoans.length} overdue loan${overdueLoans.length === 1 ? '' : 's'}`
-                : 'No overdue loans'
-            }
-          >
-            <span className="category-dot overdue-dot">●</span>
-            Overdue
-            <span className={`loan-tab-count ${overdueLoans.length > 0 ? 'overdue-tab-count' : ''}`}>
-              {hasSearch ? filteredOverdueLoans.length : overdueLoans.length}
-            </span>
-          </button>
-          <button
-            className={`loan-tab ${category === 'returned' ? 'active' : ''}`}
-            onClick={() => setCategory('returned')}
-            title={hasSearch ? `${filteredReturnedLoans.length} matching of ${returnedLoans.length} returned` : undefined}
-          >
-            <span className="category-dot returned-dot">●</span>
-            Returned
-            <span className="loan-tab-count">
-              {hasSearch ? filteredReturnedLoans.length : returnedLoans.length}
-            </span>
-          </button>
-          <button
-            className={`loan-tab ${category === 'unreturned' ? 'active overdue-tab' : ''} ${unreturnedLoans.length > 0 ? 'tab-has-alert' : ''}`}
-            onClick={() => setCategory('unreturned')}
-            title={hasSearch ? `${filteredUnreturnedLoans.length} matching of ${unreturnedLoans.length} records with equipment outstanding` : `${unreturnedLoans.length} records with equipment outstanding`}
-          >
-            <span className="category-dot overdue-dot">●</span>
-            Unreturned
-            <span className={`loan-tab-count ${unreturnedLoans.length > 0 ? 'overdue-tab-count' : ''}`}>
-              {hasSearch ? filteredUnreturnedLoans.length : unreturnedLoans.length}
-            </span>
-          </button>
-          <button
-            className={`loan-tab ${category === 'all' ? 'active' : ''}`}
-            onClick={() => setCategory('all')}
-            title={hasSearch ? `${filteredAllLoans.length} matching of ${db.loans.length} total records` : undefined}
-          >
-            All records
-            <span className="loan-tab-count">
-              {hasSearch ? filteredAllLoans.length : db.loans.length}
-            </span>
-          </button>
-        </div>
+        <nav className="loan-tabs" aria-label="Assignment records">
+          {LOAN_VIEWS.map(({ key, label, dot, alert, description }) => {
+            const active = activeView.key === key;
+            const total = loanGroups[key].length;
+            const count = filteredGroups[key].length;
+            const title = hasSearch ? `${description} ${count} of ${total} match the search.` : description;
+            return <button type="button" key={key} aria-pressed={active} title={title}
+              className={`loan-tab${active ? " active" : ""}${active && alert ? " overdue-tab" : ""}${alert && total ? " tab-has-alert" : ""}`}
+              onClick={() => setCategory(key)}>
+              {dot && <span className={`category-dot ${dot}`} aria-hidden="true">●</span>}
+              {label}
+              <span className={`loan-tab-count${alert && total ? " overdue-tab-count" : ""}`}>{count}</span>
+            </button>;
+          })}
+        </nav>
         <div className="view-header-actions">
-          {editMode && <span className="edit-mode-indicator">EDIT MODE</span>}
           <button
             className={`button ${editMode ? 'secondary' : 'ghost'}`}
-            onClick={() => setEditMode(!editMode)}
+            aria-pressed={editMode}
+            title={editMode ? 'Click a row to edit its details' : 'Edit assignment details directly from a row'}
+            onClick={() => setEditMode((previous) => !previous)}
           >
             {editMode ? '✓ Done' : '✎ Edit'}
           </button>
@@ -521,30 +357,6 @@ export default function LoansPage() {
         </div>
       </div>
 
-      <div className="category-description">
-        {category === 'scheduled' && (
-          <span>📋 <strong>Scheduled pickups:</strong> Employee assignments and business-traveler equipment awaiting handover. Click <strong>Pickup</strong> to timestamp handover. Click row for recipient details.</span>
-        )}
-        {category === 'assigned' && (
-          <span><strong>Employee assignments:</strong> Picked-up equipment assigned to employees. Tick checkboxes and use <strong>Return</strong> or <strong>↶ Revert pickup</strong> above the table.</span>
-        )}
-        {category === 'loaned' && (
-          <span><strong>Business-traveler loans:</strong> Equipment checked out to business travelers. Tick checkboxes and use <strong>Return</strong> or <strong>↶ Revert pickup</strong> above the table.</span>
-        )}
-        {category === 'overdue' && (
-          <span>⚠️ <strong>Overdue loans:</strong> End date has passed today and equipment has not been returned. Tick checkboxes to record bulk returns or delete records.</span>
-        )}
-        {category === 'returned' && (
-          <span>📦 <strong>Returned & archived:</strong> Completed assignments and loans. Click <strong>↶ Revert</strong> if returned by mistake to move back to Active.</span>
-        )}
-        {category === 'unreturned' && (
-          <span>⚠️ <strong>Equipment outstanding.</strong> Expand a row to see items still held after a partial return or an overdue transfer pickup.</span>
-        )}
-        {category === 'all' && (
-          <span>🗂️ <strong>All records:</strong> Complete assignment, loan, and pickup history with full status management.</span>
-        )}
-      </div>
-
       <section className="panel">
         <SearchBar
           id="loan-search-input"
@@ -561,7 +373,7 @@ export default function LoansPage() {
             <span>
               Showing <strong>{displayedLoans.length}</strong> of <strong>{totalCategoryCount}</strong> loan{totalCategoryCount === 1 ? '' : 's'}
               {searchField !== 'All fields' ? ` matching in ${searchField}` : ''}
-              {` under ${category === 'all' ? 'All records' : category}`}
+              {` under ${activeView.label}`}
             </span>
             <button
               type="button"
@@ -576,73 +388,15 @@ export default function LoansPage() {
         {displayedLoans.length === 0 && hasSearch && filteredAllLoans.length > 0 && (
           <div className="loan-search-cross-category-hint">
             <span>
-              💡 No matches in <strong>{category === 'all' ? 'current filter' : category}</strong>, but found{' '}
+              💡 No matches in <strong>{activeView.label}</strong>. Found{' '}
               <strong>{filteredAllLoans.length}</strong> matching record{filteredAllLoans.length === 1 ? '' : 's'} across other categories:
             </span>
             <div className="cross-category-links">
-              {filteredScheduledLoans.length > 0 && category !== 'scheduled' && (
-                <button
-                  type="button"
-                  className="btn-hint-category"
-                  onClick={() => setCategory('scheduled')}
-                >
-                  Scheduled ({filteredScheduledLoans.length})
+              {LOAN_VIEWS.filter(({ key }) => key !== category && filteredGroups[key].length > 0).map(({ key, label }) => (
+                <button key={key} type="button" className="btn-hint-category" onClick={() => setCategory(key)}>
+                  {label} ({filteredGroups[key].length})
                 </button>
-              )}
-              {filteredAssignedLoans.length > 0 && category !== 'assigned' && (
-                <button
-                  type="button"
-                  className="btn-hint-category"
-                  onClick={() => setCategory('assigned')}
-                >
-                  Assigned ({filteredAssignedLoans.length})
-                </button>
-              )}
-              {filteredLoanedLoans.length > 0 && category !== 'loaned' && (
-                <button
-                  type="button"
-                  className="btn-hint-category"
-                  onClick={() => setCategory('loaned')}
-                >
-                  Loans ({filteredLoanedLoans.length})
-                </button>
-              )}
-              {filteredOverdueLoans.length > 0 && category !== 'overdue' && (
-                <button
-                  type="button"
-                  className="btn-hint-category"
-                  onClick={() => setCategory('overdue')}
-                >
-                  Overdue ({filteredOverdueLoans.length})
-                </button>
-              )}
-              {filteredReturnedLoans.length > 0 && category !== 'returned' && (
-                <button
-                  type="button"
-                  className="btn-hint-category"
-                  onClick={() => setCategory('returned')}
-                >
-                  Returned ({filteredReturnedLoans.length})
-                </button>
-              )}
-              {filteredUnreturnedLoans.length > 0 && category !== 'unreturned' && (
-                <button
-                  type="button"
-                  className="btn-hint-category"
-                  onClick={() => setCategory('unreturned')}
-                >
-                  Unreturned ({filteredUnreturnedLoans.length})
-                </button>
-              )}
-              {category !== 'all' && (
-                <button
-                  type="button"
-                  className="btn-hint-category"
-                  onClick={() => setCategory('all')}
-                >
-                  All records ({filteredAllLoans.length})
-                </button>
-              )}
+              ))}
             </div>
           </div>
         )}
@@ -689,13 +443,7 @@ export default function LoansPage() {
           key={category}
           columnWidths={columnWidths}
           onColumnResize={(key, width) => setColumnWidths((previous) => previous[key] === width ? previous : { ...previous, [key]: width })}
-          initialSort={category === 'overdue'
-            ? { key: 'endDate', dir: 'asc' }
-            : category === 'returned'
-              ? { key: 'returnDate', dir: 'desc' }
-              : ['assigned', 'loaned'].includes(category)
-                ? { key: 'pickupDate', dir: 'desc' }
-                : { key: 'startDate', dir: 'asc' }}
+          initialSort={activeView.sort || DEFAULT_LOAN_SORT}
           scheduled={category === 'scheduled'}
           showPickupReadiness={category === 'scheduled' || category === 'all'}
           hideReturnDate={category === 'overdue'}
@@ -708,8 +456,7 @@ export default function LoansPage() {
           loans={displayedLoans}
           assets={db.assets}
           editMode={editMode}
-          onSaveLoan={handleInlineSave}
-          onPickupLoan={handleOpenPickup}
+          onPickupLoan={setPickupTarget}
           onToggleReady={handleToggleReady}
           onRevertPickup={handleRevertPickup}
           onReturnLoan={handleOpenReturn}
@@ -726,7 +473,7 @@ export default function LoansPage() {
                 <p>
                   No loans match &ldquo;<strong>{searchTerm}</strong>&rdquo;
                   {searchField !== 'All fields' ? ` in ${searchField}` : ''} under{' '}
-                  <strong>{category === 'all' ? 'All records' : category}</strong>.
+                  <strong>{activeView.label}</strong>.
                 </p>
                 <button
                   type="button"
@@ -741,98 +488,7 @@ export default function LoansPage() {
         />
       </section>
 
-      {/* Pickup modal */}
-      <Modal open={pickupTarget !== null} size="wide" onClose={() => setPickupTarget(null)}>
-        {pickupTarget && (
-          <div className="pickup-dialog">
-            <div className="modal-header-section">
-              <h2>Record device pickup &amp; accessories</h2>
-              <p className="modal-intro">
-                Review planned schedule vs. actual pickup time, and verify accessories (keyboard, mouse, adapter, etc.) handed over.
-              </p>
-            </div>
-
-            {/* Device & Assignee Summary Card */}
-            <LoanSummary loan={{ ...pickupTarget, assetCode: pickupForm.assetCode }} location={pickupForm.location} />
-
-            <div className="pickup-modal-sections">
-              {/* Timing & Schedule Column */}
-              <div className="pickup-modal-panel">
-                <div className="panel-title-row">
-                  <h4>📅 Schedule &amp; Pickup Timing</h4>
-                  <span className="panel-badge-info">Planned vs. Actual</span>
-                </div>
-                <p className="field-hint" style={{ marginTop: '2px', marginBottom: '10px' }}>
-                  Sometimes planned schedule and actual pickup date differ. Adjust either below.
-                </p>
-
-
-
-                <TimestampField id="modal-pickupDate" label="Actual pickup timestamp" value={pickupForm.pickupDate} onChange={(value) => updatePickupField('pickupDate', value)} required />
-
-                <div className="form-grid pickup-timing-fields">
-                  <div className="field">
-                    <label htmlFor="modal-startDate">Planned start date</label>
-                    <DateInput
-                      id="modal-startDate"
-                      type="date"
-                      value={pickupForm.startDate}
-                      onChange={(e) => updatePickupField('startDate', e.target.value)}
-                    />
-                  </div>
-                  <div className="field">
-                    <label htmlFor="modal-endDate">Planned due / end date</label>
-                    <DateInput
-                      id="modal-endDate"
-                      type="date"
-                      value={pickupForm.endDate}
-                      onChange={(e) => updatePickupField('endDate', e.target.value)}
-                    />
-                  </div>
-                  <LoanDirectoryFields form={pickupForm} onChange={updatePickupField} locations={db.locations} departments={db.departments} idPrefix="pickup-" />
-                </div>
-                <div className="field handover-note">
-                  <label htmlFor="modal-pickupNote">Pickup notes</label>
-                  <textarea id="modal-pickupNote" rows={2} value={pickupForm.note}
-                    onChange={(e) => updatePickupField('note', e.target.value)} placeholder="Handover condition or requests" />
-                </div>
-              </div>
-
-              {/* Equipment Checklist Column */}
-              <div className="pickup-modal-panel">
-                <div className="panel-title-row">
-                  <h4>Equipment handed over</h4>
-
-                </div>
-                <p className="field-hint" style={{ marginTop: '2px', marginBottom: '10px' }}>
-                  Select the devices and record the accessories included in this pickup.
-                </p>
-
-                <EquipmentRequestFields form={pickupForm} onChange={updatePickupField} />
-                <EquipmentAccessoryList pcField="assetCode" form={pickupForm} onChange={updatePickupField} idPrefix="pickup-accessory-" monitorSearch />
-              </div>
-            </div>
-
-            <div className="form-actions">
-              <button
-                type="button"
-                className="button ghost"
-                onClick={() => setPickupTarget(null)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="button btn-pickup"
-                style={{ padding: '9px 18px', fontWeight: 700 }}
-                onClick={handleConfirmPickup}
-              >
-                ↗ Confirm pickup &amp; handover
-              </button>
-            </div>
-          </div>
-        )}
-      </Modal>
+      <LoanPickupModal loan={pickupTarget} onClose={() => setPickupTarget(null)} />
 
       {/* Return & Archive timestamp modal (single or bulk) */}
       <Modal open={returnTargets !== null} size={returnTargets?.length === 1 ? 'wide' : undefined} onClose={() => setReturnTargets(null)}>

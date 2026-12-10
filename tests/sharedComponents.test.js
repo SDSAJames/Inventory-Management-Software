@@ -37,7 +37,7 @@ function harness(database = {}, { effects = false, createBatch = (loans) => loan
     const module = { exports: {} };
     const resolve = (specifier) => {
       if (specifier === 'react') return hooks;
-      if (specifier.endsWith('/ResizableTable')) return { default: ({ calendarGrid, children, ...props }) => e(calendarGrid ? 'div' : 'table', props, ...children), __esModule: true };
+      if (specifier.endsWith('/ResizableTable')) return { default: ({ children, ...props }) => e('table', props, ...children), __esModule: true };
       if (specifier === 'react-router-dom') return { useSearchParams: () => [new URLSearchParams()], useNavigate: () => () => {} };
       if (specifier === '../lib/db') return { loadAssetExportHeaders: () => null, saveAssetExportHeaders() {} };
       if (specifier.includes('/hooks/useDb')) return { useDb: () => context };
@@ -207,7 +207,7 @@ test('shared return dialog submits accessory shortages with the selected fixed t
   const props = { loan, onClose() {} };
   let tree = nodes(app.render('LoanReturnModal', props));
   tree.find((node) => node.props.id === 'return-accessory-dongle').props.onChange({ target: { value: '0' } });
-  tree.find((node) => node.props.id === 'modal-returnDate').props.onChange({ target: { value: '2026-11-06T09:45' } });
+  tree.find((node) => node.props.className === 'date-input-native-picker' && node.props['aria-label'] === 'Actual return timestamp').props.onChange({ target: { value: '2026-11-06T09:45' } });
   tree = nodes(app.render('LoanReturnModal', props));
   tree.find((node) => node.type === 'button' && node.props.className === 'button btn-return').props.onClick();
   const [, id, timestamp, details] = app.calls.find((call) => call[0] === 'return');
@@ -292,12 +292,15 @@ test('shared date fields reject longer years, retain valid values and clearing, 
     const app = harness(), values = [];
     const suffix = type === 'date' ? '' : 'T12:30';
     const original = '2026-11-12' + suffix;
-    const input = app.render('DateInput', { type, value: original, min: '2026-11-01', onChange: (event) => values.push(event.target.value) });
+    const fields = nodes(app.render('DateInput', { type, value: original, min: '2026-11-01', onChange: (event) => values.push(event.target.value) }));
+    const input = fields.find((node) => node.props.className === 'date-input-native-picker');
+    const year = fields.find((node) => node.props['aria-label'] === 'Date year');
     assert.ok(input.props.max.startsWith('9999-12-31'));
     assert.equal(input.props.min, '2026-11-01');
-    const invalid = { target: { value: '12026-11-12' + suffix } };
-    input.props.onChange(invalid);
-    assert.equal(invalid.target.value, original);
+    assert.equal(year.props.maxLength, 4);
+    year.props.onChange({ target: { value: '12026' } });
+    input.props.onChange({ target: { value: '12026-11-12' + suffix } });
+    input.props.onChange({ target: { value: '2026-10-31' + suffix } });
     input.props.onChange({ target: { value: '2027-01-02' + suffix } });
     input.props.onChange({ target: { value: '' } });
     assert.deepEqual(values, ['2027-01-02' + suffix, '']);
@@ -308,18 +311,18 @@ test('scheduled due date prefills only the year and emits no date until month an
   const app = harness(), values = [];
   const props = { id: 'due', value: '', onChange: (event) => values.push(event.target.value) };
   let tree = nodes(app.render('ScheduleDueDateInput', props));
-  const input = (label) => tree.find((node) => node.props['aria-label'] === label);
-  assert.equal(input('Due year').props.value, String(new Date().getFullYear()));
-  assert.equal(input('Due month').props.value, '');
-  assert.equal(input('Due day').props.value, '');
+  const input = (label) => tree.find((node) => node.props['aria-label'] === `Due date ${label}`);
+  assert.equal(input('year').props.value, String(new Date().getFullYear()));
+  assert.equal(input('month').props.value, '');
+  assert.equal(input('day').props.value, '');
   assert.deepEqual(values, []);
-  input('Due month').props.onChange({ target: { value: '02' } });
+  input('month').props.onChange({ target: { value: '02' } });
   assert.equal(values.at(-1), '');
   tree = nodes(app.render('ScheduleDueDateInput', props));
-  input('Due day').props.onChange({ target: { value: '31' } });
+  input('day').props.onChange({ target: { value: '31' } });
   assert.equal(values.at(-1), '');
   tree = nodes(app.render('ScheduleDueDateInput', props));
-  input('Due day').props.onChange({ target: { value: '12' } });
+  input('day').props.onChange({ target: { value: '12' } });
   assert.match(values.at(-1), /^\d{4}-02-12$/);
 });
 

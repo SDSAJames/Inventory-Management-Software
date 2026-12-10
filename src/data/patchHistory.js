@@ -9,6 +9,14 @@ export const PATCH_HISTORY = [
   {
     version: APP_VERSION,
     date: '2026-12-09',
+    title: 'Compact Workspace and Shared Schedule Tables',
+    tag: 'Patch',
+    type: 'patch',
+    summary: 'Use compact spreadsheet tables in both calendars, prefill new schedules from a selected day, and return to that day after editing. Group asset search and column controls, improve keyboard navigation, and share route definitions, pickup components, and SQLite schema setup.',
+  },
+  {
+    version: '1.37.1',
+    date: '2026-12-09',
     title: 'Keep Directory Button Labels Together',
     tag: 'Patch',
     type: 'patch',

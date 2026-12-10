@@ -2,7 +2,7 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Specification Version** | **v1.37.1** |
+| **Specification Version** | **v1.37.2** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Specification Status** | Approved / Production Architecture |
 | **Release Date** | December 9, 2026 |
@@ -66,7 +66,8 @@ Inventory-Management-Software/
 │   ├── index.js                 # Express 5 server binding to 0.0.0.0:5000, LAN CORS, SPA fallback
 │   ├── config.js                # Server configuration (port, host, dbPath, admin & operator accounts)
 │   ├── db/
-│   │   └── database.js          # Native SQLite (node:sqlite) setup, WAL mode, schema, seed, audit & snapshots
+│   │   ├── database.js          # Native SQLite startup, WAL mode, seed, audit & snapshots
+│   │   └── schema.js            # Table setup and additive schema upgrades
 │   ├── middleware/
 │   │   └── auth.js              # Authentication & JWT/cookie token verification
 │   └── routes/
@@ -77,13 +78,14 @@ Inventory-Management-Software/
 │       ├── exchange.js          # Full DB export, TXT import with rollback snapshot, and revert
 │       └── auth.js              # User login, logout, profile, and user management
 ├── src/
-│   ├── main.jsx                 # Application entry point, mounts AppShell inside BrowserRouter
-│   ├── App.jsx                  # Top-level route switch & context providers
+│   ├── main.jsx                 # Application entry point
+│   ├── App.jsx                  # HashRouter and context providers
+│   ├── appRoutes.jsx            # Shared route paths, aliases, titles, and navigation metadata
 │   ├── index.css                # StarPlus Energy design system, tokens, and utility classes
 │   ├── components/
 │   │   ├── AppShell.jsx         # Global layout shell (Sidebar + Main panel + PatchHistoryModal + Toast)
-│   │   ├── Sidebar.jsx          # Collapsible navigation, hexagon SVG brand mark, clickable version indicator
-│   │   ├── TopBar.jsx           # High-density ~32px header, title with optional tooltip, clickable version pill, offline indicator
+│   │   ├── Sidebar.jsx          # Responsive navigation, brand mark, and Patch Notes
+│   │   ├── TopBar.jsx           # Compact title, account controls, and undo action
 │   │   ├── InOutCalendar.jsx    # Unified in/out schedule calendar with requester filtering & day inspection
 │   │   ├── PatchHistoryModal.jsx# In-app release notes viewer per version with search & filtering
 │   │   ├── TravelerCalendar.jsx # Monthly schedule calendar with location filtering & day inspection
@@ -135,7 +137,10 @@ Update the shared module for a rule or field mapping, then import it at each cal
 | `shared/loanRules.js`, `shared/loanIdentity.js` | Returned-loan detection, traveler classification, and import matching identities. |
 | `src/lib/equipmentSchema.js`, `spreadsheetValues.js` | Equipment column aliases, status translations, header lookup, and spreadsheet value parsing shared by TXT and XLSX paths. |
 | `src/lib/loanEquipment.js`, `loanSelectors.js` | Checklist mappings, partial returns/transfers, loan grouping, and search. |
-| `src/lib/calendarDates.js`, `src/hooks/useCalendarMonth.js` | Calendar grids and month navigation. |
+| `src/lib/calendarDates.js`, `src/hooks/useCalendarMonth.js` | Calendar date calculations and month navigation. |
+| `CalendarMonthGrid`, `CalendarDayScheduleTable`, `CalendarDayFilters` | Shared keyboard-accessible month cells, resizable day rows, and selected-day filters. |
+| `LoanPickupModal`, `LoanDetailsRow` | Pickup confirmation and expanded custody details used by the assignment page. |
+| `server/db/schema.js` | Reusable, idempotent SQLite schema setup for startup and in-memory integration fixtures. |
 | `src/lib/inOutSchedule.js`, `transferNotes.js` | Pending pickup indexes shared by both calendars and readable presentation of legacy generated transfer notes. |
 | `src/components/DirectoryPanel.jsx`, `DirectorySelect.jsx`, `LoanEquipmentFields.jsx`, `IPAddressFields.jsx` | Reusable directory and loan form controls. Directory card button labels stay on one line. |
 | `src/lib/databaseLocations.js` | Immutable location normalization for browser cache, imports, restores, and state updates. |
@@ -562,7 +567,7 @@ Overview passes location selection from the location distribution chart and lege
 
 `LoanForm` uses the same schedule fields for primary and additional employee or business traveler cards. Each new card copies the primary location, start date, applicable due date, device request flags, accessory quantities, and other peripherals. Device asset numbers remain independently entered. Each card has independent identity, equipment and pickup fields. `POST /api/loans/batch-create` creates the records in one transaction. Retries use the same record IDs so a committed batch can be acknowledged without duplicating its records or ownership history.
 
-The Assignments & Pickups toolbar groups lifecycle tabs and actions in a wrapping flex row. `LoanTable` uses compact default column widths, reduced cell padding, and fine gridlines. Shared header separators resize columns by pointer or arrow keys. Native data tables start at their content width and measure the displayed columns before applying a colgroup on resize. Calendar day grids synchronize fixed column tracks between their headers and rows. Width adjustments apply across tabs while the page is open, and the table scrolls horizontally when needed. The Ready column uses the compact pickup readiness switch with an accessible name and on/off state. Sort buttons support keyboard input, and the active column shows the direction arrow. Missing timestamps appear as a dash, including missing `changedAt` values in the All records Last modified column. Expanded details show pickup by transfer and the outstanding equipment list. Returned equipment summaries in expanded details filter zero and blank values. Return forms use zero to record quantities not received.
+The Assignments & Pickups toolbar groups lifecycle tabs and actions in a wrapping flex row. `LoanTable` uses compact default column widths, reduced cell padding, and fine gridlines. Shared header separators resize columns by pointer or arrow keys. Native data tables start at their content width and measure the displayed columns before applying a colgroup on resize. Calendar day dialogs use the same native table and column sizing as other data tables. Equipment cells combine asset identifiers with nonzero quantities. The selected day stays in calendar state during editing and supplies the initial start date when creating a schedule from the day dialog. Width adjustments apply across tabs while the page is open, and the table scrolls horizontally when needed. The Ready column uses the compact pickup readiness switch with an accessible name and on/off state. Sort buttons support keyboard input, and the active column shows the direction arrow. Missing timestamps appear as a dash, including missing `changedAt` values in the All records Last modified column. Expanded details show pickup by transfer and the outstanding equipment list. Returned equipment summaries in expanded details filter zero and blank values. Return forms use zero to record quantities not received.
 
 `EditLoanForm` initializes the Picked up checkbox from the saved timestamp. Checking it fills the current local timestamp and enables the date fields. The edit request continues to use `pickupDate` for custody changes. A saved pickup on a returned or transferred record locks the checkbox while allowing timestamp corrections. When an active pickup is reverted, the server returns each issued device that still belongs to that custody record to IT and includes it in the edit response.
 

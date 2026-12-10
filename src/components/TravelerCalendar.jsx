@@ -1,13 +1,12 @@
-import CalendarPickedUpSection from './CalendarPickedUpSection';
-import CalendarPickupReadiness from './CalendarPickupReadiness';
+import CalendarDayFilters from './CalendarDayFilters';
+import CalendarDayScheduleTable from './CalendarDayScheduleTable';
+import CalendarMonthGrid from './CalendarMonthGrid';
 import CalendarNavigation from './CalendarNavigation';
-import CalendarWeekdays from './CalendarWeekdays';
 import { indexInOutSchedule, filterCalendarRecords } from '../lib/inOutSchedule.js';
 import CalendarVisibilityFilters from './CalendarVisibilityFilters';
 import { useCalendarVisibility } from '../hooks/useCalendarVisibility.js';
-import { canRecordReturn } from '../../shared/loanRules.js';
 import { useState, useMemo } from 'react';
-import { normalizeDateToIso, todayIso, readableLoanDate } from '../lib/utils';
+import { normalizeDateToIso, todayIso } from '../lib/utils';
 import { getLoanEndDate } from '../lib/loanEquipment';
 import Modal from './Modal';
 import { calendarMonthPrefix, formatCalendarDayTitle as formatDayTitle } from '../lib/calendarDates.js';
@@ -15,6 +14,7 @@ import { useCalendarMonth } from '../hooks/useCalendarMonth.js';
 
 export default function TravelerCalendar({
   travelers = [],
+  editingLoanId,
   onEditTraveler,
   onReturnTraveler,
   onRecordTraveler,
@@ -46,9 +46,9 @@ export default function TravelerCalendar({
     inIso: traveler.isReturned ? normalizeDateToIso(traveler.returnDate || traveler.returnedDate || getLoanEndDate(traveler)) : traveler.hasPickup || traveler.pickupDate ? normalizeDateToIso(getLoanEndDate(traveler)) : '',
   })), { hidePickedUp }), [travelers, hideReturned, hidePickedUp]);
   const returnType = (traveler) => traveler.isReturned ? 'returned' : traveler.isOverdue ? 'overdue' : 'returning';
+  const query = searchFilter.trim().toLowerCase();
   const matchesFilters = (traveler) => {
     if (selectedLocation !== 'ALL' && traveler.location !== selectedLocation) return false;
-    const query = searchFilter.trim().toLowerCase();
     return !query || [traveler.assignee, traveler.knoxId, traveler.assetCode, traveler.location].some((value) => String(value || '').toLowerCase().includes(query));
   };
   const selectedDayData = selectedDay ? {
@@ -60,6 +60,17 @@ export default function TravelerCalendar({
 
 
   const selectedReturns = (selectedDayData?.returning || []).filter((t) => dayModalFilter === 'all' || returnType(t) === dayModalFilter);
+  const dayOptions = selectedDayData ? [
+    { key: 'all', label: 'All', count: selectedDayData.incoming.length + selectedDayData.returning.length + selectedDayData.pickedUp.length },
+    { key: 'incoming', label: 'Scheduled departures', count: selectedDayData.incoming.length },
+    ...['returning', 'returned', 'overdue'].map((key) => ({
+      key,
+      label: { returning: 'Returning', returned: 'Returned', overdue: 'Overdue' }[key],
+      count: selectedDayData.returning.filter((loan) => returnType(loan) === key).length,
+    })),
+    ...(!hidePickedUp ? [{ key: 'pickedup', label: 'Picked up', count: selectedDayData.pickedUp.length }] : []),
+  ] : [];
+
 
   /* ── Monthly metrics ─────────────────────────────────────── */
   const monthStats = useMemo(() => {
@@ -185,7 +196,7 @@ export default function TravelerCalendar({
             <button
               type="button"
               className="button small-btn"
-              onClick={onRecordTraveler}
+              onClick={() => onRecordTraveler()}
               title="Record new business travel schedule"
             >
               + Add Traveler
@@ -217,426 +228,40 @@ export default function TravelerCalendar({
         )}
       </div>
 
-      {/* ── Calendar Grid ───────────────────────────────────── */}
-      <div className="calendar-grid-wrapper">
-        {/* Weekday Headers */}
-        <CalendarWeekdays />
+      <CalendarMonthGrid days={calendarDays} today={today} onOpenDay={handleOpenDay} getEvents={(date) => ({
+        outgoing: eventTypeFilter === 'all' || eventTypeFilter === 'incoming' ? (incomingByDate.get(date) || []).filter(matchesFilters) : [],
+        incoming: eventTypeFilter === 'incoming' || eventTypeFilter === 'pickedup' ? []
+          : (returningByDate.get(date) || []).filter((loan) => matchesFilters(loan) && (eventTypeFilter === 'all' || returnType(loan) === eventTypeFilter)),
+        pickedUp: eventTypeFilter === 'all' || eventTypeFilter === 'pickedup' ? (pickedUpByDate.get(date) || []).filter(matchesFilters) : [],
+      })} />
 
-        {/* 42-day Month Days Grid */}
-        <div className="calendar-days-grid">
-          {calendarDays.map((cell) => {
-            const isToday = cell.dateStr === today;
-            const query = searchFilter.toLowerCase().trim();
-            const filterFn = (t) => {
-              if (selectedLocation !== 'ALL' && t.location !== selectedLocation) return false;
-              if (query) {
-                const match =
-                  String(t.assignee || '').toLowerCase().includes(query) ||
-                  String(t.knoxId || '').toLowerCase().includes(query) ||
-                  String(t.assetCode || '').toLowerCase().includes(query) ||
-                  String(t.location || '').toLowerCase().includes(query);
-                if (!match) return false;
-              }
-              return true;
-            };
-
-            const pickedUpList = (pickedUpByDate.get(cell.dateStr) || []).filter(matchesFilters);
-            const showPickedUp = eventTypeFilter === 'all' || eventTypeFilter === 'pickedup';
-            const incomingList = (incomingByDate.get(cell.dateStr) || []).filter(filterFn);
-            const returningList = (returningByDate.get(cell.dateStr) || []).filter(filterFn).filter((t) => eventTypeFilter === 'all' || returnType(t) === eventTypeFilter);
-
-            const showIncoming = eventTypeFilter === 'all' || eventTypeFilter === 'incoming';
-            const showReturning = eventTypeFilter !== 'incoming' && eventTypeFilter !== 'pickedup';
-
-            const totalEvents = (showPickedUp ? pickedUpList.length : 0) +
-              (showIncoming ? incomingList.length : 0) +
-              (showReturning ? returningList.length : 0);
-
-            const hasOverdue = returningList.some((t) => t.isOverdue);
-
-            return (
-              <div
-                key={cell.dateStr}
-                className={`calendar-day-cell ${
-                  cell.isCurrentMonth ? 'current-month' : 'other-month'
-                } ${isToday ? 'is-today' : ''} ${hasOverdue ? 'has-overdue' : ''} ${
-                  totalEvents > 0 ? 'has-events' : ''
-                }`}
-                onClick={() => handleOpenDay(cell.dateStr)}
-                title={`Click to view schedule for ${cell.dateStr}`}
-              >
-                {/* Cell Header: Day Number + Quick Indicators */}
-                <div className="cal-day-header">
-                  <span className={`cal-day-number ${isToday ? 'today-pill' : ''}`}>
-                    {cell.dayNum}
-                  </span>
-
-                  {totalEvents > 0 && (
-                    <div className="cal-day-indicators">
-                      {showIncoming && incomingList.length > 0 && (
-                        <span
-                          className="cal-count-indicator incoming"
-                          title={`${incomingList.length} incoming traveler${incomingList.length === 1 ? '' : 's'}`}
-                        >
-                          ↓{incomingList.length}
-                        </span>
-                      )}
-                      {showReturning && returningList.length > 0 && (
-                        <span
-                          className={`cal-count-indicator returning ${hasOverdue ? 'alert' : ''}`}
-                          title={`${returningList.length} returning traveler${returningList.length === 1 ? '' : 's'}`}
-                        >
-                          ↑{returningList.length}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {/* Event Chips Container */}
-                <div className="cal-chips-container">
-                  {showPickedUp && pickedUpList.slice(0, 2).map((loan) => <div key={`pickedup-${loan.id}`} className="cal-chip returned-chip" title={`Picked up: ${loan.knoxId || loan.assignee} · ${loan.assetCode || 'No PC'}`}><span className="chip-icon">✓</span><span className="chip-name">Picked up · {loan.knoxId || loan.assignee}</span></div>)}
-                  {/* Incoming travelers list */}
-                  {showIncoming &&
-                    incomingList.slice(0, 2).map((t) => (
-                      <div
-                        key={`inc-${t.id}`}
-                        className="cal-chip incoming-chip"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleOpenDay(cell.dateStr);
-                        }}
-                        title={`Incoming: ${t.assignee} to ${t.location} (${t.assetCode})`}
-                      >
-                        <span className="chip-icon">📥</span>
-                        <span className="chip-name">{t.assignee}</span>
-                        {t.location && (
-                          <span className="chip-loc">• {t.location}</span>
-                        )}
-                      </div>
-                    ))}
-
-                  {/* Returning travelers list */}
-                  {showReturning &&
-                    returningList.slice(0, 2).map((t) => {
-                      const chipClass = t.isReturned
-                        ? 'returned-chip'
-                        : t.isOverdue
-                        ? 'overdue-chip'
-                        : 'returning-chip';
-                      const chipIcon = t.isReturned ? '✓' : t.isOverdue ? '⚠️' : '📤';
-                      return (
-                        <div
-                          key={`ret-${t.id}`}
-                          className={`cal-chip ${chipClass}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleOpenDay(cell.dateStr);
-                          }}
-                          title={`Returning: ${t.assignee} (${t.assetCode}) - ${t.tripStatus}`}
-                        >
-                          <span className="chip-icon">{chipIcon}</span>
-                          <span className="chip-name">{t.assignee}</span>
-                          <span className="chip-loc">• {t.assetCode}</span>
-                        </div>
-                      );
-                    })}
-
-                  {/* Overflow indicator if > 2 visible events */}
-                  {totalEvents > 2 && (
-                    <div className="cal-more-chip">
-                      +{totalEvents - 2} more schedule{totalEvents - 2 === 1 ? '' : 's'}
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* ── Day Details Modal ───────────────────────────────── */}
-      <Modal
-        open={selectedDayData !== null}
-        size="wide"
-        onClose={() => setSelectedDayData(null)}
-      >
-        {selectedDayData && (
-          <div className="day-schedule-modal">
-            <div className="day-schedule-header">
-              <div>
-                <h2>{formatDayTitle(selectedDayData.dateStr)}</h2>
-                <p className="modal-intro" style={{ margin: '4px 0 0 0' }}>
-                  Business traveler arrivals, departures, and equipment custody schedule for this date.
-                </p>
-              </div>
-
-              <div className="day-modal-stats">
-                <span className="cal-stat-badge incoming-badge">
-                  📥 {selectedDayData.incoming.length} Incoming
-                </span>
-                <span className="cal-stat-badge returning-badge">
-                  📤 {selectedDayData.returning.filter((t) => returnType(t) === 'returning').length} Returning
-                </span>
-              </div>
-            </div>
-
-            <div className="day-modal-stats">{['returned', 'overdue'].map((type) => <span key={type} className="cal-stat-badge">{type === 'returned' ? 'Returned' : 'Overdue'}: {selectedDayData.returning.filter((t) => returnType(t) === type).length}</span>)}</div>
+      {selectedDayData && (
+        <Modal open={!editingLoanId} size="wide" className="day-schedule-modal" onClose={() => setSelectedDayData(null)}>
+          <header className="day-modal-header">
+            <h2 className="day-modal-title">{formatDayTitle(selectedDayData.dateStr)}</h2>
+            <CalendarDayFilters value={dayModalFilter} onChange={setDayModalFilter} options={dayOptions} />
+          </header>
+          <div className="day-modal-toolbar">
             <CalendarVisibilityFilters hideReturned={hideReturned} setHideReturned={setHideReturned} hidePickedUp={hidePickedUp} setHidePickedUp={setHidePickedUp} />
-
-
-            {/* Sub-filter tabs inside modal */}
-            <div className="loan-tabs" style={{ marginTop: '14px', marginBottom: '16px' }}>
-              {!hidePickedUp && <button type="button" className={`loan-tab ${dayModalFilter === 'pickedup' ? 'active' : ''}`} onClick={() => setDayModalFilter('pickedup')}>Picked up ({selectedDayData.pickedUp.length})</button>}
-              <button
-                type="button"
-                className={`loan-tab ${dayModalFilter === 'all' ? 'active' : ''}`}
-                onClick={() => setDayModalFilter('all')}
-              >
-                All Schedules ({selectedDayData.incoming.length + selectedDayData.returning.length + selectedDayData.pickedUp.length})
-              </button>
-              <button
-                type="button"
-                className={`loan-tab ${dayModalFilter === 'incoming' ? 'active' : ''}`}
-                onClick={() => setDayModalFilter('incoming')}
-              >
-                📥 Incoming Departures ({selectedDayData.incoming.length})
-              </button>
-              <button
-                type="button"
-                className={`loan-tab ${dayModalFilter === 'returning' ? 'active' : ''}`}
-                onClick={() => setDayModalFilter('returning')}
-              >
-                📤 Returning ({selectedDayData.returning.filter((t) => returnType(t) === 'returning').length})
-              </button>
-            </div>
-
-            <div className="loan-tabs">{['returned', 'overdue'].map((type) => <button type="button" key={type} className={`loan-tab ${dayModalFilter === type ? 'active' : ''}`} onClick={() => setDayModalFilter(type)}>{type === 'returned' ? 'Returned' : 'Overdue'} ({selectedDayData.returning.filter((t) => returnType(t) === type).length})</button>)}</div>
-            {!hidePickedUp && (dayModalFilter === 'all' || dayModalFilter === 'pickedup') && <CalendarPickedUpSection records={selectedDayData.pickedUp} onEdit={onEditTraveler ? (id) => { setSelectedDayData(null); onEditTraveler(id); } : undefined} />}
-            {onRecordTraveler && <div className="calendar-day-add-action"><button type="button" className="button small-btn" onClick={() => { setSelectedDayData(null); onRecordTraveler(selectedDayData.dateStr); }}>+ Schedule Traveler</button></div>}
-            {/* Empty state for the selected day */}
-            {selectedDayData.incoming.length === 0 && selectedDayData.returning.length === 0 && selectedDayData.pickedUp.length === 0 && (
-              <div className="empty" style={{ padding: '36px 12px' }}>
-                <p>No business traveler arrivals or returns recorded on {selectedDayData.dateStr}.</p>
-              </div>
-            )}
-
-            {dayModalFilter !== 'all' && dayModalFilter !== 'incoming' && dayModalFilter !== 'pickedup' && selectedReturns.length === 0 && <p className="empty">No {dayModalFilter} records for this date.</p>}
-            {/* 1. Incoming Travelers Section */}
-            {(dayModalFilter === 'all' || dayModalFilter === 'incoming') &&
-              selectedDayData.incoming.length > 0 && (
-                <div className="day-schedule-section">
-                  <div className="section-title-row incoming-header">
-                    <h4>📥 Incoming Business Travelers (Trip Start / Pickup)</h4>
-                    <span className="count-tag">{selectedDayData.incoming.length} personnel</span>
-                  </div>
-
-                  <div className="schedule-cards-grid">
-                    {selectedDayData.incoming.map((t) => (
-                      <div key={`modal-inc-${t.id}`} className="schedule-card incoming-card">
-                        <div className="card-top-row">
-                          <div>
-                            <strong className="traveler-name">{t.assignee}</strong>
-                            {t.knoxId && (
-                              <code className="knox-tag" style={{ marginLeft: '6px' }}>
-                                {t.knoxId}
-                              </code>
-                            )}
-                          </div>
-                          {t.tripStatus !== 'Scheduled' && (<span
-                            className={`status ${
-                              t.tripStatus === 'In Field'
-                                ? 'status-warning'
-                                : t.tripStatus === 'Overdue'
-                                ? 'status-danger'
-                                : t.tripStatus === 'Scheduled'
-                                ? 'status-available'
-                                : 'status-archived'
-                            }`}
-                          >
-                            {t.tripStatus}
-                          </span>)}
-                        </div>
-
-                        <CalendarPickupReadiness loan={t} />
-                        <div className="card-detail-grid">
-                          <div>
-                            <span className="detail-label">Destination:</span>
-                            <strong className="detail-value">📍 {t.location}</strong>
-                          </div>
-                          <div>
-                            <span className="detail-label">Asset Number:</span>
-                            <strong className="detail-value">{t.assetCode}</strong>
-                          </div>
-                          <div>
-                            <span className="detail-label">Start / Pickup:</span>
-                            <span className="detail-value">
-                              {readableLoanDate(t.startDate || t.pickupDate || t.loanDate)}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="detail-label">Scheduled Due:</span>
-                            <span className="detail-value">
-                              {readableLoanDate(getLoanEndDate(t))}
-                            </span>
-                          </div>
-                          {t.ip && (
-                            <div>
-                              <span className="detail-label">Knox IP:</span>
-                              <code className="detail-value" style={{ color: 'var(--blue)' }}>
-                                {t.ip}
-                              </code>
-                            </div>
-                          )}
-                          {t.accessoryCount > 0 && (
-                            <div>
-                              <span className="detail-label">Accessories:</span>
-                              <span className="detail-value">+{t.accessoryCount} items</span>
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="card-action-row">
-                          {onEditTraveler && (
-                            <button
-                              type="button"
-                              className="text-button"
-                              onClick={() => {
-                                setSelectedDayData(null);
-                                onEditTraveler(t.id);
-                              }}
-                            >
-                              ✎ Edit Details
-                            </button>
-                          )}
-                          {!t.isReturned && canRecordReturn(t) && onReturnTraveler && (
-                            <button
-                              type="button"
-                              className="button secondary small-btn"
-                              onClick={() => {
-                                setSelectedDayData(null);
-                                onReturnTraveler(t);
-                              }}
-                            >
-                              ↙ Record Return
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-            {/* 2. Returning Travelers Section */}
-            {dayModalFilter !== 'incoming' && dayModalFilter !== 'pickedup' &&
-              selectedReturns.length > 0 && (
-                <div className="day-schedule-section" style={{ marginTop: '20px' }}>
-                  <div className="section-title-row returning-header">
-                    <h4>{dayModalFilter === 'returned' ? 'Returned' : dayModalFilter === 'overdue' ? 'Overdue' : dayModalFilter === 'returning' ? 'Returning' : 'Equipment Returns'}</h4>
-                    <span className="count-tag">{selectedReturns.length} personnel</span>
-                  </div>
-
-                  <div className="schedule-cards-grid">
-                    {selectedReturns.map((t) => (
-                      <div
-                        key={`modal-ret-${t.id}`}
-                        className={`schedule-card returning-card ${t.isOverdue ? 'card-overdue' : ''} ${
-                          t.isReturned ? 'card-returned' : ''
-                        }`}
-                      >
-                        <div className="card-top-row">
-                          <div>
-                            <strong className="traveler-name">{t.assignee}</strong>
-                            {t.knoxId && (
-                              <code className="knox-tag" style={{ marginLeft: '6px' }}>
-                                {t.knoxId}
-                              </code>
-                            )}
-                          </div>
-                          <span
-                            className={`status ${
-                              t.isReturned
-                                ? 'status-archived'
-                                : t.isOverdue
-                                ? 'status-danger'
-                                : 'status-warning'
-                            }`}
-                          >
-                            {t.isReturned ? 'Returned' : t.isOverdue ? 'Overdue Return' : 'Due for Return'}
-                          </span>
-                        </div>
-
-                        <div className="card-detail-grid">
-                          <div>
-                            <span className="detail-label">Returning from:</span>
-                            <strong className="detail-value">📍 {t.location}</strong>
-                          </div>
-                          <div>
-                            <span className="detail-label">Asset Number to Return:</span>
-                            <strong className="detail-value">{t.assetCode}</strong>
-                          </div>
-                          <div>
-                            <span className="detail-label">Due Date:</span>
-                            <span className="detail-value">
-                              {readableLoanDate(getLoanEndDate(t))}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="detail-label">Status Summary:</span>
-                            <span className="detail-value">
-                              {t.isReturned
-                                ? `Returned on ${readableLoanDate(t.returnDate || t.returnedDate)}`
-                                : t.remainingText || 'Active in Field'}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="card-action-row">
-                          {onEditTraveler && (
-                            <button
-                              type="button"
-                              className="text-button"
-                              onClick={() => {
-                                setSelectedDayData(null);
-                                onEditTraveler(t.id);
-                              }}
-                            >
-                              ✎ Edit Details
-                            </button>
-                          )}
-                          {!t.isReturned && canRecordReturn(t) && onReturnTraveler && (
-                            <button
-                              type="button"
-                              className="button secondary small-btn"
-                              style={{ background: '#0284c7', color: 'white', borderColor: '#0284c7' }}
-                              onClick={() => {
-                                setSelectedDayData(null);
-                                onReturnTraveler(t);
-                              }}
-                            >
-                              ↙ Confirm Return to IT
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-            <div className="form-actions" style={{ marginTop: '20px' }}>
-              <button
-                type="button"
-                className="button ghost"
-                onClick={() => setSelectedDayData(null)}
-              >
-                Close
-              </button>
-            </div>
+            {onRecordTraveler && <button className="button small-btn" type="button" onClick={() => {
+              setSelectedDayData(null);
+              onRecordTraveler(selectedDayData.dateStr);
+            }}>+ Schedule Traveler</button>}
           </div>
-        )}
-      </Modal>
+          <div className="day-modal-content-stream">
+            {(dayModalFilter === 'all' || dayModalFilter === 'pickedup') && (
+              <CalendarDayScheduleTable title="Picked up" kind="pickup" records={selectedDayData.pickedUp} showIp onEdit={onEditTraveler} />
+            )}
+            {(dayModalFilter === 'all' || dayModalFilter === 'incoming') && (
+              <CalendarDayScheduleTable title="Scheduled departures" kind="checkout" records={selectedDayData.incoming} showIp onEdit={onEditTraveler} />
+            )}
+            <CalendarDayScheduleTable title="Equipment returns" kind="return" records={selectedReturns} showIp
+              onEdit={onEditTraveler}
+              onReturn={onReturnTraveler && ((loan) => { setSelectedDayData(null); onReturnTraveler(loan); })} />
+            {!dayOptions.find(({ key }) => key === dayModalFilter)?.count && <p className="empty">No schedules match this view.</p>}
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }

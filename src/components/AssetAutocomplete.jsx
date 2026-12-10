@@ -174,6 +174,7 @@ export default function AssetAutocomplete({
         handleSelectCustom();
       }
     } else if (e.key === 'Escape') {
+      e.preventDefault();
       setIsOpen(false);
     }
   };

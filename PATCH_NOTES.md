@@ -6,6 +6,14 @@ This file is generated from [`src/data/patchHistory.js`](src/data/patchHistory.j
 
 The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.37.2] — 2026-12-09
+
+### Compact Workspace and Shared Schedule Tables
+
+Use compact spreadsheet tables in both calendars, prefill new schedules from a selected day, and return to that day after editing. Group asset search and column controls, improve keyboard navigation, and share route definitions, pickup components, and SQLite schema setup.
+
+---
+
 ## [1.37.1] — 2026-12-09
 
 ### Keep Directory Button Labels Together

@@ -1,15 +1,31 @@
-import { ensureLoanActivity, withActivityActor } from '../server/lib/assetActivity.js';
+import { withActivityActor } from '../server/lib/assetActivity.js';
 import { ensureDepartmentDirectory } from '../server/lib/departmentDirectory.js';
+import { ensureInventorySchema } from '../server/db/schema.js';
 import { reconcileAssetWithLoans } from '../src/lib/assetIntegrity.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { registerHooks } from 'node:module';
-import { readFileSync } from 'node:fs';
 import { ensureAssetDateColumns } from '../server/lib/assetDates.js';
 import { getAssetDateError, normalizeAssetDate, formatAssetDate } from '../shared/assetDates.js';
 import { parseAssetRows, assetsToRows } from '../src/lib/assetExcel.js';
 import { parseEquipmentsText } from '../src/lib/txtImport.js';
+
+function assertOutstandingAccessory(loans, completedId, accessory) {
+  const completed = loans.find((loan) => loan.id === completedId);
+  assert.equal(completed.status, 'Returned');
+  assert.equal(completed.returnStatus, 'Complete');
+  const remaining = loans.find((loan) => loan.id === completed.returnRemainingId);
+  assert.ok(remaining, 'Expected a linked outstanding record');
+  assert.equal(remaining.returnParentId, completed.id);
+  assert.ok(remaining.returnGroupId);
+  assert.equal(remaining.returnGroupId, completed.returnGroupId);
+  assert.equal(remaining.equipment[accessory], '1');
+  assert.ok(!remaining.assetCode && !remaining.equipment.Laptop);
+  assert.ok(!remaining.returnDate && !remaining.returnedDate);
+  return completed;
+}
 
 test('asset date schema upgrade preserves existing purchase dates and is repeatable', () => {
   const db = new DatabaseSync(':memory:');
@@ -79,15 +95,8 @@ test('asset routes persist lifecycle dates through editing and exchange', async 
     return next(url, context);
   } });
   try {
-    const schema = readFileSync(new URL('../server/db/database.js', import.meta.url), 'utf8');
-    for (const table of ['assets', 'ownership_history', 'employees', 'loans']) {
-      const sql = schema.match(new RegExp(`CREATE TABLE IF NOT EXISTS ${table} \\([\\s\\S]*?\\);`))[0];
-      db.exec(sql);
-    }
-    db.exec('CREATE TABLE locations (id TEXT, name TEXT); CREATE TABLE departments (id TEXT PRIMARY KEY, name TEXT UNIQUE); CREATE TABLE transfer_reasons (reason TEXT, created_at TEXT)');
-    ensureAssetDateColumns(db);
+    ensureInventorySchema(db);
     ensureDepartmentDirectory(db);
-    ensureLoanActivity(db);
     const { assetsRouter } = await import('../server/routes/assets.js');
     const { exchangeRouter } = await import('../server/routes/exchange.js');
     const invoke = (router, method, path, body, params = {}, expectedStatus) => {
@@ -154,7 +163,6 @@ test('asset routes persist lifecycle dates through editing and exchange', async 
       assert.deepEqual(submit([first, second], 200), saved);
       assert.equal(db.prepare("SELECT COUNT(*) AS count FROM ownership_history WHERE asset_code = 'GROUP-PC' AND new_owner = 'Group First'").get().count, 1);
     });
-    db.exec('CREATE TABLE import_backups (id TEXT, snapshot_json TEXT, description TEXT, created_at TEXT)');
     db.prepare('INSERT INTO import_backups VALUES (?, ?, ?, ?)').run('restore', JSON.stringify(exported.db), 'Date test backup', '2026-11-04');
     invoke(exchangeRouter, 'post', '/revert', { snapshotId: 'restore' });
     const restored = db.prepare("SELECT * FROM assets WHERE id = 'pc'").get();
@@ -205,10 +213,9 @@ test('asset routes persist lifecycle dates through editing and exchange', async 
       assert.equal(history.previousOwner, 'Holder Return Test');
       assert.equal(history.newOwner, 'IT Department');
       assert.ok(history.date);
-      assert.equal(result.loans[0].returnedEquipment.Laptop, 'RETURN-PC');
-      assert.equal(result.loans[0].returnedEquipment.Keyboard, undefined);
-      assert.equal(result.loans[0].returnStatus, 'Partial');
-      assert.equal(result.loans[0].status, 'Returned');
+      const completed = assertOutstandingAccessory(result.loans, 'return-linked', 'Keyboard');
+      assert.equal(completed.returnedEquipment.Laptop, 'RETURN-PC');
+      assert.equal(completed.returnedEquipment.Keyboard, undefined);
       invoke(assetsRouter, 'put', '/:id', { owner: '' }, { id: 'holder-return' });
       assert.equal(db.prepare("SELECT COUNT(*) AS count FROM ownership_history WHERE asset_code = 'RETURN-PC' AND reason = 'Returned to IT Department'").get().count, 1);
     });
@@ -247,13 +254,12 @@ test('asset routes persist lifecycle dates through editing and exchange', async 
       const exported = invoke(exchangeRouter, 'get', '/export', {}).db;
       for (const id of ['repair-single', 'repair-bulk']) {
         const asset = exported.assets.find((row) => row.id === id);
-        const loan = exported.loans.find((row) => row.id === id + '-loan');
+        const loan = assertOutstandingAccessory(exported.loans, id + '-loan', 'Mouse');
         assert.equal(asset.owner, 'IT Department');
         assert.equal(asset.status, 'Under repair');
         assert.equal(asset.location, 'service center');
         assert.equal(asset.department, '');
         assert.equal(loan.returnedEquipment.Laptop, id);
-        assert.equal(loan.returnStatus, 'Partial');
         assert.equal(loan.returnedEquipment.Mouse, undefined);
         assert.equal(asset.ownershipHistory[0].newOwner, 'IT Department');
         assert.equal(reconcileAssetWithLoans(asset, exported.loans).owner, 'IT Department');
@@ -434,8 +440,8 @@ test('asset routes persist lifecycle dates through editing and exchange', async 
       assert.equal(result.asset.location, 'IT Office');
       const returned = result.asset.ownershipHistory.find((entry) => entry.date === timestamp);
       assert.equal(returned.newOwner, 'IT Department');
-      assert.equal(result.loans[0].returnStatus, 'Partial');
-      assert.equal(result.loans[0].returnedEquipment.Laptop, 'BLANK-TRANSFER');
+      const completed = assertOutstandingAccessory(result.loans, 'blank-transfer-loan', 'Keyboard');
+      assert.equal(completed.returnedEquipment.Laptop, 'BLANK-TRANSFER');
       invoke(assetsRouter, 'post', '/:id/transfer', { newOwner: 'Other', date: 'now()' }, { id: 'blank-transfer' }, 400);
       assert.equal(db.prepare('SELECT owner FROM assets WHERE id = ?').get('blank-transfer').owner, 'IT Department');
     });
@@ -445,9 +451,9 @@ test('asset routes persist lifecycle dates through editing and exchange', async 
       invoke(loansRouter, 'post', '/', { id: 'standalone-loan', assetCode: 'STANDALONE', knoxId: 'old.holder', assignee: 'Old Holder', pickupDate: '2026-11-01', equipment: { Laptop: 'STANDALONE', Mouse: '1' } });
       const result = invoke(assetsRouter, 'post', '/:id/transfer', { newOwner: 'New Holder', department: 'IT', location: 'Stack', reason: 'Reassignment', date: '2026-11-10 10:15:00' }, { id: 'standalone-transfer' });
       assert.equal(result.asset.owner, 'New Holder');
-      assert.equal(result.loans[0].returnedEquipment.Laptop, 'STANDALONE');
-      assert.equal(result.loans[0].returnStatus, 'Partial');
-      assert.equal(result.loans[0].returnedEquipment.Mouse, undefined);
+      const completed = assertOutstandingAccessory(result.loans, 'standalone-loan', 'Mouse');
+      assert.equal(completed.returnedEquipment.Laptop, 'STANDALONE');
+      assert.equal(completed.returnedEquipment.Mouse, undefined);
       // Read the database again, as a browser reload does. No PUT /assets call.
       const exported = invoke(exchangeRouter, 'get', '/export', {}).db;
       const saved = exported.assets.find((asset) => asset.id === 'standalone-transfer');

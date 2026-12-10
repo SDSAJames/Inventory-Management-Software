@@ -1,11 +1,8 @@
-import { useState, createContext, useContext, lazy, Suspense, useLayoutEffect, useRef } from 'react';
+import { useState, lazy, Suspense, useLayoutEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import TopBar from './TopBar';
 const PatchHistoryModal = lazy(() => import('./PatchHistoryModal'));
-
-export const PatchHistoryContext = createContext(() => {});
-export const usePatchHistoryModal = () => useContext(PatchHistoryContext);
 
 export default function AppShell({ children }) {
   const { pathname } = useLocation();
@@ -25,16 +22,18 @@ export default function AppShell({ children }) {
   }, [pathname]);
 
   return (
-    <PatchHistoryContext.Provider value={openPatchHistory}>
-      <div className="app-shell">
-        <Sidebar onOpenPatchHistory={openPatchHistory} />
-        <main className="main-content" ref={mainRef}>
-          <TopBar />
-          <div id="appView">{children}</div>
-        </main>
+    <div className="app-shell">
+      <a className="skip-workspace-nav" href="#appView" onClick={(event) => {
+        event.preventDefault();
+        document.getElementById('appView')?.focus();
+      }}>Skip to page content</a>
+      <Sidebar onOpenPatchHistory={openPatchHistory} />
+      <main className="main-content" ref={mainRef}>
+        <TopBar />
+        <div id="appView" tabIndex={-1}>{children}</div>
+      </main>
 
-        {showPatchHistory && <Suspense fallback={null}><PatchHistoryModal open onClose={() => setShowPatchHistory(false)} /></Suspense>}
-      </div>
-    </PatchHistoryContext.Provider>
+      {showPatchHistory && <Suspense fallback={null}><PatchHistoryModal open onClose={() => setShowPatchHistory(false)} /></Suspense>}
+    </div>
   );
 }
