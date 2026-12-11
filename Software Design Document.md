@@ -2,10 +2,10 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Document Version** | **v1.37.5** |
+| **Document Version** | **v1.38.0** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Document Status** | Approved / Production Specification |
-| **Release Date** | December 10, 2026 |
+| **Release Date** | December 11, 2026 |
 | **Target Environment** | Corporate Intranet Server (Multi-Host Network Deployment) |
 | **Tech Stack** | Node.js 22+, Express 5, SQLite (`node:sqlite`), React 19, Vite 6, React Router 7, Vanilla CSS |
 | **Related Documents** | [Technical Specification.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/Technical%20Specification.md), [PATCH_NOTES.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/PATCH_NOTES.md) |
@@ -406,6 +406,8 @@ The MES page adds Assets and Location views over the same filtered inventory. Lo
 
 Asset creation and editing reuse the editable Directory department selector, including typing to filter, keyboard selection, retained custom values and the existing add-to-Directory action. The same asset dialog serves both registers.
 
+New asset drafts suggest the next number for the selected category. Selecting a different category refreshes the suggestion until the operator edits the number.
+
 ### Register filters
 
 Assets and MES display the selected Category and Status in compact dropdowns. Active filters use a tinted background. When a filterable column is hidden or MES is grouped by location, its dropdown appears beside search. Category choices come from Directory and the current register, with counts calculated before search and status filtering. Distinct Laptop categories and unused Directory choices remain available.
@@ -478,4 +480,4 @@ In & Out and Business Travelers calendars share the same visibility controls and
 
 ## 9. Version Control & History
 
-Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.37.5**.
+Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.38.0**.

@@ -162,7 +162,7 @@ export function DbProvider({ children }) {
 
   /* ── Asset operations ───────────────────────────── */
 
-  const addAsset = useCallback((asset) => {
+  const addAsset = useCallback(async (asset) => {
     const validated = validateAssetStatus(asset);
     const initialHistory = validated.owner
       ? [createOwnershipEntry({ previousOwner: 'None', newOwner: validated.owner, reason: validated.owner === DEFAULT_OWNER ? 'IT custody recorded' : 'Initial assignment' })]
@@ -173,9 +173,12 @@ export function DbProvider({ children }) {
       ownershipHistory: validated.ownershipHistory || initialHistory,
       updated: todayIso(),
     };
-    setDb((prev) => ({ ...prev, assets: [newAsset, ...prev.assets] }));
-    api.assets.create(newAsset).then((result) => setDb((previous) => ({ ...previous, assets: applyAssetActivity(previous.assets, [result.asset]) }))).catch((err) => console.warn('Could not sync asset to server:', err.message));
-  }, []);
+    const { asset: savedAsset } = await api.assets.create(newAsset);
+    setDb((previous) => ({
+      ...previous,
+      assets: [{ ...newAsset, ...savedAsset }, ...previous.assets.filter((item) => item.id !== newAsset.id)],
+    }));
+  }, [setDb]);
 
   const updateAsset = useCallback(async (id, changes) => {
     const result = await api.assets.update(id, changes);

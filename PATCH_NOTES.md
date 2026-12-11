@@ -6,6 +6,14 @@ This file is generated from [`src/data/patchHistory.js`](src/data/patchHistory.j
 
 The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.38.0] — 2026-12-11
+
+### Suggest the Next Asset Number by Category
+
+Prefill Add asset with the next available number in the selected category. Keep manually entered numbers and show save conflicts in the form.
+
+---
+
 ## [1.37.5] — 2026-12-10
 
 ### Compact Overview Quick Actions

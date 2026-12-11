@@ -1,4 +1,4 @@
-# StarPlus Energy Asset Management System (v1.37.5)
+# StarPlus Energy Asset Management System (v1.38.0)
 
 > **High-reliability IT equipment asset index and custody management portal.**  
 > Built for StarPlus Energy operations deployed on a corporate intranet server, accessible by workstations across the company network with centralized SQLite database persistence, tab-delimited TXT data import (extracted from Excel), 1:1 Excel XLSX export interoperability, and real-time state synchronization.
@@ -44,6 +44,8 @@ The **StarPlus Energy Asset Management System (SPE-AMS)** serves as the central 
 ---
 
 ## Application Views
+
+In **Add asset**, the selected category suggests the next number. For example, if the highest monitor number is SPE-6549, the form suggests SPE-6550. You can type your own asset number.
 
 The compact sidebar leaves more room for records and becomes a horizontal navigation bar on phones. Use Tab to reach the skip link or to move through dialogs. Close a dialog with Escape to return focus to its opener when the control is still available.
 

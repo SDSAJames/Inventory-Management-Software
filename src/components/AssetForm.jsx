@@ -35,7 +35,7 @@ export default function AssetForm({ assetId, onClose, onOpenChangeOwner, default
     [employee.name, employee.knoxId].includes(existing?.owner))?.knoxId || '';
 
   const makeBlank = () => ({
-    code: nextAssetCode(db.assets.length),
+    code: null,
     name: '',
     category: defaultCategory,
     model: '',
@@ -58,6 +58,7 @@ export default function AssetForm({ assetId, onClose, onOpenChangeOwner, default
     forceFields: (previous, next) => previous && previous.owner !== next.owner
       ? ['owner', 'status', 'location', 'department', 'issuedName', 'issuedDate'] : [],
   });
+  const assetNumber = form.code ?? (existing ? '' : nextAssetCode(db.assets, form.category));
 
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
@@ -150,7 +151,7 @@ export default function AssetForm({ assetId, onClose, onOpenChangeOwner, default
     const dateError = getAssetDateError(form, ASSET_DATE_FORMAT);
     if (dateError) { setSubmitError(dateError); toast(dateError); return; }
 
-    const code = String(form.code || '').trim();
+    const code = assetNumber.trim();
 
     const newErrors = {};
     if (!code) newErrors.code = 'Asset number is required';
@@ -260,7 +261,7 @@ export default function AssetForm({ assetId, onClose, onOpenChangeOwner, default
               </label>
               <input
                 id="code"
-                value={form.code}
+                value={assetNumber}
                 onChange={set('code')}
                 className={errors.code ? 'input-error-red' : ''}
                 placeholder="e.g. SPE-1001"

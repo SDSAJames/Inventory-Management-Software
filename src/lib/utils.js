@@ -2,6 +2,7 @@ import { getLoanEndDate, tracksEndDate } from './loanEquipment.js';
 import { isLoanReturned } from '../../shared/loanRules.js';
 import { excelSerialDate } from './spreadsheetValues.js';
 import { formatCalendarDateTime } from '../../shared/dateTime.js';
+import { assetCategoryKey } from './assetCategoryOptions.js';
 export { dateTimeInputValue } from '../../shared/dateTime.js';
 export { isLoanReturned } from '../../shared/loanRules.js';
 
@@ -150,9 +151,36 @@ export function greetingTitle() {
   return 'Operations Dashboard';
 }
 
-/** Generate a new asset code based on the current year and asset count. */
-export function nextAssetCode(assetCount) {
-  return `AST-${new Date().getFullYear()}-${String(assetCount + 1).padStart(3, '0')}`;
+/** Continue the selected category's highest numbered asset, preserving its format. */
+export function nextAssetCode(assets, category) {
+  const categoryKey = assetCategoryKey(category);
+  const usedCodes = new Set();
+  let last = null;
+
+  for (const asset of assets) {
+    const code = String(asset.code ?? '').trim();
+    usedCodes.add(code.toLowerCase());
+    if (assetCategoryKey(asset.category) !== categoryKey) continue;
+
+    const parts = /^(.*?)(\d+)([a-z]*)$/i.exec(code);
+    if (!parts) continue;
+    const [, prefix, digits, suffix] = parts;
+    const number = BigInt(digits);
+    if (!last || number > last.number || (number === last.number && code > last.code)) {
+      last = { code, prefix, number, width: digits.length, suffix };
+    }
+  }
+
+  const { prefix, number, width, suffix } = last ?? {
+    prefix: `AST-${new Date().getFullYear()}-`, number: BigInt(assets.length), width: 3, suffix: '',
+  };
+  let next = number + 1n;
+  let candidate = `${prefix}${String(next).padStart(width, '0')}${suffix}`;
+  while (usedCodes.has(candidate.toLowerCase())) {
+    next += 1n;
+    candidate = `${prefix}${String(next).padStart(width, '0')}${suffix}`;
+  }
+  return candidate;
 }
 
 /** Validate an IP octet (0–255 numeric string). */

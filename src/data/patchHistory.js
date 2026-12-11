@@ -8,6 +8,14 @@ import { APP_VERSION } from '../lib/constants.js';
 export const PATCH_HISTORY = [
   {
     version: APP_VERSION,
+    date: '2026-12-11',
+    title: 'Suggest the Next Asset Number by Category',
+    tag: 'Minor',
+    type: 'minor',
+    summary: 'Prefill Add asset with the next available number in the selected category. Keep manually entered numbers and show save conflicts in the form.',
+  },
+  {
+    version: '1.37.5',
     date: '2026-12-10',
     title: 'Compact Overview Quick Actions',
     tag: 'Patch',

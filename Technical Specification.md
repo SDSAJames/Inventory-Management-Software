@@ -2,10 +2,10 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Specification Version** | **v1.37.5** |
+| **Specification Version** | **v1.38.0** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Specification Status** | Approved / Production Architecture |
-| **Release Date** | December 10, 2026 |
+| **Release Date** | December 11, 2026 |
 | **Target Runtime** | Corporate Intranet Server & Modern Browsers (Chromium 100+, Firefox 100+, Safari 16+) |
 | **Source Repository** | [Inventory-Management-Software](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software) |
 | **Related Documents** | [Software Design Document.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/Software%20Design%20Document.md), [PATCH_NOTES.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/PATCH_NOTES.md) |
@@ -548,6 +548,8 @@ Checkbox-origin gestures: AssetTable identifies data-row-selection inputs as val
 The shared `departmentDirectoryNames` collector merges explicit Directory names with saved record departments and sorts/deduplicates them. DbProvider applies it on initial cache load and every shared state update, making choices visible immediately across modules. Directory department rows also show assignment/pickup history counts and mark historical or employee references In use. Tests cover legacy backfill, transactional rollback, duplicate prevention, history-only protection, pickup-to-export linking and restore under unique department constraints.
 
 AssetRegisterTable enables the serial and department columns and the Columns menu in Assets, MES, and MES location drilldowns. AssetTable uses the same visible-column list for headers and cells. Hiding the active sort column restores the default asset-number sort.
+
+AssetForm increments the largest final numeric sequence in the selected category, preserving its prefix, zero padding, and letter suffix. It skips asset numbers already used anywhere in the inventory and uses the year-based AST format when the category has no numbered records. Asset creation waits for server confirmation so a duplicate number reported at save time leaves the form open.
 
 ### Asset activity and Overview presentation
 

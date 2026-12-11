@@ -30,6 +30,7 @@ function harness(database = {}, { effects = false, createBatch = (loans) => loan
     },
   };
   const context = { db, updateAsset: (...args) => calls.push(['asset-edit', ...args]), verifyAndSyncAssets() {}, addLoan: (...args) => calls.push(['create', ...args]), updateLoan: (...args) => calls.push(['edit', ...args]), returnLoan: (...args) => calls.push(['return', ...args]),
+    addAsset: (asset) => calls.push(['asset-add', asset]),
     addLoans: async (loans) => { calls.push(['create-batch', loans]); return createBatch(loans); } };
   function load(relative) {
     const file = path.resolve(relative);
@@ -509,6 +510,29 @@ test('MES location tab retains register scope and the category filter', () => {
   assert.deepEqual(locations(render()), ['Stack', 'Storage']);
 });
 
+
+test('new asset numbers follow the selected category and preserve manually entered numbers', async () => {
+  const app = harness({ assets: [
+    { id: 'monitor', category: 'Monitor', code: 'SPE-6549' },
+    { id: 'older-monitor', category: 'monitor ', code: 'SPE-1111' },
+    { id: 'laptop', category: 'Laptop', code: 'SPE-0042A' },
+    { id: 'other', category: 'Printer', code: 'spe-0043a' },
+  ] });
+  const render = () => nodes(app.render('AssetForm', { onClose() {} }));
+  const field = (id) => render().find((node) => node.props.id === id);
+  const change = (id, value) => field(id).props.onChange({ target: { value } });
+
+  assert.equal(field('code').props.value, 'SPE-0044A');
+  change('category', 'Monitor');
+  assert.equal(field('code').props.value, 'SPE-6550');
+  await render().find((node) => node.type === 'form').props.onSubmit({ preventDefault() {} });
+  assert.equal(app.calls.find(([action]) => action === 'asset-add')[1].code, 'SPE-6550');
+  change('category', 'Unnumbered');
+  assert.match(field('code').props.value, /^AST-\d{4}-005$/);
+  change('code', 'CUSTOM-1');
+  change('category', 'Laptop');
+  assert.equal(field('code').props.value, 'CUSTOM-1');
+});
 
 test('asset department supports typing, keyboard selection, clearing and saving directory choices', async () => {
   const app = harness({ departments: ['Operations', 'Engineering', 'Finance'], assets: [{ id: 'one', code: 'AST-1', category: 'Laptop', owner: 'person', status: 'Assigned', department: 'Legacy team' }] });
