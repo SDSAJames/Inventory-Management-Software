@@ -10,7 +10,7 @@ import { useState, useMemo } from 'react';
 import { todayIso } from "../lib/utils";
 import { getLoanEndDate } from "../lib/loanEquipment";
 import Modal from './Modal';
-import { calendarMonthPrefix, formatCalendarDayTitle as formatDayTitle } from '../lib/calendarDates.js';
+import { CHECKOUT_ARROW, RETURN_ARROW, calendarMonthPrefix, formatCalendarDayTitle as formatDayTitle } from '../lib/calendarDates.js';
 import { useCalendarMonth } from '../hooks/useCalendarMonth.js';
 
 export default function InOutCalendar({
@@ -319,8 +319,7 @@ export default function InOutCalendar({
               onClick={() => setEventTypeFilter('outgoing')}
               title="Show equipment Checkouts and Departures"
             >
-              <span className="pill-dot incoming-dot" />
-              📥 Out / Checkout ({monthStats.outgoingCount})
+              {CHECKOUT_ARROW} Out / Checkout ({monthStats.outgoingCount})
             </button>
             <button
               type="button"
@@ -328,8 +327,7 @@ export default function InOutCalendar({
               onClick={() => setEventTypeFilter('incoming')}
               title="Show equipment Returns and Check-ins"
             >
-              <span className="pill-dot returning-dot" />
-              📤 In / Return ({monthStats.incomingCount})
+              {RETURN_ARROW} In / Return ({monthStats.incomingCount})
             </button>
           </div>
         </div>
@@ -392,7 +390,7 @@ export default function InOutCalendar({
           )}
           {eventTypeFilter !== 'all' && (
             <span className="filter-tag">
-              Flow: {eventTypeFilter === 'pickedup' ? 'Picked up' : eventTypeFilter === 'outgoing' ? '📥 Out / Checkout' : '📤 In / Return'}
+              Flow: {eventTypeFilter === 'pickedup' ? 'Picked up' : eventTypeFilter === 'outgoing' ? `${CHECKOUT_ARROW} Out / Checkout` : `${RETURN_ARROW} In / Return`}
               <button type="button" onClick={() => setEventTypeFilter('all')}>×</button>
             </span>
           )}
@@ -431,11 +429,11 @@ export default function InOutCalendar({
           <strong className="cal-stat-val">{monthStats.total} schedule events</strong>
         </div>
         <div className="cal-stat-item incoming">
-          <span className="cal-stat-badge incoming-badge">📥 Out / Checkout</span>
+          <span className="cal-stat-badge incoming-badge">{CHECKOUT_ARROW} Out / Checkout</span>
           <strong className="cal-stat-val">{monthStats.outgoingCount} scheduled / departures</strong>
         </div>
         <div className="cal-stat-item returning">
-          <span className="cal-stat-badge returning-badge">📤 In / Return</span>
+          <span className="cal-stat-badge returning-badge">{RETURN_ARROW} In / Return</span>
           <strong className="cal-stat-val">{monthStats.incomingCount} scheduled / returns</strong>
         </div>
         {monthStats.overdueCount > 0 && (

@@ -1,8 +1,8 @@
 import CalendarWeekdays from './CalendarWeekdays';
-import { formatCalendarDayTitle } from '../lib/calendarDates.js';
+import { CHECKOUT_ARROW, RETURN_ARROW, formatCalendarDayTitle } from '../lib/calendarDates.js';
 import './calendarSchedule.css';
 
-const borrowerLabels = { Contractor: 'CTR', VIP: 'VIP', 'Business traveler': 'TRV', Employee: 'SPE' };
+const borrowerLabels = { Contractor: 'CTR', VIP: 'VIP', 'Business traveler': 'BZTR', Employee: 'SPE' };
 
 function eventChip(loan, kind, showBorrower) {
   if (kind === 'pickup') {
@@ -15,7 +15,7 @@ function eventChip(loan, kind, showBorrower) {
   const checkout = kind === 'checkout';
   const state = checkout ? 'incoming' : loan.isReturned ? 'returned' : loan.isOverdue ? 'overdue' : 'returning';
   const label = checkout ? 'Checkout' : loan.isReturned ? 'Returned' : loan.isOverdue ? 'Overdue' : 'Due';
-  const icon = { incoming: '↓', returned: '✓', overdue: '!', returning: '↑' }[state];
+  const icon = { incoming: CHECKOUT_ARROW, returned: '✓', overdue: '!', returning: RETURN_ARROW }[state];
   const detail = showBorrower || !checkout ? loan.assetCode : loan.location;
   const titleParts = [`${label}: ${loan.assignee}`, showBorrower && loan.userTypeLabel, loan.assetCode, loan.location].filter(Boolean);
 
@@ -52,8 +52,8 @@ export default function CalendarMonthGrid({ days, today, getEvents, onOpenDay, s
           <span className="cal-day-header">
             <span className={`cal-day-number${isToday ? ' today-pill' : ''}`}>{dayNum}</span>
             <span className="cal-day-indicators">
-              {outgoing.length > 0 && <span className="cal-count-indicator incoming" title={`${outgoing.length} scheduled checkouts`}>↓{outgoing.length}</span>}
-              {incoming.length > 0 && <span className={`cal-count-indicator returning${hasOverdue ? ' alert' : ''}`} title={`${incoming.length} returns`}>↑{incoming.length}</span>}
+              {outgoing.length > 0 && <span className="cal-count-indicator incoming" title={`${outgoing.length} scheduled checkouts`}>{CHECKOUT_ARROW}{outgoing.length}</span>}
+              {incoming.length > 0 && <span className={`cal-count-indicator returning${hasOverdue ? ' alert' : ''}`} title={`${incoming.length} returns`}>{RETURN_ARROW}{incoming.length}</span>}
             </span>
           </span>
           <span className="cal-chips-container">

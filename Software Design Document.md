@@ -2,10 +2,10 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Document Version** | **v1.38.0** |
+| **Document Version** | **v1.38.3** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Document Status** | Approved / Production Specification |
-| **Release Date** | December 11, 2026 |
+| **Release Date** | December 14, 2026 |
 | **Target Environment** | Corporate Intranet Server (Multi-Host Network Deployment) |
 | **Tech Stack** | Node.js 22+, Express 5, SQLite (`node:sqlite`), React 19, Vite 6, React Router 7, Vanilla CSS |
 | **Related Documents** | [Technical Specification.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/Technical%20Specification.md), [PATCH_NOTES.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/PATCH_NOTES.md) |
@@ -339,7 +339,7 @@ The frontend application provides operational views through the left sidebar, ad
    - Editable accessory checklist and supporting loan details during pickup and return.
    - Mark scheduled incomer equipment as ready for pickup; track returned accessory quantities separately and list outstanding items in Unreturned.
 4. **In & Out Calendar (`/calendar`)**:
-   - Universal schedule calendar tracking hardware checkouts (Out / Departure) and returns (In / Return) across all enterprise personnel.
+   - Universal schedule calendar tracking hardware checkouts (Out / Departure) and returns (In / Return) across all enterprise personnel. The grid, filters, and summary use matching arrows for both directions. Each direction filter shows its arrow, label, and count.
    - Encompasses all requester types, displaying both standard SPE Employees and mobile Business Travelers.
    - Multi-tier filtering: filter by Requester Type (`Business traveler` vs `SPE employee`), select an individual requester from a categorized dropdown, filter by flow direction (`Out` vs `In`), or search by keyword. Hide-returned and hide-picked-up preferences persist separately from Business Travelers.
    - The page opens directly on the calendar without summary cards or a descriptive subtitle. Its day-detail table keeps Name, Knox ID, Borrower, Department, Location, Ready for outgoing schedules, the applicable date, Equipment, and available Actions aligned in one compact row. Asset number and model are included in Equipment. Empty schedule sections are hidden; incoming rows show only meaningful Overdue or Returned badges beside the due date. Row text uses consistent compact typography. Per-schedule Edit actions share a toolbar row with visibility toggles and Add Schedule, while clicking a schedule row also opens its edit form; closing the editor restores the selected day's details. Incoming rows do not repeat Due Today. Picked-up and completed records leave outgoing schedules; return actions require pickup.
@@ -416,7 +416,7 @@ All categories is the initial selection. Category, search, and status filters co
 
 ### Paged asset browsing and selection
 
-Overview, Assets and MES share pagination and multi-row selection. The default is 15 rows, with 10, 15, 20 and 30 available in the top-right selector. First and Last jump to the beginning or end. Previous and Next move one page at a time. The two button pairs use matching spacing and stay together when pagination wraps. Filtering and sorting precede page slicing so every record remains reachable. Overview recent records retain modification-date ordering across pages. MES location groups and their expanded lists are paged while totals remain complete. Selection spans pages, with a top-left count and explicit clear action; header selection and range selection operate on visible rows. Exports continue to use all matching records.
+Overview, Assets, MES, and Assignments & Pickups share page-size controls and pagination. Changing the size returns to page one. The default is 15 rows, with 10, 15, 20 and 30 available in the top-right selector. First and Last jump to the beginning or end. Previous and Next move one page at a time. The two button pairs use matching spacing and stay together when pagination wraps. Filtering and sorting precede page slicing so every record remains reachable. Overview recent records retain modification-date ordering across pages. MES location groups and their expanded lists are paged while totals remain complete. Selection spans pages, with a top-left count and explicit clear action; header selection and range selection operate on visible rows. Exports continue to use all matching records.
 
 Range selection can start from a row checkbox as well as a non-interactive row cell. The starting selection determines whether the dragged range is selected or cleared; the release click is suppressed so the endpoint is not toggled twice.
 
@@ -480,4 +480,4 @@ In & Out and Business Travelers calendars share the same visibility controls and
 
 ## 9. Version Control & History
 
-Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.38.0**.
+Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.38.3**.

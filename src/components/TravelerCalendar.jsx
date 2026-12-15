@@ -9,7 +9,7 @@ import { useState, useMemo } from 'react';
 import { normalizeDateToIso, todayIso } from '../lib/utils';
 import { getLoanEndDate } from '../lib/loanEquipment';
 import Modal from './Modal';
-import { calendarMonthPrefix, formatCalendarDayTitle as formatDayTitle } from '../lib/calendarDates.js';
+import { CHECKOUT_ARROW, RETURN_ARROW, calendarMonthPrefix, formatCalendarDayTitle as formatDayTitle } from '../lib/calendarDates.js';
 import { useCalendarMonth } from '../hooks/useCalendarMonth.js';
 
 export default function TravelerCalendar({
@@ -161,16 +161,14 @@ export default function TravelerCalendar({
               className={`cal-filter-pill incoming-pill ${eventTypeFilter === 'incoming' ? 'active' : ''}`}
               onClick={() => setEventTypeFilter('incoming')}
             >
-              <span className="pill-dot incoming-dot" />
-              📥 Incoming ({monthStats.incomingCount})
+              {CHECKOUT_ARROW} Incoming ({monthStats.incomingCount})
             </button>
             <button
               type="button"
               className={`cal-filter-pill returning-pill ${eventTypeFilter === 'returning' ? 'active' : ''}`}
               onClick={() => setEventTypeFilter('returning')}
             >
-              <span className="pill-dot returning-dot" />
-              📤 Returning ({monthStats.returningCount})
+              {RETURN_ARROW} Returning ({monthStats.returningCount})
             </button>
           </div>
 
@@ -212,11 +210,11 @@ export default function TravelerCalendar({
           <strong className="cal-stat-val">{monthStats.total} schedules</strong>
         </div>
         <div className="cal-stat-item incoming">
-          <span className="cal-stat-badge incoming-badge">📥 Incoming</span>
+          <span className="cal-stat-badge incoming-badge">{CHECKOUT_ARROW} Incoming</span>
           <strong className="cal-stat-val">{monthStats.incomingCount} travelers departing / pickup</strong>
         </div>
         <div className="cal-stat-item returning">
-          <span className="cal-stat-badge returning-badge">📤 Returning</span>
+          <span className="cal-stat-badge returning-badge">{RETURN_ARROW} Returning</span>
           <strong className="cal-stat-val">{monthStats.returningCount} expected returns</strong>
         </div>
         <div className="cal-stat-item"><span className="cal-stat-badge">✓ Returned</span><strong className="cal-stat-val">{monthStats.completedReturns} completed returns</strong></div>

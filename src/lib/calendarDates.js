@@ -5,6 +5,8 @@ export const MONTH_NAMES = [
 
 export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const CALENDAR_YEARS = [2024, 2025, 2026, 2027, 2028, 2029, 2030];
+export const CHECKOUT_ARROW = '↓';
+export const RETURN_ARROW = '↑';
 
 const pad = (number) => String(number).padStart(2, '0');
 

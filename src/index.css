@@ -2834,8 +2834,6 @@ textarea.input-error-red {
   border-radius: 50%;
   display: inline-block;
 }
-.incoming-dot { background: #0284c7; }
-.returning-dot { background: #d97706; }
 
 /* Calendar Stats Summary Bar */
 .calendar-stats-bar {

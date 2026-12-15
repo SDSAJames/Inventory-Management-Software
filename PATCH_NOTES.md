@@ -6,6 +6,30 @@ This file is generated from [`src/data/patchHistory.js`](src/data/patchHistory.j
 
 The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.38.3] — 2026-12-14
+
+### Restore Rows per Page for Assignments
+
+Restore the Rows per page selector in Assignments & Pickups with choices of 10, 15, 20, and 30. Changing the size returns the table to page one.
+
+---
+
+## [1.38.2] — 2026-12-11
+
+### Simplify Calendar Direction Filters
+
+Remove the extra colored dots beside the checkout and return filter arrows in both calendar views.
+
+---
+
+## [1.38.1] — 2026-12-11
+
+### Consistent Calendar Arrows and Traveler Badges
+
+Label business travelers BZTR in the calendar and use the same checkout and return arrows in the grid, filters, and monthly summaries.
+
+---
+
 ## [1.38.0] — 2026-12-11
 
 ### Suggest the Next Asset Number by Category

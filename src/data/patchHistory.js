@@ -8,6 +8,30 @@ import { APP_VERSION } from '../lib/constants.js';
 export const PATCH_HISTORY = [
   {
     version: APP_VERSION,
+    date: '2026-12-14',
+    title: 'Restore Rows per Page for Assignments',
+    tag: 'Patch',
+    type: 'patch',
+    summary: 'Restore the Rows per page selector in Assignments & Pickups with choices of 10, 15, 20, and 30. Changing the size returns the table to page one.',
+  },
+  {
+    version: '1.38.2',
+    date: '2026-12-11',
+    title: 'Simplify Calendar Direction Filters',
+    tag: 'Patch',
+    type: 'patch',
+    summary: 'Remove the extra colored dots beside the checkout and return filter arrows in both calendar views.',
+  },
+  {
+    version: '1.38.1',
+    date: '2026-12-11',
+    title: 'Consistent Calendar Arrows and Traveler Badges',
+    tag: 'Patch',
+    type: 'patch',
+    summary: 'Label business travelers BZTR in the calendar and use the same checkout and return arrows in the grid, filters, and monthly summaries.',
+  },
+  {
+    version: '1.38.0',
     date: '2026-12-11',
     title: 'Suggest the Next Asset Number by Category',
     tag: 'Minor',

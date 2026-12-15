@@ -772,6 +772,25 @@ test('Overview Asset mix opens laptop variants and resets the inventory page', (
   assert.equal(tree.filter((node) => node.props.className === 'asset-code' && node.props.children[0].startsWith('MON-')).length, 15);
 });
 
+test('Assignments & Pickups lets operators change the number of rows from any page', () => {
+  const loans = Array.from({ length: 38 }, (_, index) => ({ id: `loan-${index}`, knoxId: `person-${index}` }));
+  const app = harness({ loans });
+  const render = () => nodes(app.render('pages/LoansPage', {}));
+  const rowNames = (tree) => tree.filter((node) => node.props.className === 'knox-id-text')
+    .map((node) => node.props.children[0]);
+  let tree = render();
+  assert.equal(rowNames(tree).length, 15);
+  tree.find((node) => node.type === 'button' && node.props.children[0] === 'Next').props.onClick();
+  tree = render();
+  assert.equal(rowNames(tree)[0], 'person-15');
+
+  const size = tree.find((node) => node.props['aria-label'] === 'Rows per page');
+  assert.deepEqual(nodes(size).filter((node) => node.type === 'option').map((node) => node.props.value), [10, 15, 20, 30]);
+  size.props.onChange({ target: { value: '20' } });
+  assert.equal(rowNames(render()).length, 20);
+  assert.equal(rowNames(render())[0], 'person-0');
+});
+
 test('assignment table sorts the full result before paging and resets the page when the sort changes', () => {
   const loans = [{ id: 'late', knoxId: 'late', startDate: '2026-12-01' }, { id: 'unknown', knoxId: 'unknown' }, { id: 'early', knoxId: 'early', startDate: '2026-01-01' }];
   const app = harness(); const props = { loans, assets: [], scheduled: true, pageSize: 2, initialSort: { key: 'startDate', dir: 'asc' } };

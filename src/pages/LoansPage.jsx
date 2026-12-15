@@ -15,6 +15,7 @@ import { LOAN_HEADERS, XLSX_MIME } from '../lib/constants';
 
 import { loansToRows } from '../lib/loanExcel';
 import LoanTable from '../components/LoanTable';
+import { RowCountSelect } from '../components/Pagination';
 import SearchBar from '../components/SearchBar';
 import Modal from '../components/Modal';
 import LoanForm from '../components/LoanForm';
@@ -49,6 +50,7 @@ export default function LoansPage() {
     () => searchParams.get('q') || searchParams.get('search') || '',
   );
   const [searchField, setSearchField] = useState('All fields');
+  const [pageSize, setPageSize] = useState(15);
   const [showCreate, setShowCreate] = useState(false);
   const [transferTarget, setTransferTarget] = useState(null);
   const [swapTarget, setSwapTarget] = useState(null);
@@ -354,6 +356,7 @@ export default function LoansPage() {
           <button className="button" onClick={() => setShowCreate(true)}>
             + Schedule pickup
           </button>
+          <RowCountSelect value={pageSize} onChange={setPageSize} />
         </div>
       </div>
 
@@ -449,7 +452,7 @@ export default function LoansPage() {
           hideReturnDate={category === 'overdue'}
           showLocation
           showLastModified={category === 'all'}
-          pageSize={12}
+          pageSize={pageSize}
           paginationKey={`${searchField}:${searchTerm}`}
           onTransferLoan={setTransferTarget}
           onSwapLoan={setSwapTarget}
