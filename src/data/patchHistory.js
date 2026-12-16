@@ -8,6 +8,14 @@ import { APP_VERSION } from '../lib/constants.js';
 export const PATCH_HISTORY = [
   {
     version: APP_VERSION,
+    date: '2026-12-16',
+    title: 'Keep Assignment Table Headers Visible',
+    tag: 'Patch',
+    type: 'patch',
+    summary: 'Keep column headers visible while scrolling through the Assignments & Pickups table.',
+  },
+  {
+    version: '1.38.3',
     date: '2026-12-14',
     title: 'Restore Rows per Page for Assignments',
     tag: 'Patch',

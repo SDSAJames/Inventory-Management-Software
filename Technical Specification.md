@@ -2,10 +2,10 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Specification Version** | **v1.38.3** |
+| **Specification Version** | **v1.38.4** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Specification Status** | Approved / Production Architecture |
-| **Release Date** | December 14, 2026 |
+| **Release Date** | December 16, 2026 |
 | **Target Runtime** | Corporate Intranet Server & Modern Browsers (Chromium 100+, Firefox 100+, Safari 16+) |
 | **Source Repository** | [Inventory-Management-Software](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software) |
 | **Related Documents** | [Software Design Document.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/Software%20Design%20Document.md), [PATCH_NOTES.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/PATCH_NOTES.md) |
@@ -533,7 +533,7 @@ AssetForm renders Department through DirectorySelect with allowCustom and Direct
 
 ### Shared pagination and asset selection
 
-`usePagination` derives a bounded page, record range and navigation from total count, page size and a reset key; filters, sort or size changes begin at page one and deletions clamp the visible page. Shared Pagination controls include First/Last jumps and Previous/Next steps, with a 16px gap within each button pair. `AssetTable` memoizes whole-result sorting before slicing and rendering page rows; Overview initializes sorting to modification date descending. `Pagination`, `RowCountSelect` and `SelectionCount` supply shared controls. Overview, Assets, MES, and Assignments & Pickups default to 15 rows per page and allow 10, 15, 20, or 30; Directory tables remain unpaged unless opted in. `AssetLocationList` uses the same paginator for location groups and passes size to the expanded table, without slicing assets before counting.
+`usePagination` derives a bounded page, record range and navigation from total count, page size and a reset key; filters, sort or size changes begin at page one and deletions clamp the visible page. Shared Pagination controls include First/Last jumps and Previous/Next steps, with a 16px gap within each button pair. `AssetTable` memoizes whole-result sorting before slicing and rendering page rows; Overview initializes sorting to modification date descending. `Pagination`, `RowCountSelect` and `SelectionCount` supply shared controls. Overview, Assets, MES, and Assignments & Pickups default to 15 rows per page and allow 10, 15, 20, or 30; Directory tables remain unpaged unless opted in. LoanTable uses a viewport-bounded scroll area with sticky header cells so headings and resize controls stay aligned with their columns. `AssetLocationList` uses the same paginator for location groups and passes size to the expanded table, without slicing assets before counting.
 
 Assignments & Pickups sorts the full filtered result before showing 12 rows per page. The selection checkbox applies to the entire filtered result. Traveler lists and restore history show ten rows per page, account and activity lists show eight, and the release notes page shows six entries. Traveler clipboard actions use the complete result across pages.
 

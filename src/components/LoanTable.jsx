@@ -171,7 +171,7 @@ export default function LoanTable({
 
   return (
     <>
-    <div className="table-wrap">
+    <div className="table-wrap loan-table-scroll" role="region" aria-label="Assignment records table" tabIndex={0}>
       <table className={`loan-table simple-loan-table compact-loan-table ${scheduled ? 'scheduled-loan-table' : ''} ${selectable ? 'selectable-loan-table' : ''}`} style={{ width: tableWidth }}>
         <colgroup>
           <col style={{ width: actionWidth }} />

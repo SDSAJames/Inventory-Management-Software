@@ -1230,6 +1230,14 @@ table:has(> .resized-columns) .filterable-column-heading { display: flex; flex-w
   background: var(--panel);
   border-block: 1px solid var(--line);
 }
+.loan-table-scroll { max-height: max(220px, calc(100dvh - 220px)); overflow: auto; }
+.loan-table-scroll:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.loan-table-scroll .compact-loan-table > thead > tr > th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  box-shadow: inset 0 -1px var(--line);
+}
 th:has(> .column-resize-handle) {
   position: relative;
   padding-inline-end: 12px;

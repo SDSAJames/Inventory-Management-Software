@@ -6,6 +6,14 @@ This file is generated from [`src/data/patchHistory.js`](src/data/patchHistory.j
 
 The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.38.4] — 2026-12-16
+
+### Keep Assignment Table Headers Visible
+
+Keep column headers visible while scrolling through the Assignments & Pickups table.
+
+---
+
 ## [1.38.3] — 2026-12-14
 
 ### Restore Rows per Page for Assignments
