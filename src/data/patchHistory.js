@@ -8,6 +8,30 @@ import { APP_VERSION } from '../lib/constants.js';
 export const PATCH_HISTORY = [
   {
     version: APP_VERSION,
+    date: '2026-12-17',
+    title: 'Fit Overview Asset Number and Location Columns',
+    tag: 'Patch',
+    type: 'patch',
+    summary: 'Size Asset number and Location to the visible contents and give the remaining width to Latest change.',
+  },
+  {
+    version: '1.38.6',
+    date: '2026-12-16',
+    title: 'Cover Scrolling Rows and Remove Overview Panel Padding',
+    tag: 'Patch',
+    type: 'patch',
+    summary: 'Cover scrolling rows at the top edge of sticky headers and remove the outer padding from the Overview records panel.',
+  },
+  {
+    version: '1.38.5',
+    date: '2026-12-16',
+    title: 'Pin List Headers and Expand Overview Records',
+    tag: 'Patch',
+    type: 'patch',
+    summary: 'Keep list table headers visible above scrolling rows across the app. Fill the Overview records panel and let Latest change use the remaining width.',
+  },
+  {
+    version: '1.38.4',
     date: '2026-12-16',
     title: 'Keep Assignment Table Headers Visible',
     tag: 'Patch',

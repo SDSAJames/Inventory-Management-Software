@@ -176,11 +176,11 @@ export default function AssetTable({
     <>
     {tools}
     <div className={`table-wrap${dragging ? ' drag-selecting' : ''}`}>
-      <ResizableTable className="asset-table">
-        <thead>
-          <tr>
+      <ResizableTable className={`asset-table${showLatestChange ? ' overview-asset-table' : ''}`} fillWidth={showLatestChange} role="table">
+        <thead role="rowgroup">
+          <tr role="row">
             {onToggleSelect && (
-              <th className="col-checkbox">
+              <th className="col-checkbox" role="columnheader">
                 <input
                   type="checkbox"
                   checked={allSelected}
@@ -190,23 +190,25 @@ export default function AssetTable({
               </th>
             )}
             {visibleColumns.map(([key, label]) => (
-              <SortableHeader key={key} column={{ key, label }} sort={sort} onSort={onSort} filter={columnFilters?.[key]} />
+              <SortableHeader key={key} column={{ key, label, fitContent: showLatestChange && (key === 'code' || key === 'location') }} sort={sort} onSort={onSort} filter={columnFilters?.[key]} />
             ))}
           </tr>
         </thead>
         <tbody
+          role="rowgroup"
           ref={tbodyRef}
           onMouseDown={handleMouseDown}
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
         >
-          {!assets.length && <tr><td colSpan={visibleColumns.length + Number(Boolean(onToggleSelect))}>
+          {!assets.length && <tr role="row"><td role="cell" colSpan={visibleColumns.length + Number(Boolean(onToggleSelect))}>
             <div className="empty">No assets match the current filters.</div>
           </td></tr>}
           {assets.map((asset, idx) => {
             const isSelected = selectedIds && selectedIds.has(asset.id);
             return (
               <tr
+                role="row"
                 key={asset.id}
                 data-ridx={idx}
                 className={isSelected ? 'row-selected' : ''}
@@ -220,7 +222,7 @@ export default function AssetTable({
                 title="Click to view · Drag to select multiple"
               >
                 {onToggleSelect && (
-                  <td className="col-checkbox">
+                  <td className="col-checkbox" role="cell">
                     <input
                       type="checkbox"
                       data-row-selection="true"
@@ -241,9 +243,9 @@ export default function AssetTable({
                 )}
                 {visibleColumns.map(([key]) => {
                   switch (key) {
-                    case 'code': return <td key={key}><strong className="asset-code" style={{ fontSize: '13px', fontWeight: 700 }}>{asset.code}</strong></td>;
-                    case 'status': return <td key={key}><span className={`status ${statusClass(asset.status)}`}>{asset.status}</span></td>;
-                    case 'owner': return <td key={key}>
+                    case 'code': return <td key={key} role="cell" data-fit-content={showLatestChange || undefined}><strong className="asset-code" style={{ fontSize: '13px', fontWeight: 700 }}>{asset.code}</strong></td>;
+                    case 'status': return <td key={key} role="cell"><span className={`status ${statusClass(asset.status)}`}>{asset.status}</span></td>;
+                    case 'owner': return <td key={key} role="cell">
                       {onChangeOwner ? (
                         <button
                           type="button"
@@ -259,11 +261,11 @@ export default function AssetTable({
                         </button>
                       ) : <strong>{asset.owner || 'Unassigned'}</strong>}
                     </td>;
-                    case 'activity': return <td key={key} className="asset-latest-change">{latestAssetChange(asset).summary}</td>;
-                    case 'activityTime': return <td key={key} className="asset-change-time">{latestAssetChange(asset).time || 'Time not recorded'}</td>;
-                    case 'changedBy': return <td key={key}>{latestAssetChange(asset).changedBy}</td>;
-                    case 'updated': return <td key={key} style={{ whiteSpace: 'nowrap' }}><code style={{ fontSize: '11px', color: 'var(--ink)' }}>{asset.updated || '—'}</code></td>;
-                    default: return <td key={key}>{asset[key] || '—'}</td>;
+                    case 'activity': return <td key={key} role="cell" className="asset-latest-change">{latestAssetChange(asset).summary}</td>;
+                    case 'activityTime': return <td key={key} role="cell" className="asset-change-time">{latestAssetChange(asset).time || 'Time not recorded'}</td>;
+                    case 'changedBy': return <td key={key} role="cell">{latestAssetChange(asset).changedBy}</td>;
+                    case 'updated': return <td key={key} role="cell" style={{ whiteSpace: 'nowrap' }}><code style={{ fontSize: '11px', color: 'var(--ink)' }}>{asset.updated || '—'}</code></td>;
+                    default: return <td key={key} role="cell" data-fit-content={(showLatestChange && key === 'location') || undefined}>{asset[key] || '—'}</td>;
                   }
                 })}
               </tr>

@@ -128,7 +128,7 @@ export default function OverviewPage() {
             </div>
           </div>
         </section>
-        <section className="panel">
+        <section className="panel overview-records-panel">
           <div className="panel-heading" style={{ flexWrap: 'wrap', gap: '8px', alignItems: 'flex-start' }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

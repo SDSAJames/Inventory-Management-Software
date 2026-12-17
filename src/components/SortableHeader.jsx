@@ -5,7 +5,7 @@ export default function SortableHeader({ column, sort, onSort, filter }) {
   const sortButton = <button type="button" className="text-button" onClick={() => onSort(column.key)} title={'Sort by ' + (column.sortLabel || column.label) + (active && sort.dir === 'asc' ? ' descending' : ' ascending')}>
       {column.label} <span aria-hidden="true">{active ? sort.dir === 'asc' ? '▲' : '▼' : '↕'}</span>
     </button>;
-  return <th style={column.style} aria-sort={active ? sort.dir === 'asc' ? 'ascending' : 'descending' : 'none'}>
+  return <th role="columnheader" data-fit-content={column.fitContent || undefined} style={column.style} aria-sort={active ? sort.dir === 'asc' ? 'ascending' : 'descending' : 'none'}>
     {filter ? <div className="filterable-column-heading">
       {sortButton}
       <FilterSelect label={column.label} filter={filter} />

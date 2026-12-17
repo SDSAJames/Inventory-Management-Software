@@ -6,6 +6,30 @@ This file is generated from [`src/data/patchHistory.js`](src/data/patchHistory.j
 
 The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.38.7] — 2026-12-17
+
+### Fit Overview Asset Number and Location Columns
+
+Size Asset number and Location to the visible contents and give the remaining width to Latest change.
+
+---
+
+## [1.38.6] — 2026-12-16
+
+### Cover Scrolling Rows and Remove Overview Panel Padding
+
+Cover scrolling rows at the top edge of sticky headers and remove the outer padding from the Overview records panel.
+
+---
+
+## [1.38.5] — 2026-12-16
+
+### Pin List Headers and Expand Overview Records
+
+Keep list table headers visible above scrolling rows across the app. Fill the Overview records panel and let Latest change use the remaining width.
+
+---
+
 ## [1.38.4] — 2026-12-16
 
 ### Keep Assignment Table Headers Visible
