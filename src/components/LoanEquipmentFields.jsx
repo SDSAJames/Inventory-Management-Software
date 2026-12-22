@@ -3,8 +3,14 @@ import { MONITOR_CATEGORIES } from '../lib/assetCategories';
 import AssetAutocomplete from './AssetAutocomplete';
 import EquipmentQuantityInput from './EquipmentQuantityInput';
 
+// Keep both asset searches together in the tab order when quantities wrap below.
+const deviceFirstFields = [
+  ...LOAN_EQUIPMENT_FIELDS.filter(([, key]) => key === 'monitor'),
+  ...LOAN_EQUIPMENT_FIELDS.filter(([, key]) => key !== 'monitor'),
+];
+
 export default function LoanEquipmentFields({ form, onChange, errors = {}, idPrefix = '', searchableMonitor = true, quantities = true }) {
-  return LOAN_EQUIPMENT_FIELDS.map(([label, key, placeholder]) => {
+  return deviceFirstFields.map(([label, key, placeholder]) => {
     const id = `${idPrefix}${searchableMonitor && key === 'monitor' ? 'monitorAssetCode' : key}`;
     const isQuantity = quantities && key !== 'monitor';
     return (

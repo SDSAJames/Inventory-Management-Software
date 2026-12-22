@@ -306,6 +306,12 @@ export default function LoansPage() {
       {transferTarget && <Modal open onClose={() => setTransferTarget(null)}><LoanTransferForm loan={transferTarget} onClose={() => setTransferTarget(null)} /></Modal>}
       {swapTarget && <Modal open onClose={() => setSwapTarget(null)}><LoanSwapForm loan={swapTarget} onClose={() => setSwapTarget(null)} /></Modal>}
       <div className="assignment-toolbar">
+        <select className="assignment-view-select filter" aria-label="Assignment records"
+          value={activeView.key} onChange={(event) => setCategory(event.target.value)}>
+          {LOAN_VIEWS.map(({ key, label }) => (
+            <option key={key} value={key}>{label} ({filteredGroups[key].length})</option>
+          ))}
+        </select>
         <nav className="loan-tabs" aria-label="Assignment records">
           {LOAN_VIEWS.map(({ key, label, dot, alert, description }) => {
             const active = activeView.key === key;
@@ -336,7 +342,7 @@ export default function LoansPage() {
             onClick={() => fileRef.current?.click()}
             title="Import SPE_IT_Equipment_Loan_List_Example.txt or XLSX"
           >
-            ↑ Import TXT / Excel
+            ↑ Import<span className="file-format-label"> TXT / Excel</span>
           </button>
           <button
             id="loan-export-btn"
@@ -344,7 +350,7 @@ export default function LoansPage() {
             onClick={handleExportLoans}
             title="Export loans to 1:1 Excel spreadsheet"
           >
-            ↓ Export Excel
+            ↓ Export<span className="file-format-label"> Excel</span>
           </button>
           <input
             ref={fileRef}

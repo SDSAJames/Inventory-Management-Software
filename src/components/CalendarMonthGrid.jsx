@@ -52,6 +52,7 @@ export default function CalendarMonthGrid({ days, today, getEvents, onOpenDay, s
           <span className="cal-day-header">
             <span className={`cal-day-number${isToday ? ' today-pill' : ''}`}>{dayNum}</span>
             <span className="cal-day-indicators">
+              {pickedUp.length > 0 && <span className="cal-count-indicator picked-up" title={`${pickedUp.length} picked up`}>✓{pickedUp.length}</span>}
               {outgoing.length > 0 && <span className="cal-count-indicator incoming" title={`${outgoing.length} scheduled checkouts`}>{CHECKOUT_ARROW}{outgoing.length}</span>}
               {incoming.length > 0 && <span className={`cal-count-indicator returning${hasOverdue ? ' alert' : ''}`} title={`${incoming.length} returns`}>{RETURN_ARROW}{incoming.length}</span>}
             </span>

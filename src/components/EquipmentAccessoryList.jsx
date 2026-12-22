@@ -40,9 +40,9 @@ export default function EquipmentAccessoryList({ form, onChange, idPrefix, monit
         onChange={(event) => onChange(field.key, event.target.value)} />
     </div>)}</div>
     <div className={returning ? 'field return-others-row' : 'field'}>
-      {returning && <label className="return-item-checkbox"><input type="checkbox" checked={Boolean(form.others)} disabled={!form.others && !issuedEquipment.Others}
-        onChange={(event) => onChange('others', event.target.checked ? form.others || issuedEquipment.Others || '' : '')} />{!returning && 'Others / Peripherals returned'}</label>}
-      {returning && <span className="return-others-description">Others / Peripherals returned</span>}
+      {returning && <input id={idPrefix + 'others-returned'} className="return-item-check" type="checkbox" checked={Boolean(form.others)} disabled={!form.others && !issuedEquipment.Others}
+        onChange={(event) => onChange('others', event.target.checked ? form.others || issuedEquipment.Others || '' : '')} />}
+      {returning && <label htmlFor={idPrefix + 'others-returned'} className="return-others-description">Others / Peripherals returned</label>}
       {!returning && <label htmlFor={idPrefix + 'others'}>Others / Peripherals</label>}
       <input id={idPrefix + 'others'} type="text" value={form.others} disabled={returning && !form.others && !issuedEquipment.Others}
         onChange={(event) => onChange('others', event.target.value)} placeholder="e.g. Laptop bag, security lock, headset" />

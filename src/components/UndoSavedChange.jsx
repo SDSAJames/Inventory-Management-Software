@@ -41,7 +41,10 @@ export default function UndoSavedChange() {
     } finally { setBusy(false); }
   };
   return <>
-    <button type="button" className="button ghost" disabled={busy || !latest?.available} title={latest?.available ? 'Undo: ' + latest.description : latest?.reason || 'No saved change available'} onClick={open}>↶ Revert last change</button>
+    <button type="button" className="button ghost revert-change" disabled={busy || !latest?.available}
+      aria-label="Revert last change" title={latest?.available ? 'Undo: ' + latest.description : latest?.reason || 'No saved change available'} onClick={open}>
+      ↶<span className="revert-label"> Revert<span className="revert-description"> last change</span></span>
+    </button>
     <Modal open={Boolean(review)} onClose={() => { if (!busy) setReview(null); }}>
       {review && <div><h2>Revert last saved change?</h2>
         <p><strong>{review.description}</strong></p>

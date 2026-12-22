@@ -162,6 +162,17 @@ export const api = {
     revertData: (snapshotId) => request('/exchange/revert', { method: 'POST', body: snapshotId ? { snapshotId } : {} }),
     revert: (snapshotId) => request('/exchange/revert', { method: 'POST', body: snapshotId ? { snapshotId } : {} }),
     getBackupStatus: () => request('/exchange/backup-status'),
+    getDailyBackups: () => request('/exchange/daily-backups'),
+    getDailyBackupFolders: (directory) => {
+      const options = directory === null ? { roots: 'true' } : directory ? { directory } : {};
+      const query = new URLSearchParams(options).toString();
+      return request(`/exchange/daily-backups/folders${query ? `?${query}` : ''}`);
+    },
+    updateDailyBackupSettings: (settings) => request('/exchange/daily-backups/settings', { method: 'PUT', body: settings }),
+    deleteDailyBackupFile: ({ day, path, sizeBytes, createdAt }) => request(
+      `/exchange/daily-backups/files/${encodeURIComponent(day)}`,
+      { method: 'DELETE', body: { path, sizeBytes, createdAt } },
+    ),
     createBackup: (description = '') => request('/exchange/backup', { method: 'POST', body: { description } }),
     deleteBackup: (id) => request(`/exchange/backup/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   },

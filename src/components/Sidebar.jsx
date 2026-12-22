@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { appRoutes, currentAppRoute } from '../appRoutes';
 import { useAuth } from '../hooks/useAuth';
@@ -56,25 +56,26 @@ export default function Sidebar({ onOpenPatchHistory }) {
   const { pathname } = useLocation();
   const { db } = useDb();
   const { user } = useAuth();
-  const navRef = useRef(null);
+  const menuButton = useRef(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const currentPath = currentAppRoute(pathname)?.path;
   const count = useMemo(() => {
     const mes = db.assets.filter(isMesEquipment).length;
     return { assets: db.assets.length - mes, mes, travelers: currentTravelerCount(db.loans) };
   }, [db.assets, db.loans]);
 
-  useEffect(() => {
-    const nav = navRef.current;
-    const active = nav?.querySelector('[aria-current="page"]');
-    if (!active || nav.scrollWidth <= nav.clientWidth) return;
-    const viewport = nav.getBoundingClientRect();
-    const item = active.getBoundingClientRect();
-    if (item.left < viewport.left) nav.scrollLeft += item.left - viewport.left;
-    if (item.right > viewport.right) nav.scrollLeft += item.right - viewport.right;
-  }, [currentPath]);
+  useEffect(() => { setMenuOpen(false); }, [currentPath]);
+
+  function closeMenu() {
+    if (!menuOpen) return;
+    setMenuOpen(false);
+    menuButton.current?.focus();
+  }
 
   return (
-    <aside className="sidebar">
+    <aside className="sidebar" onKeyDown={(event) => {
+      if (event.key === 'Escape') closeMenu();
+    }}>
       <div className="brand">
         <div className="brand-mark"><BrandLogo className="brand-logo-svg" /></div>
         <div>
@@ -83,21 +84,27 @@ export default function Sidebar({ onOpenPatchHistory }) {
         </div>
       </div>
 
-      <nav className="nav-list" ref={navRef} aria-label="Main navigation">
+      <button type="button" className="workspace-menu-toggle" ref={menuButton}
+        aria-controls="workspace-navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
+        <svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+          <path d={menuOpen ? 'M4 4l10 10M4 14L14 4' : 'M2 4h14M2 9h14M2 14h14'} />
+        </svg>
+        Menu
+      </button>
+      <nav className="nav-list" id="workspace-navigation" aria-label="Main navigation">
         {appRoutes.filter(({ navLabel, adminOnly }) => navLabel && (!adminOnly || user?.role === 'ADMIN')).map(({ path, navLabel, countKey }) => (
           <Link key={path} to={path} className={path === currentPath ? 'nav-item active' : 'nav-item'}
-            aria-current={path === currentPath ? 'page' : undefined}>
+            onClick={closeMenu} aria-current={path === currentPath ? 'page' : undefined}>
             <span className="nav-icon" aria-hidden="true">{NAV_ICONS[path]}</span>
             {navLabel}
             {countKey && <span className="nav-count" title={countKey === 'travelers' ? 'Current business travelers' : undefined}>{count[countKey]}</span>}
           </Link>
         ))}
+        <button className="sidebar-footer" type="button" onClick={() => { closeMenu(); onOpenPatchHistory(); }} title="View patch history and release notes">
+          <span className="status-dot" aria-hidden="true" />
+          <strong>Patch notes <span>v{APP_VERSION}</span></strong>
+        </button>
       </nav>
-
-      <button className="sidebar-footer" type="button" onClick={onOpenPatchHistory} title="View patch history and release notes">
-        <span className="status-dot" aria-hidden="true" />
-        <strong>Patch notes <span>v{APP_VERSION}</span></strong>
-      </button>
     </aside>
   );
 }

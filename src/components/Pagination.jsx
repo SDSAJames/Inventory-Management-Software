@@ -1,5 +1,5 @@
 export function RowCountSelect({ value, onChange }) {
-  return <label className="row-count-select">Rows per page
+  return <label className="row-count-select"><span>Rows<span className="row-count-unit"> per page</span></span>
     <select aria-label="Rows per page" value={value} onChange={(event) => onChange(Number(event.target.value))}>
       {[10, 15, 20, 30].map((count) => <option key={count} value={count}>{count}</option>)}
     </select>
@@ -7,7 +7,7 @@ export function RowCountSelect({ value, onChange }) {
 }
 
 export function SelectionCount({ count, onClear }) {
-  return <div className="selection-count" role="status" aria-live="polite">
+  return <div className="selection-count" role="status" aria-live="polite" data-empty={!count}>
     <strong>{count} row{count === 1 ? '' : 's'} selected</strong>
     {count > 0 && <button type="button" className="text-button" onClick={onClear}>Clear selection</button>}
   </div>;

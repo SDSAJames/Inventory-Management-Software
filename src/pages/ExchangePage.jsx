@@ -357,7 +357,7 @@ export default function ExchangePage() {
       {/* ── 4. Import Preview Modal ─────────────────────────── */}
       <Modal open={showPreview} size="wide" onClose={() => setShowPreview(false)}>
         {previewData && (
-          <div>
+          <div className="exchange-preview">
             <h2>Preview TXT File Import</h2>
             <p className="modal-intro">
               Review extracted records from <strong>{previewData.fileNames.join(', ')}</strong> before applying them to your offline database.
@@ -365,7 +365,7 @@ export default function ExchangePage() {
 
             {/* Format summary pill cluster */}
             <div className="preview-summary-box">
-              <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap' }}>
+              <div className="preview-summary-items">
                 <div>
                   <span style={{ color: 'var(--muted)', display: 'block', fontSize: '11px' }}>Files Read:</span>
                   <strong>{previewData.fileNames.join(', ')}</strong>
@@ -411,7 +411,7 @@ export default function ExchangePage() {
             )}
 
             {/* Table Preview */}
-            <div className="table-wrap" style={{ maxHeight: '280px', overflow: 'auto', marginBottom: '16px', border: '1px solid var(--line)', borderRadius: '6px' }}>
+            <div className="table-wrap" tabIndex={0} role="region" aria-label="Import preview">
               {activeTab === 'equipments' && previewData.equipments ? (
                 <ResizableTable className="loan-table" style={{ fontSize: '11px', whiteSpace: 'nowrap' }}>
                   <thead>
@@ -487,7 +487,7 @@ export default function ExchangePage() {
                 </div>
               </label>
 
-              <label className="preview-mode-option" style={{ marginLeft: '16px' }}>
+              <label className="preview-mode-option">
                 <input
                   type="radio"
                   name="importMode"

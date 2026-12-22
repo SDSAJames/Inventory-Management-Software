@@ -6,6 +6,43 @@ This file is generated from [`src/data/patchHistory.js`](src/data/patchHistory.j
 
 The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.41.1] — 2026-12-21
+
+### Responsive Workspace and Record Forms
+
+Use the Menu button on phones and tablets. On phones, switch assignment views with the record selector and see the borrower beside the row actions.
+
+#### Highlights
+- Overview charts, calendars, filters, and page controls adjust to the available space.
+- Asset and loan forms reflow on smaller screens. Expanded assignment details stay in view while you scroll across the sheet.
+- Backup, directory, and account controls fit narrower windows.
+
+---
+
+## [1.41.0] — 2026-12-18
+
+### Browse Backup Folders and Delete Backup Files
+
+Browse server folders or type a backup destination. Use Edit to delete a selected daily backup file after confirming its path.
+
+---
+
+## [1.40.0] — 2026-12-17
+
+### Daily Backup Settings
+
+Enable or disable daily database backups and choose their server folder from Backup & Restore.
+
+---
+
+## [1.39.0] — 2026-12-17
+
+### Daily Database Backup Files
+
+Save a full SQLite backup once per server-local day. Backup & Restore lists each saved file with its timestamp, server path, and size.
+
+---
+
 ## [1.38.7] — 2026-12-17
 
 ### Fit Overview Asset Number and Location Columns

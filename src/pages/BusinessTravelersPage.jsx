@@ -199,7 +199,7 @@ export default function BusinessTravelersPage() {
 
   return (
     <>
-      <div className="view-header">
+      <div className="view-header traveler-view-header">
         <div>
           <p className="view-subtitle">
             <strong>{metrics.currentTravelers} current business {metrics.currentTravelers === 1 ? 'traveler' : 'travelers'}</strong> holding equipment, counted once per Knox ID. Track custody by location.
@@ -527,7 +527,7 @@ export default function BusinessTravelersPage() {
 
       {/* ── Travelers Management Register (With Full Screen Mode) ─ */}
       {(viewMode === 'roster' || viewMode === 'both') && (
-        <section className={`panel${isFullScreen ? ' roster-fullscreen' : ''}`}>
+        <section className={`panel traveler-roster${isFullScreen ? ' roster-fullscreen' : ''}`}>
         <div className="panel-heading" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '10px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <h3 style={{ margin: 0 }}>Business Traveler Roster ({filteredTravelers.length})</h3>

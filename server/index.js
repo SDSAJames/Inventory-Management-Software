@@ -8,13 +8,13 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import { config } from './config.js';
-import { initDatabase, db } from './db/database.js';
+import { initDatabase, db, dailyBackups } from './db/database.js';
 import { authRouter } from './routes/auth.js';
 import { assetsRouter } from './routes/assets.js';
 import { loansRouter } from './routes/loans.js';
 import { directoryRouter } from './routes/directory.js';
 import { statsRouter } from './routes/stats.js';
-import { exchangeRouter } from './routes/exchange.js';
+import { dailyBackupRouter, exchangeRouter } from './routes/exchange.js';
 import { authenticate } from './middleware/auth.js';
 import { requestAudit } from './middleware/requestAudit.js';
 import packageMetadata from '../package.json' with { type: 'json' };
@@ -102,6 +102,7 @@ app.use('/api/assets', authenticate, withActivityActor, recordSavedChange, asset
 app.use('/api/loans', authenticate, withActivityActor, recordSavedChange, loansRouter);
 app.use('/api/directory', authenticate, withActivityActor, recordSavedChange, directoryRouter);
 app.use('/api/stats', authenticate, statsRouter);
+app.use('/api/exchange/daily-backups', dailyBackupRouter);
 app.use('/api/exchange', authenticate, withActivityActor, recordSavedChange, exchangeRouter);
 
 // 4. Serve Frontend static files if production build exists
@@ -128,7 +129,8 @@ app.use((err, req, res, next) => {
 });
 
 // 6. Start Server (Binding to all network interfaces for corporate intranet multi-host access)
-app.listen(config.port, config.host, () => {
+const server = app.listen(config.port, config.host, () => {
+  server.once('close', dailyBackups.start());
   const interfaces = os.networkInterfaces();
   const intranetIps = [];
   for (const name of Object.keys(interfaces)) {

@@ -5,7 +5,7 @@ import { getLoanLocation } from '../../shared/loanLocations.js';
 import { randomUUID } from 'node:crypto';
 import { normalizePcRecord } from '../../shared/pcReferences.js';
 import { Router } from 'express';
-import { db, logAudit, createSnapshot, reconcileAllAssetsInDb } from '../db/database.js';
+import { db, dailyBackups, logAudit, createSnapshot, reconcileAllAssetsInDb } from '../db/database.js';
 import { authenticate, requireAdminAccount } from '../middleware/auth.js';
 import { tracksEndDate } from '../loanRules.js';
 import packageMetadata from '../../package.json' with { type: 'json' };
@@ -17,8 +17,11 @@ import { formatAssetRow, exportOwnershipRow } from '../lib/assetRows.js';
 import { removeDuplicateLoans } from '../lib/loanDuplicates.js';
 import { getAssetLocation, normalizeLocation } from '../../shared/assetRules.js';
 import { assetLocationForWrite, normalizeStoredLocations } from '../lib/assetLocations.js';
+import { BackupSettingsError } from '../lib/dailyBackups.js';
 
 export const exchangeRouter = Router();
+export const dailyBackupRouter = Router();
+dailyBackupRouter.use(authenticate, requireAdminAccount);
 
 // GET /api/exchange/export (Export entire database as structured JSON)
 exchangeRouter.get('/export', (req, res) => {
@@ -59,6 +62,52 @@ exchangeRouter.get('/backup-status', authenticate, requireAdminAccount, (req, re
     latestBackup: latest || null,
     history,
   });
+});
+
+// GET /api/exchange/daily-backups (Admin only: server file metadata)
+dailyBackupRouter.get('/', async (_req, res) => {
+  try {
+    return res.json({ success: true, ...await dailyBackups.list() });
+  } catch (error) {
+    console.error('Could not list daily database backups:', error.message);
+    return res.status(500).json({ success: false, error: 'Could not list daily database backups. See the server log for details.' });
+  }
+});
+
+dailyBackupRouter.get('/folders', async (req, res) => {
+  try {
+    const result = await dailyBackups.browseFolders({ directory: req.query.directory, roots: req.query.roots === 'true' });
+    return res.json({ success: true, ...result });
+  } catch (error) {
+    if (error instanceof BackupSettingsError) return res.status(400).json({ success: false, error: error.message });
+    console.error('Could not browse backup folders:', error.message);
+    return res.status(500).json({ success: false, error: 'Could not browse backup folders. See the server log for details.' });
+  }
+});
+
+dailyBackupRouter.put('/settings', async (req, res) => {
+  try {
+    const settings = await dailyBackups.updateSettings(req.body || {});
+    logAudit('UPDATE_DAILY_BACKUP_SETTINGS', 'exchange', 'daily-backups', settings, req.user);
+    return res.json({ success: true, settings });
+  } catch (error) {
+    if (error instanceof BackupSettingsError) return res.status(400).json({ success: false, error: error.message });
+    console.error('Could not save daily backup settings:', error.message);
+    return res.status(500).json({ success: false, error: 'Could not save daily backup settings. See the server log for details.' });
+  }
+});
+
+dailyBackupRouter.delete('/files/:day', async (req, res) => {
+  try {
+    const file = await dailyBackups.deleteFile(req.params.day, req.body);
+    if (!file) return res.status(404).json({ success: false, error: 'Backup file no longer exists. Refresh history.' });
+    logAudit('DELETE_DAILY_BACKUP', 'exchange', file.day, file, req.user);
+    return res.json({ success: true });
+  } catch (error) {
+    if (error instanceof BackupSettingsError) return res.status(error.status).json({ success: false, error: error.message });
+    console.error('Could not delete daily database backup:', error.message);
+    return res.status(500).json({ success: false, error: 'Could not delete the backup file. See the server log for details.' });
+  }
 });
 
 // POST /api/exchange/backup (Admin only: manual restore point)

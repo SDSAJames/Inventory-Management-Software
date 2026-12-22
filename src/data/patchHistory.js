@@ -8,6 +8,43 @@ import { APP_VERSION } from '../lib/constants.js';
 export const PATCH_HISTORY = [
   {
     version: APP_VERSION,
+    date: '2026-12-21',
+    title: 'Responsive Workspace and Record Forms',
+    tag: 'Patch',
+    type: 'patch',
+    summary: 'Use the Menu button on phones and tablets. On phones, switch assignment views with the record selector and see the borrower beside the row actions.',
+    highlights: [
+      'Overview charts, calendars, filters, and page controls adjust to the available space.',
+      'Asset and loan forms reflow on smaller screens. Expanded assignment details stay in view while you scroll across the sheet.',
+      'Backup, directory, and account controls fit narrower windows.',
+    ],
+  },
+  {
+    version: '1.41.0',
+    date: '2026-12-18',
+    title: 'Browse Backup Folders and Delete Backup Files',
+    tag: 'Minor',
+    type: 'minor',
+    summary: 'Browse server folders or type a backup destination. Use Edit to delete a selected daily backup file after confirming its path.',
+  },
+  {
+    version: '1.40.0',
+    date: '2026-12-17',
+    title: 'Daily Backup Settings',
+    tag: 'Minor',
+    type: 'minor',
+    summary: 'Enable or disable daily database backups and choose their server folder from Backup & Restore.',
+  },
+  {
+    version: '1.39.0',
+    date: '2026-12-17',
+    title: 'Daily Database Backup Files',
+    tag: 'Minor',
+    type: 'minor',
+    summary: 'Save a full SQLite backup once per server-local day. Backup & Restore lists each saved file with its timestamp, server path, and size.',
+  },
+  {
+    version: '1.38.7',
     date: '2026-12-17',
     title: 'Fit Overview Asset Number and Location Columns',
     tag: 'Patch',

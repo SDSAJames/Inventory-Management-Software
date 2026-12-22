@@ -1,6 +1,7 @@
 import { withoutActivityTracking } from '../lib/assetActivity.js';
 import { ensureDepartmentDirectory } from '../lib/departmentDirectory.js';
 import { ensureInventorySchema } from './schema.js';
+import { createDailyBackups } from '../lib/dailyBackups.js';
 import { DEFAULT_OWNER, DEFAULT_ASSET_STATUSES, DEFAULT_TRANSFER_REASONS } from "../../shared/referenceData.js";
 import { getAssetLocationAfterReturn, getAssetLocation, normalizeLocation } from "../../shared/assetRules.js";
 import { DatabaseSync } from 'node:sqlite';
@@ -29,6 +30,7 @@ if (!fs.existsSync(dbDir)) {
 
 // Open / initialize SQLite database
 export const db = new DatabaseSync(config.dbPath);
+export const dailyBackups = createDailyBackups(db, config);
 
 // Enable WAL mode and foreign keys for high concurrency & performance
 db.exec('PRAGMA journal_mode = WAL;');

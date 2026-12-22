@@ -2,10 +2,10 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Document Version** | **v1.38.7** |
+| **Document Version** | **v1.41.1** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Document Status** | Approved / Production Specification |
-| **Release Date** | December 17, 2026 |
+| **Release Date** | December 21, 2026 |
 | **Target Environment** | Corporate Intranet Server (Multi-Host Network Deployment) |
 | **Tech Stack** | Node.js 22+, Express 5, SQLite (`node:sqlite`), React 19, Vite 6, React Router 7, Vanilla CSS |
 | **Related Documents** | [Technical Specification.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/Technical%20Specification.md), [PATCH_NOTES.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/PATCH_NOTES.md) |
@@ -297,6 +297,7 @@ To safeguard corporate records against accidental overwrites or malformed text f
    - Restore history and management actions live in the dedicated admin menu, separate from Data Exchange imports/exports. Admins can create a manual restore point, refresh the history, confirm restoration of a selected snapshot, or permanently delete a selected point after confirmation.
    - A compact contained table lists up to 50 restore points in newest-first order, with separate confirmed Restore and Delete actions for each point.
    - The Express server saves current inventory before restoring a selected snapshot transactionally; the client reloads the restored inventory. Accounts, roles and passwords remain unchanged by inventory restoration.
+   - Admins can enable or disable daily backups and browse or type the server folder from Backup & Restore. The daily backup table has an Edit mode for confirming and deleting an individual file. The server saves one full SQLite file per local day when enabled. The Daily database backups table shows completion time, absolute server path, and file size for the selected folder. Full database recovery uses the file on the server.
 
 ### 6.4 Loan Identity & Duplicate Repair
 
@@ -308,7 +309,7 @@ Imports remove exact duplicate records. Startup cleanup creates a restore point 
 
 ## 7. User Interface Layout & Views
 
-The frontend application provides operational views through the left sidebar, admin tools only for admins, and a personal profile through the top-bar account control. On phones, navigation moves to a horizontal bar and Patch Notes stays available beside the brand. Dialogs keep keyboard focus on the active dialog and return focus to the previous control when it remains available.
+The desktop sidebar and compact Menu share the same routes, counts, role checks, and Patch notes control. The compact menu opens in the page flow and closes on navigation or Escape. The account control retains access to the profile when only the initials fit. Dialogs keep keyboard focus on the active dialog, prevent background scrolling, and return focus to the previous control when it remains available.
 
 1. **Operations Dashboard (`/`)**:
    - Separate asset KPI cards for Total assets, Available now, Assigned assets, Loaned assets, Broken assets and Under repair, plus distinct Overdue loans, Unreturned records and Current business travelers counts.
@@ -366,7 +367,7 @@ The frontend application provides operational views through the left sidebar, ad
    - Reference-format `.xlsx` OpenXML export maintaining 1:1 column parity.
    - Import/export remains separate from the dedicated admin Backup & Restore view.
 8. **Patch History & Release Notes (`PatchHistoryModal.jsx` & `PatchHistoryPage.jsx`)**:
-   - In-app release notes viewer accessible via the TopBar version pill, the Sidebar footer, or the dedicated `/patch-history` and `/changelog` routes.
+   - The release notes viewer opens from the sidebar or compact Menu. The dedicated routes are `/patch-history` and `/changelog`.
    - Pinned modal header and filter controls with internal single-scroll stream (`.patch-cards-stream`), preventing clipped headers and double scrollbars.
    - Per-version tabbed navigation, real-time keyword search, change type filtering (`All Types`, `Patches`, `Minor`, `Major`), and structured release highlights.
 9. **Backup & Restore (`/backups`, admin only)**:
@@ -456,7 +457,9 @@ A shared custody policy keeps employee equipment Assigned and business-traveler/
 
 ### Responsive Overview containment
 
-Wide record tables remain inside shrinking panel/grid tracks with local horizontal scrolling. Overview places its category/location dashboard above a full-width records panel. Charts share a row with a compact three-column summary grid on the right on wide screens. Below 1200px, summary cards move below the charts; below 620px, charts stack and cards retain two columns. A compact quick-action row sits below the dashboard and wraps on narrow screens. Main-content limits follow desktop/tablet sidebar sizes; phone navigation becomes a compact header. Action groups and chart labels wrap within available space.
+Wide sheets scroll within their panels. The assignment view selector and tabs share one active view, search, and count for each record group. Small screens place Knox ID and Assignee next to the action and readiness controls. An expanded record uses the visible sheet width, allowing the operator to read it from any horizontal scroll position.
+
+Overview stacks its summary below the charts as space narrows. Each chart stays beside its legend, with the first five categories or locations visible initially. Summary cards retain three columns and prioritize counts and labels on phones. Quick actions wrap below the dashboard. Record forms group related fields and move controls onto new rows as space decreases.
 
 ### Dashboard count semantics
 
@@ -480,4 +483,4 @@ In & Out and Business Travelers calendars share the same visibility controls and
 
 ## 9. Version Control & History
 
-Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.38.7**.
+Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.41.1**.

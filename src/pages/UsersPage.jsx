@@ -76,7 +76,7 @@ export default function UsersPage() {
         <button type="button" className="button ghost" disabled={loading || auditLoading} onClick={() => setRefresh((value) => value + 1)}>Refresh</button>
       </div>
       {error && <p className="admin-error" role="alert">{error}</p>}
-      {loading ? <p role="status">Loading accounts…</p> : <div className="table-wrap"><ResizableTable className="admin-table">
+      {loading ? <p role="status">Loading accounts…</p> : <div className="table-wrap" tabIndex={0} role="region" aria-label="User accounts"><ResizableTable className="admin-table">
         <thead><tr><th>Name</th><th>Knox ID</th><th>Role</th><th>Title</th><th title="Time of the account's most recent successful sign-in">Last access date</th><th>Actions</th></tr></thead>
         <tbody>{visibleUsers.slice(userPages.start, userPages.end).map((account) => <tr key={account.id}>
           <td><strong>{account.full_name || '—'}</strong>{account.id === currentUser.id && <div className="admin-secondary">You</div>}</td>
@@ -96,7 +96,7 @@ export default function UsersPage() {
     <section className="panel admin-panel">
       <div className="panel-heading"><div><h3>Server access &amp; activity</h3><p className="view-subtitle">Latest 100 API requests and recorded account or inventory actions. Request details include client IP, route, status and browser agent.</p></div></div>
       {auditError && <p className="admin-error" role="alert">{auditError}</p>}
-      {auditLoading ? <p role="status">Loading server activity…</p> : <div className="table-wrap"><ResizableTable className="admin-table">
+      {auditLoading ? <p role="status">Loading server activity…</p> : <div className="table-wrap" tabIndex={0} role="region" aria-label="Server activity"><ResizableTable className="admin-table">
         <thead><tr><th>Time</th><th>User / login attempt</th><th>Client IP</th><th>Request / action</th><th>Result</th></tr></thead>
         <tbody>{auditLogs.slice(auditPages.start, auditPages.end).map((log) => {
           const request = log.action === 'API_REQUEST';

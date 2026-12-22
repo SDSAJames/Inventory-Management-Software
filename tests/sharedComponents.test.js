@@ -15,7 +15,7 @@ function harness(database = {}, { effects = false, createBatch = (loans) => loan
   const calls = [];
   const e = (type, props, ...children) => typeof type === 'function' ? type({ ...props, children }) : { type, props: { ...props, children } };
   const hooks = {
-    Fragment: 'fragment', useState(initial) {
+    Fragment: 'fragment', lazy: () => null, useState(initial) {
       const index = cursor++;
       if (!(index in states)) states[index] = typeof initial === 'function' ? initial() : initial;
       return [states[index], (value) => { states[index] = typeof value === 'function' ? value(states[index]) : value; }];
@@ -39,7 +39,10 @@ function harness(database = {}, { effects = false, createBatch = (loans) => loan
     const resolve = (specifier) => {
       if (specifier === 'react') return hooks;
       if (specifier.endsWith('/ResizableTable')) return { default: ({ children, ...props }) => e('table', props, ...children), __esModule: true };
-      if (specifier === 'react-router-dom') return { useSearchParams: () => [new URLSearchParams()], useNavigate: () => () => {} };
+      if (specifier === 'react-router-dom') return {
+        Link: 'a', useLocation: () => ({ pathname: '/assets' }),
+        useSearchParams: () => [new URLSearchParams()], useNavigate: () => () => {},
+      };
       if (specifier === '../lib/db') return { loadAssetExportHeaders: () => null, saveAssetExportHeaders() {} };
       if (specifier.includes('/hooks/useDb')) return { useDb: () => context };
       if (specifier.includes('/hooks/useAuth')) return { useAuth: () => ({ user: { role: 'ADMIN' } }) };
@@ -239,6 +242,34 @@ test('all table modes align headers, row cells, readiness and expanded detail sp
     tree = nodes(app.render('LoanTable', { loans: [loan], assets: [], ...options }));
     assert.ok(tree.some((node) => node.props['aria-expanded'] === true));
     assert.equal(tree.find((node) => node.props.colSpan)?.props.colSpan, headers.length);
+  }
+});
+
+test('a narrower sheet moves borrower cells with their headers and preserves the expanded record', (t) => {
+  const original = globalThis.matchMedia;
+  t.after(() => {
+    if (original) globalThis.matchMedia = original;
+    else delete globalThis.matchMedia;
+  });
+  let resize;
+  const media = { matches: false, addEventListener(event, update) { if (event === 'change') resize = update; } };
+  globalThis.matchMedia = () => media;
+  const app = harness({}, { effects: true });
+  const loan = { id: 'one', knoxId: 'tester', assignee: 'Test User', assetCode: 'PC-1', assigneeType: 'Employee' };
+  const render = () => nodes(app.render('LoanTable', { loans: [loan], scheduled: true, showPickupReadiness: true }));
+  const tree = render();
+  tree.find((node) => node.props['aria-expanded'] === false).props.onClick();
+  for (const narrow of [true, false]) {
+    media.matches = narrow;
+    resize();
+    const view = render();
+    const headers = view.filter((node) => node.type === 'th').map((node) => node.props.key);
+    const cells = view.filter((node) => node.type === 'td');
+    assert.equal(headers[2], narrow ? 'knoxId' : 'assigneeType');
+    assert.equal(cells[headers.indexOf('knoxId')].props.className, 'col-knox');
+    assert.equal(cells[headers.indexOf('assignee')].props.children[0], loan.assignee);
+    assert.equal(cells[headers.indexOf('assetCode')].props.className, 'col-no');
+    assert.equal(cells.at(-1).props.colSpan, headers.length);
   }
 });
 
@@ -770,6 +801,45 @@ test('Overview Asset mix opens laptop variants and resets the inventory page', (
   tree.find((node) => node.type === 'button' && node.props['aria-label']?.startsWith('Storage:')).props.onClick();
   tree = render();
   assert.equal(tree.filter((node) => node.props.className === 'asset-code' && node.props.children[0].startsWith('MON-')).length, 15);
+});
+
+test('compact navigation closes on Escape, a page choice, and opening patch notes', () => {
+  const app = harness();
+  let opened = false;
+  const render = () => nodes(app.render('Sidebar', { onOpenPatchHistory: () => { opened = true; } }));
+  const toggle = () => render().find((node) => node.props.className === 'workspace-menu-toggle');
+  const current = render().find((node) => node.props['aria-current'] === 'page');
+  assert.equal(current.props.to, '/assets');
+  assert.equal(toggle().props['aria-controls'], render().find((node) => node.type === 'nav').props.id);
+  assert.equal(toggle().props['aria-expanded'], false);
+  for (const close of [
+    () => render().find((node) => node.type === 'aside').props.onKeyDown({ key: 'Escape' }),
+    () => render().find((node) => node.props.to === '/loans').props.onClick(),
+    () => render().find((node) => node.props.className === 'sidebar-footer').props.onClick(),
+  ]) {
+    toggle().props.onClick();
+    assert.equal(toggle().props['aria-expanded'], true);
+    close();
+    assert.equal(toggle().props['aria-expanded'], false);
+  }
+  assert.ok(opened);
+});
+
+test('assignment view picker and tabs share filters, counts and the active view', () => {
+  const app = harness({ loans: [{ id: 'one', knoxId: 'alex' }, { id: 'two', knoxId: 'pat' }] });
+  const render = () => nodes(app.render('pages/LoansPage', {}));
+  const picker = () => render().find((node) => node.type === 'select' && node.props['aria-label'] === 'Assignment records');
+  const tabs = () => nodes(render().find((node) => node.props['aria-label'] === 'Assignment records' && node.type === 'nav'))
+    .filter((node) => node.type === 'button');
+  const options = () => nodes(picker()).filter((node) => node.type === 'option');
+  assert.equal(picker().props.value, 'scheduled');
+  assert.equal(options().length, tabs().length);
+  picker().props.onChange({ target: { value: 'all' } });
+  assert.ok(tabs().find((node) => node.props.children.includes('All records')).props['aria-pressed']);
+  render().find((node) => node.props.id === 'loan-search-input').props.onChange({ target: { value: 'alex' } });
+  assert.equal(options().find((node) => node.props.value === 'all').props.children.join(''), 'All records (1)');
+  tabs().find((node) => node.props.children.includes('Scheduled')).props.onClick();
+  assert.equal(picker().props.value, 'scheduled');
 });
 
 test('Assignments & Pickups lets operators change the number of rows from any page', () => {

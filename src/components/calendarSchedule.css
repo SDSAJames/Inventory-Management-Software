@@ -67,3 +67,91 @@
 .schedule-row-actions .text-button { padding: 0; }
 .calendar-day-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
 .calendar-day-tabs button:focus-visible { outline: 2px solid var(--blue); outline-offset: 0; }
+
+/* Use the available calendar width, including when the sidebar is open. */
+.traveler-calendar-card .calendar-grid-wrapper { container: month-grid / inline-size; }
+.traveler-calendar-card .calendar-grid-wrapper > :is(.calendar-weekdays-row, .calendar-days-grid) {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  min-width: 0;
+}
+.calendar-days-grid .cal-day-indicators { flex-wrap: wrap; justify-content: flex-end; }
+.cal-day-indicators .cal-count-indicator.picked-up { color: #116040; background: #dcfce7; }
+@container month-grid (max-width: 900px) {
+  .calendar-day-cell .chip-loc { display: none; }
+  .calendar-days-grid .calendar-day-cell { padding: 4px 3px; }
+  .calendar-days-grid .cal-day-indicators { gap: 2px; }
+}
+@container month-grid (max-width: 740px) {
+  .calendar-day-cell .chip-user-badge { display: none; }
+}
+@container month-grid (max-width: 580px) {
+  .calendar-weekdays-row .calendar-weekday-cell { padding: 6px 0; font-size: 10px; }
+  .calendar-days-grid .calendar-day-cell { min-height: 56px; padding: 3px 1px; }
+  .calendar-day-cell .cal-day-header { flex-direction: column; gap: 2px; margin: 0; }
+  .calendar-days-grid .cal-day-indicators { justify-content: center; }
+  .cal-day-indicators .cal-count-indicator { padding: 1px 2px; font-size: 10px; }
+  .calendar-day-cell .cal-chips-container { display: none; }
+}
+
+.traveler-calendar-card :is(.calendar-nav-group, .calendar-controls-group, .filter-block, .calendar-select,
+  .calendar-type-pills, .calendar-search-wrap, .calendar-search-input, .filter-tag),
+.traveler-view-header .view-mode-toggle {
+  max-width: 100%;
+  min-width: 0;
+}
+.traveler-calendar-card :is(.calendar-type-pills, .cal-stat-item, .requester-mix),
+.traveler-view-header .view-mode-toggle,
+.traveler-roster .panel-heading > div {
+  flex-wrap: wrap;
+}
+.traveler-calendar-card .filter-tag { overflow-wrap: anywhere; }
+.traveler-calendar-card .cal-filter-pill { white-space: normal; }
+.traveler-roster.roster-fullscreen { height: 100dvh; overflow: auto; }
+
+.traveler-locations-list { container: locations / inline-size; }
+@container locations (max-width: 900px) {
+  .traveler-locations-list .traveler-location-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 10px;
+  }
+  .traveler-location-row .loc-row-left { min-width: 0; overflow-wrap: anywhere; }
+  .traveler-location-row .loc-row-action { grid-column: 2; grid-row: 1; }
+  .traveler-location-row :is(.loc-row-stats, .loc-row-personnel) { grid-column: 1 / -1; min-width: 0; }
+  .traveler-location-row .loc-row-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(94px, 1fr));
+    gap: 6px;
+  }
+}
+
+@media (max-width: 700px) {
+  .traveler-view-header .view-mode-toggle {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+    width: 100%;
+  }
+  .traveler-view-header .view-mode-btn { padding: 6px 4px; white-space: normal; }
+  .traveler-roster.roster-fullscreen { padding: 10px !important; }
+  .traveler-calendar-card .calendar-nav-group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    width: 100%;
+    gap: 6px;
+  }
+  .calendar-nav-group .calendar-month-selector { grid-column: 1 / -1; justify-content: space-between; }
+  .calendar-nav-group .calendar-month-title { min-width: 0; }
+  .calendar-nav-group .calendar-jump-selects { grid-row: 2; min-width: 0; }
+  .calendar-jump-selects .calendar-select:first-child { flex: 1; }
+  .traveler-calendar-card :is(.filter-block, .calendar-type-pills, .calendar-search-wrap, .calendar-search-input,
+    .calendar-search-input:focus, .requester-select) { width: 100%; }
+  .traveler-calendar-card .calendar-type-pills .cal-filter-pill { flex: 1 1 auto; padding: 6px; justify-content: center; }
+  .traveler-calendar-card .calendar-return-filter { font-size: 12px; }
+  .traveler-calendar-card .in-out-stats-bar .requester-mix { margin-left: 0; }
+  .day-modal-header { padding-right: 0; }
+  .day-modal-header .day-modal-title { padding-right: 36px; font-size: 16px; }
+  .day-modal-toolbar-actions { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; }
+  .day-modal-toolbar-actions > button { flex: none; }
+  .day-modal-toolbar-actions > button:not(.calendar-edit-action) { order: -1; }
+}

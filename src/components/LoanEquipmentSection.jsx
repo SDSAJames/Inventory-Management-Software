@@ -5,7 +5,7 @@ import EquipmentRequestFields from './EquipmentRequestFields';
 
 export default function LoanEquipmentSection({ form, onChange, errors = {}, locations = [], idPrefix = '', showRequests = true }) {
   const assetId = `${idPrefix}assetCode`;
-  return <div className="field full">
+  return <div className="field full loan-equipment-section">
     <div className="equipment-header-row">
       {showRequests && <EquipmentRequestFields form={form} onChange={onChange} />}
       <span className="equipment-header-hint">Asset numbers can be assigned later.</span>

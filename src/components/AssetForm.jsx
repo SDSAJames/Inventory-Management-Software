@@ -310,7 +310,7 @@ export default function AssetForm({ assetId, onClose, onOpenChangeOwner, default
               {form.status === 'Under repair' && <span id="repair-location-hint" className="field-hint">Set automatically while under repair.</span>}
             </div>
             <div className="field">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div className="asset-category-label">
                 <label htmlFor="owner">Current holder</label>
                 {existing && onOpenChangeOwner && (
                   <button

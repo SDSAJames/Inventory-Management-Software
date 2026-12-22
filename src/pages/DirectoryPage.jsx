@@ -157,7 +157,7 @@ export default function DirectoryPage() {
 
       <Modal open={Boolean(assetTarget) && editAssetId === null} size="wide" onClose={() => setAssetTarget(null)}>
         {assetTarget && <>
-          <h2>{assetTarget.type}: {assetTarget.name}</h2>
+          <h2 className="directory-asset-title">{assetTarget.type}: {assetTarget.name}</h2>
           <p className="modal-intro">{selectedAssets.length} {selectedAssets.length === 1 ? 'asset' : 'assets'}.{canManageDirectory ? ' Click an asset to edit its location or other details.' : ''}</p>
           <SearchBar id="directory-asset-search" searchTerm={assetSearch} onSearchChange={setAssetSearch} placeholder="Search asset number, holder, model, or serial number" />
           {visibleAssets.length ? <AssetTable assets={visibleAssets} onEditAsset={canManageDirectory ? setEditAssetId : undefined} /> : <div className="empty">{selectedAssets.length ? 'No assets match your search.' : 'No assets currently use this directory value.'}</div>}

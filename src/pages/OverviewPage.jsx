@@ -73,7 +73,7 @@ export default function OverviewPage() {
 
   return (
     <>
-      <div className="view-header">
+      <div className="view-header overview-header">
         <div>
           <SelectionCount count={selectedIds.size} onClear={() => setSelectedIds(new Set())} />
           <p className="view-subtitle">Real-time equipment allocation, fleet availability, and custody records.</p>
@@ -88,7 +88,7 @@ export default function OverviewPage() {
           <div className="overview-dashboard">
             <div>
               <div className="panel-heading"><h3>Asset mix</h3></div>
-              <DistributionChart items={categories} label="Asset mix" selectedLabel={selectedCategory}
+              <DistributionChart items={categories} label="Asset mix" selectedLabel={selectedCategory} collapsedLegendLimit={5}
                 onItemSelect={(category) => {
                   setSelectedLocation('');
                   setActiveFilter('recent');

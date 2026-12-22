@@ -2,7 +2,7 @@ import ColumnResizeHandle from "./ColumnResizeHandle";
 import { borrowerType, isLoanReturned, tracksEndDate } from '../../shared/loanRules.js';
 import { isPendingPickup } from '../../shared/loanLocations.js';
 import LoanDetailsRow from './LoanDetailsRow';
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { readableLoanDate, statusClass, getLoanStatus, normalizeDateToIso } from "../lib/utils";
 import { isUnreturnedLoan } from '../lib/loanSelectors';
 import { findAssetByCode } from '../lib/assetCategories';
@@ -62,11 +62,16 @@ const COMPACT_COLUMN_WIDTHS = {
 
 const MIN_COLUMN_WIDTHS = { selection: 36, action: 64, readyForPickup: 50, assetCode: 128 };
 
-function LoanContextCells({ loan, onToggleReady, showPickupReadiness, showBorrowerType }) {
-  return <>
-    {showPickupReadiness && <td className="col-readiness"><PickupReadiness loan={loan} onToggleReady={onToggleReady} compact /></td>}
-    {showBorrowerType && <td>{borrowerType(loan.assigneeType)}</td>}
-  </>;
+function useNarrowSheet() {
+  const media = useMemo(() => globalThis.matchMedia?.('(max-width: 660px)'), []);
+  const [narrow, setNarrow] = useState(() => Boolean(media?.matches));
+  useEffect(() => {
+    if (!media) return;
+    const update = () => setNarrow(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, [media]);
+  return narrow;
 }
 
 export default function LoanTable({
@@ -101,6 +106,7 @@ export default function LoanTable({
 }) {
   const [expandedId, setExpandedId] = useState(null);
   const [sort, setSort] = useState(initialSort);
+  const narrow = useNarrowSheet();
   const canEditRow = Boolean(editMode && onEditFullLoan);
   const showPickupDate = !scheduled;
   const showReturnDate = !scheduled && !hideReturnDate;
@@ -115,8 +121,13 @@ export default function LoanTable({
       lastModified: showLastModified,
     };
     const visible = COLUMNS.filter((column) => visibility[column.key] !== false);
-    return [...CONTEXT_COLUMNS.filter((column) => column.key === 'readyForPickup' ? showPickupReadiness : scheduled), ...visible];
-  }, [scheduled, showPickupReadiness, showPickupDate, showReturnDate, showStatus, showLocation, showLastModified]);
+    const context = CONTEXT_COLUMNS.filter((column) => column.key === 'readyForPickup' ? showPickupReadiness : scheduled);
+    const ordered = [...context, ...visible];
+    if (!narrow) return ordered;
+    // Put the borrower next to the actions before the sheet needs to scroll.
+    const leading = ['readyForPickup', 'knoxId', 'assignee'];
+    return [...ordered.filter((column) => leading.includes(column.key)), ...ordered.filter((column) => !leading.includes(column.key))];
+  }, [narrow, scheduled, showPickupReadiness, showPickupDate, showReturnDate, showStatus, showLocation, showLastModified]);
   const totalColumns = columns.length + 1;
   const actionKey = selectable ? 'selection' : 'action';
   const getWidth = (key) => columnWidths[key] ?? COMPACT_COLUMN_WIDTHS[key] ?? (key === 'selection' ? 36 : 68);
@@ -171,7 +182,7 @@ export default function LoanTable({
 
   return (
     <>
-    <div className="table-wrap" role="region" aria-label="Assignment records table" tabIndex={0}>
+    <div className="table-wrap assignment-table-wrap" role="region" aria-label="Assignment records table" tabIndex={0}>
       <table className={`loan-table simple-loan-table compact-loan-table ${scheduled ? 'scheduled-loan-table' : ''} ${selectable ? 'selectable-loan-table' : ''}`} style={{ width: tableWidth }}>
         <colgroup>
           <col style={{ width: actionWidth }} />
@@ -235,6 +246,17 @@ export default function LoanTable({
             const lifecycleStatus = loan.status === 'Transferred' ? 'Transferred' : getLoanStatus(loan);
             const statusLabel = lifecycleStatus === 'Loaned' && !tracksEndDate(loan.assigneeType) ? 'Assigned' : lifecycleStatus;
             const activateRow = () => canEditRow ? onEditFullLoan(loan.id) : toggleExpand(loan.id);
+            const identity = <>
+              <td className="col-knox">
+                <button type="button" className="knox-cell loan-row-disclosure" aria-expanded={canEditRow ? undefined : isExpanded}
+                  aria-label={`${canEditRow ? "Edit details" : "Details"} for ${loan.knoxId || loan.assignee || loan.assetCode || 'this record'}`}
+                  onClick={activateRow}>
+                  <span className="expand-indicator" aria-hidden="true">{canEditRow ? '✎' : isExpanded ? '▾' : '▸'}</span>
+                  <span className="knox-id-text">{loan.knoxId || '—'}</span>
+                </button>
+              </td>
+              <td>{loan.assignee || '—'}</td>
+            </>;
 
             return (
               <Fragment key={loan.id}>
@@ -315,22 +337,16 @@ export default function LoanTable({
                     </div>
                   </td>
                   )}
-                  <LoanContextCells loan={loan} onToggleReady={onToggleReady} showPickupReadiness={showPickupReadiness} showBorrowerType={scheduled} />
+                  {showPickupReadiness && <td className="col-readiness"><PickupReadiness loan={loan} onToggleReady={onToggleReady} compact /></td>}
+                  {narrow && identity}
+                  {scheduled && <td>{borrowerType(loan.assigneeType)}</td>}
                   <td className="col-no">
                     <strong>{loan.assetCode || eq.Laptop || '—'}</strong>
                     {!isPickedUp && !isReturned && (eq.RequestedPC || eq.RequestedMonitor) && (
                       <span className="loan-request-summary loan-request-items">Requested: {[eq.RequestedPC && 'PC', eq.RequestedMonitor && 'Monitor'].filter(Boolean).join(', ')}</span>
                     )}
                   </td>
-                  <td className="col-knox">
-                    <button type="button" className="knox-cell loan-row-disclosure" aria-expanded={canEditRow ? undefined : isExpanded}
-                      aria-label={`${canEditRow ? "Edit details" : "Details"} for ${loan.knoxId || loan.assignee || loan.assetCode || 'this record'}`}
-                      onClick={activateRow}>
-                      <span className="expand-indicator" aria-hidden="true">{canEditRow ? '✎' : isExpanded ? '▾' : '▸'}</span>
-                      <span className="knox-id-text">{loan.knoxId || '—'}</span>
-                    </button>
-                  </td>
-                  <td>{loan.assignee || '—'}</td>
+                  {!narrow && identity}
                   {showLocation && <td>{loan.location || '—'}</td>}
                   <td className="loan-date-cell">{readableLoanDate(loan.startDate || loan.loanDate) || '—'}</td>
                   {showPickupDate && (

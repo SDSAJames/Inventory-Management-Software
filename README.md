@@ -1,4 +1,4 @@
-# StarPlus Energy Asset Management System (v1.38.7)
+# StarPlus Energy Asset Management System (v1.41.1)
 
 > **High-reliability IT equipment asset index and custody management portal.**  
 > Built for StarPlus Energy operations deployed on a corporate intranet server, accessible by workstations across the company network with centralized SQLite database persistence, tab-delimited TXT data import (extracted from Excel), 1:1 Excel XLSX export interoperability, and real-time state synchronization.
@@ -10,12 +10,12 @@
 The **StarPlus Energy Asset Management System (SPE-AMS)** serves as the central operational index for corporate IT hardware, laptops, peripherals, and device loans. The system is engineered to run on a **corporate intranet web server**, binding to all network interfaces (`0.0.0.0:5000`) so staff across the corporate network can access the central portal from their workstations with zero external internet dependencies, remote fonts, or telemetry.
 
 ### Core Highlights
-- **Overview dashboard**: Category and location diagrams appear above the full-width Recently updated table. On wide screens, the charts share a row with a compact three-column summary grid on the right, with two columns on phones. Cards and charts adapt to smaller screens; compact quick actions remain below the diagrams.
+- **Overview dashboard** shows the asset mix and location charts above Recently updated. The summary cards move below the charts when space is limited. Use **Show more** to reveal additional categories or locations.
 - **Shared Workflow Components**: Create/edit, transfer, pickup and return windows reuse common controls, equipment metadata and form builders. See the shared-implementation map in [Software Design Document.md](Software%20Design%20Document.md#31-shared-ui-and-workflow-ownership).
 - **Corporate Intranet Multi-Host Network Architecture**: Hosted centrally on the intranet server and accessible from any workstation or host on the corporate network (`http://<server-ip>:5000`). Zero external cloud dependencies, no remote CDN scripts, and zero telemetry. All fonts use the native operating system typography stack.
 - **Centralized SQLite Database**: Uses Node.js's native high-performance SQLite engine (`node:sqlite`) in WAL mode (`server/data/inventory.db`). All client workstations share the exact same synchronized database in real time with client-side offline cache resilience.
 - **Corporate Brand Identity**: Built in accordance with StarPlus Energy design standards featuring Corporate Blue (`#1449d6`), Deep Navy (`#0a2547`), Slate (`#141519`), and the geometric SVG hexagon brand mark.
-- **Frontend Patch History & Versioning Governance**: In-app Patch History modal displaying full release notes per version, accessible directly via the TopBar version pill, the sticky bottom-left Sidebar footer pill, and the Business Travelers header button. Adheres to Semantic Versioning (SemVer 2.0.0), with patch increments for refinements and minor increments for additive features.
+- **Patch notes** opens release history from the sidebar or compact Menu. Releases use patch increments for refinements and minor increments for new features.
 - **Dedicated Calendar-Only Focus View**: Operators can toggle the Business Travelers module into an exclusive Calendar View that omits KPI stat cards and location panels to display solely the monthly schedule calendar.
 - **Tab-Delimited TXT Import Engine**: Fast, robust client-side parser specifically designed for text files extracted from Excel. Equipment registers use `Asset Number`, `Asset Type`, `Serial Number`, `Purchase Date`, `Status`, `Issued Knox ID`, `Issued Date`, `Department`, `Location`, and `Notes`; loan lists retain their workbook columns. Supports multiline quoted headers, BOM stripping, date normalization (handling Excel serials and `1/0/1900` nulls), and auto-detecting file signatures.
 - **Excel OpenXML Export**: Pure client-side `.xlsx` generator exporting the equipment register in its 10-column SPE format and maintaining 19-column parity with corporate loan spreadsheets, backed by automated pre-import restore snapshots.
@@ -47,7 +47,7 @@ The **StarPlus Energy Asset Management System (SPE-AMS)** serves as the central 
 
 In **Add asset**, the selected category suggests the next number. For example, if the highest monitor number is SPE-6549, the form suggests SPE-6550. You can type your own asset number.
 
-The compact sidebar leaves more room for records and becomes a horizontal navigation bar on phones. Use Tab to reach the skip link or to move through dialogs. Close a dialog with Escape to return focus to its opener when the control is still available.
+On phones and tablets, open **Menu** to choose a page or read **Patch notes**. Selecting a page or pressing Escape closes the menu. The initials beside **Sign Out** open your profile. Use Tab to reach the skip link or move through a dialog. Press Escape to return focus to the opener when it is still available.
 
 1. **Operations Dashboard (`/`)**: Fleet KPIs (Available, Assigned, On loan, Issues, Overdue), category and location mix breakdowns, and quick filtered lists. Selecting another location or dashboard filter starts its asset list on page 1.
 2. **Asset Register (`/assets`)**: Search, filters, and the Columns selector share a toolbar when space allows. Non-MES hardware inventory with sortable column headers (asset number ascending by default), multi-column filtering, drag-to-select rows, bulk status updates, admin-only asset deletion, and direct click-to-transfer ownership badges. Direct assignments place an asset at its owner's department location when available. Supports TXT and XLSX imports.
@@ -56,12 +56,20 @@ The compact sidebar leaves more room for records and becomes a horizontal naviga
 5. **Business Travelers (`/business-travelers`)**: Dedicated mobile workforce custody; features focused **Calendar View**, **Roster List** with 1-click full-screen mode, **Overdue Only** urgent triage with a copyable `knox_a;knox_b;knox_c;` list and outstanding equipment labels (including registered asset numbers), location distribution breakdown, and direct return workflows. Calendar visibility toggles are remembered in the browser. The day dialog uses the shared schedule table and reopens on the same date after editing. Scheduling from that dialog prefills the start date.
 6. **Asset & Organization Directory (`/directory`)**: Manage asset categories, statuses, departments, and locations. Add custom statuses here or from asset forms. Search and sort directory entries, and manage them with Select, Edit and bulk deletion. Rename in-use locations to update linked asset and assignment/loan records; an existing destination name merges the locations. Deletion is restricted to unused values. Card headings stay pinned while lists scroll, and + Add fits on one line.
 7. **Data Exchange (`/exchange`)**: Tab-delimited TXT import, reference-format `.xlsx` export and interactive preview. Restore point history is managed separately in Backup & Restore. Loan imports share matching rules with the preview and client merge to update existing records even when import IDs change.
-8. **Patch History & Changelog (`/patch-history` & `/changelog`)**: Dedicated release notes view with a version dropdown, keyword search, type toggles, and detailed per-version changelogs. Also accessible anywhere via the TopBar version button and bottom-left Sidebar footer.
-9. **Backup & Restore (`/backups`, admin only)**: Create a manual inventory restore point, refresh the history, restore a selected snapshot, or permanently delete a selected restore point after confirmation. A compact contained table shows up to 50 restore points, newest first. Restoring inventory does not change user accounts.
+8. **Patch History & Changelog (`/patch-history` and `/changelog`)** provides a version dropdown, keyword search, release type filters, and detailed notes.
+9. **Backup & Restore (`/backups`, admin only)**: Create a manual inventory restore point, refresh the history, restore a selected snapshot, or permanently delete a selected restore point after confirmation. A compact contained table shows up to 50 restore points, newest first. Restoring inventory does not change user accounts. The Daily database backups table lists the saved time, absolute server file path, and size for each full SQLite backup.
 10. **User Management (`/users`, admin only)**: Search, create, edit and delete accounts, assign Admin/Operator roles, reset passwords, review each account’s last access date (most recent successful sign-in), and inspect recent server access and activity logs with client IPs. Request bodies and passwords are not logged.
 11. **My Profile (`/profile`)**: Click your name in the top bar to view your account. Username and Knox ID are one account identity, shown as a single **Knox ID** field. Admins can edit their Knox ID, name and job title; operators see read-only account details and can change only their own password, using the current password and a new password of at least six characters.
 
 ---
+
+### Automatic database backups
+
+Open **Backup & Restore → Daily database backups** to turn daily backups on or off. Choose a server folder with **Browse** or enter its full path. Select **Save settings** to apply the change. The server uses the saved settings on its next check within a minute and after restart. The initial folder comes from `BACKUP_DIR` or defaults to the `backups` folder beside the active database. Choose a folder outside the public frontend directory that the server can write to.
+
+When enabled, the server saves one full SQLite file per server-local day in the selected folder and retries failed backups at the next check. The table lists files in that folder. Earlier files remain in their original folders. Select **Edit**, click **Delete** on a file, and confirm its full path to remove it from the server. Deleting today’s backup pauses automatic backups for that folder until the next server-local day.
+
+To recover the full database from a daily file, stop all server instances using DB_PATH. Preserve the live database and any WAL or shared-memory sidecar files together in a separate folder. Copy the selected backup to DB_PATH and restart the server. Recovery from a daily file includes the saved accounts and audit history.
 
 ### Asset and custody workflows
 
@@ -242,7 +250,13 @@ The compact edit dialog is centered vertically. Assignee type, equipment request
 
 Employee custody stays **Assigned** through editing, return reverts and reconciliation; business travelers and contractors use **On loan**. Overview also shows an **Asset locations** diagram with counts and percentages alongside Asset mix. Assignments & Pickups defaults to **Pickup date descending** in Assigned and Loans, **End date ascending** in Overdue, **Return date descending** in Returned, and **Start date ascending** in the other tabs. Switching tabs restores that tab's default sort. Undated rows remain last; headers still allow manual sorting. Restart the backend once after upgrading to enable assignment change tracking and editor capture for subsequent saves.
 
-**Responsive Overview:** Recent-update tables scroll horizontally inside their own panel. Asset mix and the location diagram stay within the page; below 1200px the panels stack. Phone layouts use a compact navigation header, and page/account actions wrap to fit.
+**Working on a smaller screen**
+
+In **Assignments & Pickups**, use the dropdown above the sheet to switch between Scheduled, Assigned, Loans, and the other views. Counts reflect the current search. Knox ID and Assignee appear near the row actions on phones. Scroll within a wide sheet to see its other columns. Open a row to read its details without scrolling sideways.
+
+Asset and loan forms arrange fields according to the available width. Scroll inside a long dialog to reach its remaining fields and save controls.
+
+On narrow calendars, each day shows counts for checkouts, returns, and completed pickups when visible. Select a date to see the people and equipment for that day.
 
 **Overview counts:** Separate cards show Total assets, Available now, Assigned assets, Loaned assets, Broken assets and Under repair. Select an Asset Mix category, location, or status card to filter the table below the dashboard. Laptop includes the variants grouped in Asset Mix. Overdue loans and Unreturned records show separate record counts and open the matching Assignments & Pickups tab, including records containing only accessories. Partial returns remain separate from overdue loans.
 

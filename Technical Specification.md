@@ -2,10 +2,10 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Specification Version** | **v1.38.7** |
+| **Specification Version** | **v1.41.1** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Specification Status** | Approved / Production Architecture |
-| **Release Date** | December 17, 2026 |
+| **Release Date** | December 21, 2026 |
 | **Target Runtime** | Corporate Intranet Server & Modern Browsers (Chromium 100+, Firefox 100+, Safari 16+) |
 | **Source Repository** | [Inventory-Management-Software](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software) |
 | **Related Documents** | [Software Design Document.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/Software%20Design%20Document.md), [PATCH_NOTES.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/PATCH_NOTES.md) |
@@ -418,6 +418,7 @@ The system implements a centralized data exchange engine backed by transactional
    - Dedicated admin history replaces the restore section in Data Exchange. The page supports manual snapshot creation, refresh, confirmed restoration and confirmed deletion; the contained table shows the newest 50 entries first. `GET /api/exchange/backup-status` supplies history, `POST /api/exchange/revert` accepts a selected `snapshotId` (or the latest snapshot when omitted), and `DELETE /api/exchange/backup/:id` removes one restore point. These actions require a real persisted admin account; deletions are recorded in `audit_logs`.
    - Executes an atomic rollback within `BEGIN TRANSACTION ... COMMIT`: wipes working tables (`ownership_history`, `assets`, `loans`, `employees`, `departments`, `locations`) and re-populates them with the exact snapshot dataset.
    - Saves current inventory before restoration and refreshes the shared cache afterward. Security users, passwords, roles and account initialization metadata are outside inventory snapshots and restoration.
+   - The daily backup scheduler checks the saved enable setting and destination at startup and every minute. SQLite creates a consistent copy including committed WAL changes in a temporary file before publishing the dated file. Older supported Node versions use `VACUUM INTO`. The admin-only `GET /api/exchange/daily-backups` route returns the settings and file metadata for the selected directory. `PUT /api/exchange/daily-backups/settings` validates the server destination and persists both settings in `app_metadata`. The admin folder browser lists subdirectories for navigation. File deletion validates the displayed date, path, size, and timestamp against the file in the configured directory and records the deletion in the audit log. If the administrator deletes today’s file, the scheduler resumes daily backups in that folder on the next server-local day.
 
 4. **Startup Duplicate Repair**:
    - Database initialization saves a restore point when cleanup is needed, clears start dates later than return dates on records without pickup dates, and removes exact duplicates using the shared semantic comparison.
@@ -443,18 +444,16 @@ Use the current Vite build output for chunk sizes and gzip estimates. Bundle siz
 ### 8.1 Access Pattern
 The patch history system is accessible via:
 1. **Interactive Global Modal (`PatchHistoryModal.jsx`)**:
-   - Triggered from any page via the TopBar version button or the sticky bottom-left Sidebar footer pill, keeping the main sidebar menu clean and uncluttered.
-   - Direct button in the Business Travelers view header (`view-header-actions`), ensuring instant visibility alongside view mode toggles.
-   - Pinned header and filter controls with internal scrolling stream (`.patch-cards-stream`).
-   - Anchored from the top (`margin: 12px auto !important; align-items: flex-start; z-index: 100000;`) to prevent header clipping in all viewport heights.
+   - Open **Patch notes** in the sidebar or compact Menu from any page.
+   - On larger screens the release cards scroll independently of the filters. A narrow or short dialog scrolls the filters and cards together to leave space for reading the notes.
 2. **Dedicated Full-Page Route (`PatchHistoryPage.jsx`)**:
    - Routed at `/patch-history` and `/changelog` for direct deep-linking when needed.
 
 ### 8.2 Layout Overflow & Obscurity Prevention
-- **Sticky Sidebar Positioning**: `.sidebar` is styled with `position: sticky; top: 0; height: 100vh; max-height: 100vh; flex-shrink: 0; overflow-y: auto;`. This ensures that on tall pages (such as Business Travelers), the bottom-left version info remains permanently pinned in the viewport without scrolling out of sight.
+- The desktop sidebar scrolls independently. At viewport widths up to 960px, a Menu button exposes the same navigation in a wrapping grid. Its `aria-expanded` state controls visibility. Escape restores focus to the button.
 - **Card Flex-Shrink Prevention**: `.patch-card`, `.patch-card-header`, and `.patch-card-body` are configured with `flex-shrink: 0 !important; min-height: min-content !important;`. This prevents CSS flexbox from squishing cards into flat horizontal lines when multiple versions are expanded, allowing the cards to render at full natural height with an active vertical scrollbar on `.patch-cards-stream`.
-- **Container Constraints**: `.main-content` is styled with `max-width: calc(100vw - 252px); overflow-x: hidden; min-width: 0;` to ensure wide tabular or calendar content never expands the viewport horizontally.
-- **Component Horizontal Scrollers**: `TravelerCalendar` and tables are wrapped in containers with `overflow-x: auto; max-width: 100%;`, preserving the visibility of `.top-actions` and TopBar version pills regardless of display resolution.
+- The main flex item and grid tracks can shrink below the intrinsic width of their tables. Table wrappers scroll locally and retain sticky headers. The active dialog owns scrolling while open and its height is limited by the dynamic viewport.
+- At widths up to 660px the assignment selector and the desktop tabs share the same record groups and search counts. A media query listener moves borrower columns and their headers together without resetting sorting, pagination, or row expansion. The expanded detail card uses the sheet container's available width and stays visible as the user scrolls horizontally.
 - **Exclusive Calendar View**: On `/business-travelers`, activating Calendar View cleanly hides KPI stat cards, location breakdown lists, overdue blocks, and roster tables, ensuring the schedule calendar receives 100% of the focus area.
 
 
@@ -587,7 +586,7 @@ assetLocationMix aggregates current inventory locations using shared location no
 
 ### Responsive grid and table sizing
 
-Shared content-grid tracks use minmax(0, fraction), and panels/table wrappers set min-width:0 with bounded widths so table intrinsic sizing cannot enlarge the page grid. Overview uses a single-column overview-grid: the dashboard precedes the full-width records panel. The nested overview-dashboard uses two flexible chart tracks plus a summary track of at least 350px. Its scoped overview-stats reuses StatCard in a compact three-column grid beside the charts. At narrower widths, summary cards move beneath the charts; phone layouts stack the charts and use two summary columns. Scoped chart areas place 130px diagrams beside their legends on wide screens and stack chart content below 1200px. Table wrappers own horizontal scrolling. Main-content maximum widths adapt at sidebar breakpoints; phone sidebar height/stickiness are reset. Overview heading actions, account controls and long chart labels wrap.
+The Overview dashboard uses its panel width for layout. Above 1030px, two charts and a three-column summary grid share one row. At 1030px and below, the summary moves beneath the charts. At 620px and below, each chart occupies its own row with its legend beside it. Category and location legends initially show five entries each. The records panel spans the full available width below the dashboard.
 
 ### Overview metrics and current traveler identity
 

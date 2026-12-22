@@ -258,10 +258,10 @@ export default function AssetsPage({ mes = false }) {
             </>
           )}
           <button id="asset-import-btn" className="button ghost" onClick={() => fileRef.current?.click()} title={mes ? "Import MES equipment TXT or XLSX" : "Import equipment TXT or XLSX"}>
-            ↑ Import TXT / Excel
+            ↑ Import<span className="file-format-label"> TXT / Excel</span>
           </button>
           <button id="asset-export-btn" className="button ghost" onClick={handleExport}>
-            ↓ Export Excel
+            ↓ Export<span className="file-format-label"> Excel</span>
           </button>
           <input
             ref={fileRef}
