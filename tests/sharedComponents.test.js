@@ -644,6 +644,13 @@ test('asset header filters share register state and can clear an empty result', 
   let tree = render();
   assert.deepEqual(codes(tree), ['PC-1']);
   assert.equal(findControl(tree, 'Filter by Category').props.value, 'category:laptop');
+  const categoryHeader = tree.find((node) => node.type === 'th' && findControl(nodes(node), 'Filter by Category'));
+  assert.equal(nodes(categoryHeader).find((node) => node.props.className === 'column-filter-caption').props.children[0], 'Laptop (1)');
+  const sortButton = nodes(categoryHeader).find((node) => node.type === 'button');
+  assert.equal(sortButton.props['aria-label'], 'Sort by Category ascending');
+  assert.ok(!sortButton.props.children.includes('Category'));
+  sortButton.props.onClick();
+  assert.equal(findControl(render(), 'Filter by Category').props.value, 'category:laptop');
   assert.ok(!tree.some((node) => node.props.className === 'asset-category-menu'));
   findControl(tree, 'Filter by Status').props.onChange({ target: { value: 'Assigned' } });
   tree = render();
@@ -687,7 +694,9 @@ test('all three page headers default to 15 rows and report selections across pag
     let tree = nodes(app.render(component, props));
     assert.equal(tree.find((node) => node.props['aria-label'] === 'Rows per page').props.value, 15);
     if (component === 'pages/AssetsPage') {
-      const headers = tree.filter((node) => node.type === 'th').flatMap((node) => nodes(node).filter((child) => child.type === 'button').map((child) => child.props.children[0]));
+      const headers = tree.filter((node) => node.type === 'th').map((node) =>
+        nodes(node).find((child) => child.props.className === 'column-filter-caption' || child.type === 'button')?.props.children[0]
+      ).filter(Boolean);
       assert.deepEqual(headers, ['Asset number', 'Serial number', 'Category', 'Status', 'Current holder', 'Department', 'Location']);
     }
     assert.equal(tree.filter((node) => node.props.className === 'asset-code').length, 15);

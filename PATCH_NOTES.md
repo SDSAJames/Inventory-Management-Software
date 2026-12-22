@@ -6,6 +6,14 @@ This file is generated from [`src/data/patchHistory.js`](src/data/patchHistory.j
 
 The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.41.2] — 2026-12-22
+
+### Compact Category and Status Headers
+
+Open the dropdown directly from the Category or Status heading in Assets and MES. The selected value replaces the heading, and the adjacent arrow sorts the column.
+
+---
+
 ## [1.41.1] — 2026-12-21
 
 ### Responsive Workspace and Record Forms

@@ -8,6 +8,14 @@ import { APP_VERSION } from '../lib/constants.js';
 export const PATCH_HISTORY = [
   {
     version: APP_VERSION,
+    date: '2026-12-22',
+    title: 'Compact Category and Status Headers',
+    tag: 'Patch',
+    type: 'patch',
+    summary: 'Open the dropdown directly from the Category or Status heading in Assets and MES. The selected value replaces the heading, and the adjacent arrow sorts the column.',
+  },
+  {
+    version: '1.41.1',
     date: '2026-12-21',
     title: 'Responsive Workspace and Record Forms',
     tag: 'Patch',

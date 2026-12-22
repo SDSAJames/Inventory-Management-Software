@@ -2,10 +2,10 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Document Version** | **v1.41.1** |
+| **Document Version** | **v1.41.2** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Document Status** | Approved / Production Specification |
-| **Release Date** | December 21, 2026 |
+| **Release Date** | December 22, 2026 |
 | **Target Environment** | Corporate Intranet Server (Multi-Host Network Deployment) |
 | **Tech Stack** | Node.js 22+, Express 5, SQLite (`node:sqlite`), React 19, Vite 6, React Router 7, Vanilla CSS |
 | **Related Documents** | [Technical Specification.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/Technical%20Specification.md), [PATCH_NOTES.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/PATCH_NOTES.md) |
@@ -317,7 +317,7 @@ The desktop sidebar and compact Menu share the same routes, counts, role checks,
    - Asset cards filter the full-width Recently updated table by the corresponding asset status. Selecting a category or location filters the same table to its assets. The laptop category includes its charted variants. Switching the active filter resets pagination to page 1. Overdue and Unreturned record cards navigate to the matching Assignments & Pickups tab.
 2. **Asset Register (`/assets`)**:
    - Complete inventory data grid with multi-column filtering (Status, Category, Location, Search term across all fields).
-   - Category and Status filters sit beside their column sort controls. Search and column controls share the row above the register when space allows.
+   - Category and Status use the heading itself as the dropdown label. An active selection replaces that label. Each column retains an independent sort arrow. Search and column controls share the row above the register when space allows.
    - Click and drag row selection with bulk status updates; single and bulk asset deletion in Assets/MES is restricted to admins in both the UI and API. Operators retain editing and import/export.
    - Interactive holder badges: clicking an owner opens the **Change Ownership Modal** directly.
    - Purchase and warranty expiration dates apply to every asset type and accept DD-MM-YYYY entry, converted to ISO before submission without changing existing stored dates or import conventions. Date validation and persistence cover asset editing, imports, exports, and restores.
@@ -483,4 +483,4 @@ In & Out and Business Travelers calendars share the same visibility controls and
 
 ## 9. Version Control & History
 
-Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.41.1**.
+Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.41.2**.

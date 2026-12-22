@@ -2,10 +2,10 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Specification Version** | **v1.41.1** |
+| **Specification Version** | **v1.41.2** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Specification Status** | Approved / Production Architecture |
-| **Release Date** | December 21, 2026 |
+| **Release Date** | December 22, 2026 |
 | **Target Runtime** | Corporate Intranet Server & Modern Browsers (Chromium 100+, Firefox 100+, Safari 16+) |
 | **Source Repository** | [Inventory-Management-Software](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software) |
 | **Related Documents** | [Software Design Document.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/Software%20Design%20Document.md), [PATCH_NOTES.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/PATCH_NOTES.md) |
@@ -520,7 +520,7 @@ mergeRecordDraft compares draft fields against the previous saved baseline, upda
 
 ### Shared register filters
 
-AssetsPage owns the category and status filter state for each register. SortableHeader renders the shared FilterSelect beside its sort button. AssetTable moves the filter into its toolbar when the corresponding column is hidden. MES Location uses the same controls in its search toolbar. Each native select shows its current option and highlights an active filter.
+AssetsPage owns the category and status filter state for each register. SortableHeader uses FilterSelect in heading mode with a native select over the column name or selected value. An independently labeled button handles sorting. AssetTable moves the filter into its toolbar when the corresponding column is hidden. MES Location uses the same controls in its search toolbar with full option labels.
 
 Category choices merge scoped Directory categories with categories present in the register. Matching trims spaces, ignores case, and retains distinct saved category names. All categories and Uncategorized use separate select values. Counts come from the register before search and status filtering. Filters are applied before pagination, location grouping, and export. Category changes clear row selection.
 

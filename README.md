@@ -1,4 +1,4 @@
-# StarPlus Energy Asset Management System (v1.41.1)
+# StarPlus Energy Asset Management System (v1.41.2)
 
 > **High-reliability IT equipment asset index and custody management portal.**  
 > Built for StarPlus Energy operations deployed on a corporate intranet server, accessible by workstations across the company network with centralized SQLite database persistence, tab-delimited TXT data import (extracted from Excel), 1:1 Excel XLSX export interoperability, and real-time state synchronization.
@@ -204,7 +204,7 @@ Unsaved asset typing stays in place during background refresh. Untouched fields 
 
 **MES (`/mes`):** Manage MES PCs, monitors and other MES equipment separately from the standard Assets page. Both registers share the same records, editing, ownership and bulk actions. Imports must match the selected register; MES exports use the eleven-column MES Excel format. Editable department and location dropdowns show the full Directory list on focus or reopening, support typing to filter, and scroll through longer lists.
 
-Use the **Category** and **Status** header dropdowns in Assets and MES. Active filters appear in blue. The dropdown for a hidden column moves beside search, where both filters also appear in MES Location view. Category options show counts for the current register, including unused Directory categories and uncategorized equipment when present. Category, status, and search combine across pagination, exports, and MES location counts. Changing category clears the row selection and returns to page one.
+In Assets and MES, click **Category** or **Status** to filter. The selected value replaces the heading and appears on a blue background. Choose **All categories** or **All statuses** to clear it. Use the separate sort arrow to reorder rows. The dropdown for a hidden column moves beside search, where both filters also appear in MES Location view. Category options show counts for the current register, including unused Directory categories and uncategorized equipment when present. Category, status, and search combine across pagination, exports, and MES location counts. Changing category clears the row selection and returns to page one.
 
 On the MES page, switch between **Assets** and **Location**. Each occupied location shows its total assets and counts by equipment type. Click its row to browse and edit the equipment there. Category, search and status filters apply to the counts and lists.
 

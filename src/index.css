@@ -976,8 +976,22 @@ html:has(.modal-backdrop) { overflow: hidden; }
 .asset-column-options label { display: flex; align-items: center; gap: 6px; padding: 4px 6px; white-space: nowrap; font-size: 12px; }
 .asset-column-options input { margin: 0; accent-color: var(--blue); }
 .asset-table td { vertical-align: middle; }
-.filterable-column-heading { display: inline-flex; align-items: center; gap: 6px; }
-table:has(> .resized-columns) .filterable-column-heading { display: flex; flex-wrap: wrap; }
+.filterable-column-heading { display: inline-flex; align-items: center; max-width: 100%; gap: 2px; vertical-align: middle; }
+.filterable-column-heading .text-button { flex: none; width: 24px; height: 26px; padding: 0; border-radius: 4px; font-size: 13px; }
+.filterable-column-heading .column-filter-control { color: var(--blue); border-radius: 4px; }
+.filterable-column-heading .column-filter-control::after { inset-inline-end: 7px; }
+.column-filter-caption {
+  padding: 0 21px 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 26px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-transform: none;
+}
+.filterable-column-heading :is(.text-button:hover, .column-filter-control:hover, [data-filtered="true"]) { background: var(--blue-light); }
+.filterable-column-heading .column-filter-control:focus-within { outline: 2px solid var(--blue); }
 .column-filter-control {
   position: relative;
   display: inline-flex;
@@ -1012,7 +1026,15 @@ table:has(> .resized-columns) .filterable-column-heading { display: flex; flex-w
   text-overflow: ellipsis;
   cursor: pointer;
 }
-.filterable-column-heading .column-filter-control select { height: 27px; }
+/* Keep the native picker and its full option labels over the compact caption. */
+.filterable-column-heading .column-filter-control select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  opacity: 0;
+}
 .column-filter-control select:hover { border-color: var(--blue); }
 .column-filter-control select option { color: var(--ink); background: var(--panel); }
 .column-filter-control[data-filtered="true"] { color: var(--blue); }
