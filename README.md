@@ -1,4 +1,4 @@
-# StarPlus Energy Asset Management System (v1.41.2)
+# StarPlus Energy Asset Management System (v1.43.0)
 
 > **High-reliability IT equipment asset index and custody management portal.**  
 > Built for StarPlus Energy operations deployed on a corporate intranet server, accessible by workstations across the company network with centralized SQLite database persistence, tab-delimited TXT data import (extracted from Excel), 1:1 Excel XLSX export interoperability, and real-time state synchronization.
@@ -204,7 +204,7 @@ Unsaved asset typing stays in place during background refresh. Untouched fields 
 
 **MES (`/mes`):** Manage MES PCs, monitors and other MES equipment separately from the standard Assets page. Both registers share the same records, editing, ownership and bulk actions. Imports must match the selected register; MES exports use the eleven-column MES Excel format. Editable department and location dropdowns show the full Directory list on focus or reopening, support typing to filter, and scroll through longer lists.
 
-In Assets and MES, click **Category** or **Status** to filter. The selected value replaces the heading and appears on a blue background. Choose **All categories** or **All statuses** to clear it. Use the separate sort arrow to reorder rows. The dropdown for a hidden column moves beside search, where both filters also appear in MES Location view. Category options show counts for the current register, including unused Directory categories and uncategorized equipment when present. Category, status, and search combine across pagination, exports, and MES location counts. Changing category clears the row selection and returns to page one.
+In Assets and MES, click **Category** or **Status** to filter. The selected value replaces the heading and appears on a blue background. Choose **All categories** or **All statuses** to clear it. Use the separate sort arrow to reorder rows. The dropdown for a hidden column moves beside search, where both filters also appear in MES Location view. Category options show counts for the current register, including unused Directory categories and uncategorized equipment when present. Category, status, and search combine across pagination, exports, and MES location counts. Changing category clears the row selection and returns to page one. The open menus give each option extra padding and highlight the current selection in browsers that support customizable dropdowns.
 
 On the MES page, switch between **Assets** and **Location**. Each occupied location shows its total assets and counts by equipment type. Click its row to browse and edit the equipment there. Category, search and status filters apply to the counts and lists.
 
@@ -249,6 +249,8 @@ The compact edit dialog is centered vertically. Assignee type, equipment request
 **Recent assignment updates and editors:** Overview shows the newest asset or linked assignment/pickup change, including borrower-type edits such as Business traveler → Contractor, its saved time, and **Changed by** (signed-in name and Knox ID/username). Earlier records without an editor show Not recorded. Changes without a recorded time, including legacy date-only values, display no date and follow dated records in the default recent list. Automatic reconciliation and restore do not stamp today onto old records.
 
 Employee custody stays **Assigned** through editing, return reverts and reconciliation; business travelers and contractors use **On loan**. Overview also shows an **Asset locations** diagram with counts and percentages alongside Asset mix. Assignments & Pickups defaults to **Pickup date descending** in Assigned and Loans, **End date ascending** in Overdue, **Return date descending** in Returned, and **Start date ascending** in the other tabs. Switching tabs restores that tab's default sort. Undated rows remain last; headers still allow manual sorting. Restart the backend once after upgrading to enable assignment change tracking and editor capture for subsequent saves.
+
+**Ready** follows **Scheduled** in Assignments & Pickups and lists all laptops at IT Cabinet, including those without a schedule. Marking a schedule ready moves its registered laptop there. Turning readiness off leaves the location unchanged. Use Scheduled to confirm pickup.
 
 **Working on a smaller screen**
 

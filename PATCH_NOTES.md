@@ -6,6 +6,30 @@ This file is generated from [`src/data/patchHistory.js`](src/data/patchHistory.j
 
 The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.43.0] — 2026-12-22
+
+### Ready Laptops in IT Cabinet
+
+Find all IT Cabinet laptops in Ready beside Scheduled. Marking a pickup ready moves its registered laptop to IT Cabinet.
+
+---
+
+## [1.42.1] — 2026-12-22
+
+### More Space in Asset Filter Menus
+
+Add padding, clearer selection highlights, and room for long options in the Category and Status menus in Assets and MES.
+
+---
+
+## [1.42.0] — 2026-12-22
+
+### In Cabinet Pickup List
+
+The first tab in Assignments & Pickups shows scheduled equipment marked ready. Confirm pickup or turn off Ready to remove a record from In Cabinet.
+
+---
+
 ## [1.41.2] — 2026-12-22
 
 ### Compact Category and Status Headers

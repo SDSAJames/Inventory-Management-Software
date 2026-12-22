@@ -7,7 +7,7 @@ import { transformSync } from 'esbuild';
 import { createLoanForm } from '../src/lib/loanForms.js';
 
 // Exercise controlled values and callbacks without starting a browser or touching the database.
-function harness(database = {}, { effects = false, createBatch = (loans) => loans } = {}) {
+function harness(database = {}, { effects = false, createBatch = (loans) => loans, search = '' } = {}) {
   const require = createRequire(import.meta.url), cache = new Map(), states = [];
   const db = { assets: [], loans: [], locations: [], departments: [], ...database };
   let cursor = 0;
@@ -41,7 +41,7 @@ function harness(database = {}, { effects = false, createBatch = (loans) => loan
       if (specifier.endsWith('/ResizableTable')) return { default: ({ children, ...props }) => e('table', props, ...children), __esModule: true };
       if (specifier === 'react-router-dom') return {
         Link: 'a', useLocation: () => ({ pathname: '/assets' }),
-        useSearchParams: () => [new URLSearchParams()], useNavigate: () => () => {},
+        useSearchParams: () => [new URLSearchParams(search)], useNavigate: () => () => {},
       };
       if (specifier === '../lib/db') return { loadAssetExportHeaders: () => null, saveAssetExportHeaders() {} };
       if (specifier.includes('/hooks/useDb')) return { useDb: () => context };
@@ -832,6 +832,23 @@ test('compact navigation closes on Escape, a page choice, and opening patch note
     assert.equal(toggle().props['aria-expanded'], false);
   }
   assert.ok(opened);
+});
+
+test('Ready follows Scheduled and shows cabinet laptops independently of schedules', () => {
+  const app = harness({ assets: [
+    { id: 'a', category: 'Laptop', location: 'IT Cabinet', code: 'L-1' },
+    { id: 'b', category: 'Laptop(others)', location: 'it cabinet', code: 'L-2' },
+    { id: 'c', category: 'Monitor', location: 'IT Cabinet', code: 'MON-1' },
+    { id: 'd', category: 'Laptop', location: 'IT Office', code: 'L-3' },
+  ], loans: [{ id: 'one', readyForPickup: true, assetCode: 'L-3' }] }, { search: 'tab=ready' });
+  const render = () => nodes(app.render('pages/LoansPage', {}));
+  const tree = render();
+  const picker = tree.find((node) => node.type === 'select' && node.props['aria-label'] === 'Assignment records');
+  assert.equal(nodes(picker).filter((node) => node.type === 'option')[1].props.children.join(''), 'Ready (2)');
+  const tabs = nodes(tree.find((node) => node.type === 'nav')).filter((node) => node.type === 'button');
+  assert.ok(tabs[0].props.children.includes('Scheduled'));
+  assert.ok(tabs[1].props.children.includes('Ready'));
+  assert.deepEqual(tree.filter((node) => node.props.className === 'asset-code').map((node) => node.props.children[0]), ['L-1', 'L-2']);
 });
 
 test('assignment view picker and tabs share filters, counts and the active view', () => {

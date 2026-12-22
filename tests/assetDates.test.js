@@ -124,6 +124,14 @@ test('asset routes persist lifecycle dates through editing and exchange', async 
       invoke(assetsRouter, 'post', '/', { id: 'edit-undo-monitor', code: 'EDIT-UNDO-MON', category: 'Monitor' });
       const id = 'edit-undo-loan';
       invoke(loansRouter, 'post', '/', { id, knoxId: 'edit.undo', assetCode: 'EDIT-UNDO-PC', equipment: { Monitor: 'EDIT-UNDO-MON' } });
+      const marked = invoke(loansRouter, 'post', '/:id/ready', { ready: true }, { id });
+      assert.equal(marked.cabinetAsset.location, 'IT Cabinet');
+      assert.equal(marked.loan.readyForPickup, true);
+      const location = db.prepare('SELECT location FROM assets WHERE id = ?');
+      assert.equal(location.get('edit-undo-pc').location, 'IT Cabinet');
+      assert.notEqual(location.get('edit-undo-monitor').location, 'IT Cabinet');
+      invoke(loansRouter, 'post', '/:id/ready', { ready: false }, { id });
+      assert.equal(location.get('edit-undo-pc').location, 'IT Cabinet');
       const pickedUp = invoke(loansRouter, 'put', '/:id', { pickupDate: '2026-11-05T09:45' }, { id });
       assert.equal(pickedUp.loan.pickupDate, '2026-11-05T09:45');
       assert.equal(pickedUp.assets.find((asset) => asset.code === 'EDIT-UNDO-MON').owner, 'edit.undo');

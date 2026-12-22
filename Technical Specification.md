@@ -2,7 +2,7 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Specification Version** | **v1.41.2** |
+| **Specification Version** | **v1.43.0** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Specification Status** | Approved / Production Architecture |
 | **Release Date** | December 22, 2026 |
@@ -453,6 +453,8 @@ The patch history system is accessible via:
 - The desktop sidebar scrolls independently. At viewport widths up to 960px, a Menu button exposes the same navigation in a wrapping grid. Its `aria-expanded` state controls visibility. Escape restores focus to the button.
 - **Card Flex-Shrink Prevention**: `.patch-card`, `.patch-card-header`, and `.patch-card-body` are configured with `flex-shrink: 0 !important; min-height: min-content !important;`. This prevents CSS flexbox from squishing cards into flat horizontal lines when multiple versions are expanded, allowing the cards to render at full natural height with an active vertical scrollbar on `.patch-cards-stream`.
 - The main flex item and grid tracks can shrink below the intrinsic width of their tables. Table wrappers scroll locally and retain sticky headers. The active dialog owns scrolling while open and its height is limited by the dynamic viewport.
+- Ready filters inventory by laptop category family and IT Cabinet location. On a transition to ready, the server saves readiness and the linked laptop location together. Other equipment stays in place. Laptops under repair must remain at the service center.
+
 - At widths up to 660px the assignment selector and the desktop tabs share the same record groups and search counts. A media query listener moves borrower columns and their headers together without resetting sorting, pagination, or row expansion. The expanded detail card uses the sheet container's available width and stays visible as the user scrolls horizontally.
 - **Exclusive Calendar View**: On `/business-travelers`, activating Calendar View cleanly hides KPI stat cards, location breakdown lists, overdue blocks, and roster tables, ensuring the schedule calendar receives 100% of the focus area.
 
@@ -520,7 +522,7 @@ mergeRecordDraft compares draft fields against the previous saved baseline, upda
 
 ### Shared register filters
 
-AssetsPage owns the category and status filter state for each register. SortableHeader uses FilterSelect in heading mode with a native select over the column name or selected value. An independently labeled button handles sorting. AssetTable moves the filter into its toolbar when the corresponding column is hidden. MES Location uses the same controls in its search toolbar with full option labels.
+AssetsPage owns the category and status filter state for each register. SortableHeader uses FilterSelect in heading mode with a native select over the column name or selected value. An independently labeled button handles sorting. AssetTable moves the filter into its toolbar when the corresponding column is hidden. MES Location uses the same controls in its search toolbar with full option labels. A CSS feature query enables padded options and selected states using the native customizable select picker. Other browsers retain their standard menus.
 
 Category choices merge scoped Directory categories with categories present in the register. Matching trims spaces, ignores case, and retains distinct saved category names. All categories and Uncategorized use separate select values. Counts come from the register before search and status filtering. Filters are applied before pagination, location grouping, and export. Category changes clear row selection.
 

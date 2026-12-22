@@ -520,13 +520,14 @@ export function DbProvider({ children }) {
 
   }, []);
 
-  const setLoanReadyForPickup = useCallback((id, ready) => {
+  const setLoanReadyForPickup = useCallback(async (id, ready) => {
+    const { loan, cabinetAsset } = await api.loans.setReadyForPickup(id, ready);
     setDb((prev) => ({
       ...prev,
-      loans: prev.loans.map((loan) => loan.id === id ? { ...loan, readyForPickup: Boolean(ready) } : loan),
+      loans: prev.loans.map((item) => item.id === id ? { ...item, ...loan } : item),
+      assets: cabinetAsset ? prev.assets.map((asset) => asset.id === cabinetAsset.id ? { ...asset, ...cabinetAsset } : asset) : prev.assets,
     }));
-    api.loans.setReadyForPickup(id, ready).catch((err) => console.warn('Could not sync pickup readiness:', err.message));
-  }, []);
+  }, [setDb]);
 
   const revertPickup = useCallback((id) => {
     setDb((prev) => {

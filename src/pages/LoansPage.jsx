@@ -22,12 +22,16 @@ import LoanForm from '../components/LoanForm';
 import EditLoanForm from '../components/EditLoanForm';
 import { LOAN_SEARCH_FIELDS, groupLoans, filterLoanGroups, getLoanGroup } from '../lib/loanSelectors.js';
 import AssetAutocomplete from '../components/AssetAutocomplete';
+import AssetRegisterTable from '../components/AssetRegisterTable';
+import AssetForm from '../components/AssetForm';
+import { isCabinetLaptop } from '../../shared/assetCategories.js';
 import { PC_CATEGORIES } from '../lib/assetCategories';
 import LoanTransferForm from '../components/LoanTransferForm';
 import LoanSwapForm from '../components/LoanSwapForm';
 
 const LOAN_VIEWS = [
   { key: 'scheduled', label: 'Scheduled', dot: 'scheduled-dot', description: 'Equipment awaiting handover. Use Pickup to record the time.' },
+  { key: 'ready', label: 'Ready', description: 'All laptops located in IT Cabinet.' },
   { key: 'assigned', label: 'Assigned', dot: 'loaned-dot', selectable: true, sort: { key: 'pickupDate', dir: 'desc' }, description: 'Equipment assigned to employees.' },
   { key: 'loaned', label: 'Loans', dot: 'loaned-dot', selectable: true, sort: { key: 'pickupDate', dir: 'desc' }, description: 'Equipment checked out to business travelers.' },
   { key: 'overdue', label: 'Overdue', dot: 'overdue-dot', alert: true, selectable: true, sort: { key: 'endDate', dir: 'asc' }, description: 'Equipment still out after its due date.' },
@@ -44,7 +48,10 @@ export default function LoansPage() {
   const [searchParams] = useSearchParams();
 
   const [category, setCategory] = useState(
-    () => searchParams.get('tab') || searchParams.get('category') || 'scheduled',
+    () => {
+      const tab = searchParams.get('tab') || searchParams.get('category') || 'scheduled';
+      return tab === 'cabinet' ? 'ready' : tab;
+    },
   );
   const [searchTerm, setSearchTerm] = useState(
     () => searchParams.get('q') || searchParams.get('search') || '',
@@ -80,6 +87,16 @@ export default function LoansPage() {
   // TXT / Excel import preview
   const [importPreview, setImportPreview] = useState(null);
 
+  const cabinetView = category === 'ready';
+  const [cabinetSearch, setCabinetSearch] = useState('');
+  const [cabinetAssetId, setCabinetAssetId] = useState(null);
+  const cabinetAssets = useMemo(() => db.assets.filter(isCabinetLaptop), [db.assets]);
+  const visibleCabinet = useMemo(() => {
+    const query = cabinetSearch.trim().toLowerCase();
+    return query ? cabinetAssets.filter((asset) =>
+      [asset.code, asset.serial, asset.category, asset.owner, asset.status, asset.department]
+        .some((value) => String(value || '').toLowerCase().includes(query))) : cabinetAssets;
+  }, [cabinetAssets, cabinetSearch]);
   const loanGroups = useMemo(() => groupLoans(db.loans), [db.loans]);
   const filteredGroups = useMemo(
     () => filterLoanGroups(loanGroups, searchTerm, searchField),
@@ -87,6 +104,7 @@ export default function LoansPage() {
   );
   const { all: filteredAllLoans } = filteredGroups;
   const activeView = LOAN_VIEWS.find((view) => view.key === category) || LOAN_VIEWS.at(-1);
+  const viewCount = (key) => key === 'ready' ? visibleCabinet.length : filteredGroups[key].length;
   const hasSearch = Boolean(searchTerm && searchTerm.trim());
   const displayedLoans = getLoanGroup(filteredGroups, category);
   const totalCategoryCount = getLoanGroup(loanGroups, category).length;
@@ -142,10 +160,13 @@ export default function LoansPage() {
     toast(`Pickup reverted for ${loan.assignee || 'loan'}. Record moved back to Scheduled.`);
   };
 
-  const handleToggleReady = (loan) => {
+  const handleToggleReady = async (loan) => {
     const ready = !loan.readyForPickup;
-    setLoanReadyForPickup(loan.id, ready);
-    toast(ready ? `${loan.assetCode} is marked ready for pickup` : `${loan.assetCode} is no longer marked ready`);
+    try {
+      await setLoanReadyForPickup(loan.id, ready);
+      const label = loan.assetCode || loan.knoxId || 'Schedule';
+      toast(ready ? `${label} is marked ready for pickup` : `${label} is no longer marked ready`);
+    } catch (error) { toast(error.message); }
   };
 
   /* ── Return & Archive flow ──────────────────────── */
@@ -309,15 +330,15 @@ export default function LoansPage() {
         <select className="assignment-view-select filter" aria-label="Assignment records"
           value={activeView.key} onChange={(event) => setCategory(event.target.value)}>
           {LOAN_VIEWS.map(({ key, label }) => (
-            <option key={key} value={key}>{label} ({filteredGroups[key].length})</option>
+            <option key={key} value={key}>{label} ({viewCount(key)})</option>
           ))}
         </select>
         <nav className="loan-tabs" aria-label="Assignment records">
           {LOAN_VIEWS.map(({ key, label, dot, alert, description }) => {
             const active = activeView.key === key;
-            const total = loanGroups[key].length;
-            const count = filteredGroups[key].length;
-            const title = hasSearch ? `${description} ${count} of ${total} match the search.` : description;
+            const total = key === 'ready' ? cabinetAssets.length : loanGroups[key].length;
+            const count = viewCount(key);
+            const title = count !== total ? `${description} ${count} of ${total} match the search.` : description;
             return <button type="button" key={key} aria-pressed={active} title={title}
               className={`loan-tab${active ? " active" : ""}${active && alert ? " overdue-tab" : ""}${alert && total ? " tab-has-alert" : ""}`}
               onClick={() => setCategory(key)}>
@@ -328,6 +349,7 @@ export default function LoansPage() {
           })}
         </nav>
         <div className="view-header-actions">
+          {!cabinetView && <>
           <button
             className={`button ${editMode ? 'secondary' : 'ghost'}`}
             aria-pressed={editMode}
@@ -359,6 +381,7 @@ export default function LoansPage() {
             className="hidden-field"
             onChange={handleImportFile}
           />
+          </>}
           <button className="button" onClick={() => setShowCreate(true)}>
             + Schedule pickup
           </button>
@@ -366,7 +389,15 @@ export default function LoansPage() {
         </div>
       </div>
 
-      <section className="panel">
+      {cabinetView ? <section className="panel" aria-label="Laptops in IT Cabinet">
+        <AssetRegisterTable assets={visibleCabinet} pageSize={pageSize} resetKey={cabinetSearch}
+          onEditAsset={setCabinetAssetId}
+          filters={<SearchBar id="cabinet-search" searchTerm={cabinetSearch} onSearchChange={setCabinetSearch}
+            placeholder="Search IT Cabinet laptops by asset number, serial number, or holder" />} />
+        {cabinetAssetId && <Modal open size="wide" onClose={() => setCabinetAssetId(null)}>
+          <AssetForm assetId={cabinetAssetId} onClose={() => setCabinetAssetId(null)} />
+        </Modal>}
+      </section> : <section className="panel">
         <SearchBar
           id="loan-search-input"
           searchTerm={searchTerm}
@@ -401,7 +432,7 @@ export default function LoansPage() {
               <strong>{filteredAllLoans.length}</strong> matching record{filteredAllLoans.length === 1 ? '' : 's'} across other categories:
             </span>
             <div className="cross-category-links">
-              {LOAN_VIEWS.filter(({ key }) => key !== category && filteredGroups[key].length > 0).map(({ key, label }) => (
+              {LOAN_VIEWS.filter(({ key }) => key !== category && filteredGroups[key]?.length > 0).map(({ key, label }) => (
                 <button key={key} type="button" className="btn-hint-category" onClick={() => setCategory(key)}>
                   {label} ({filteredGroups[key].length})
                 </button>
@@ -495,7 +526,7 @@ export default function LoansPage() {
             ) : category === 'unreturned' ? 'No equipment is currently marked as unreturned.' : undefined
           }
         />
-      </section>
+      </section>}
 
       <LoanPickupModal loan={pickupTarget} onClose={() => setPickupTarget(null)} />
 

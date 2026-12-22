@@ -2,7 +2,7 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Document Version** | **v1.41.2** |
+| **Document Version** | **v1.43.0** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Document Status** | Approved / Production Specification |
 | **Release Date** | December 22, 2026 |
@@ -317,7 +317,7 @@ The desktop sidebar and compact Menu share the same routes, counts, role checks,
    - Asset cards filter the full-width Recently updated table by the corresponding asset status. Selecting a category or location filters the same table to its assets. The laptop category includes its charted variants. Switching the active filter resets pagination to page 1. Overdue and Unreturned record cards navigate to the matching Assignments & Pickups tab.
 2. **Asset Register (`/assets`)**:
    - Complete inventory data grid with multi-column filtering (Status, Category, Location, Search term across all fields).
-   - Category and Status use the heading itself as the dropdown label. An active selection replaces that label. Each column retains an independent sort arrow. Search and column controls share the row above the register when space allows.
+   - Category and Status use the heading itself as the dropdown label. An active selection replaces that label. Each column retains an independent sort arrow. Search and column controls share the row above the register when space allows. The open dropdown can grow wider than the compact heading to accommodate padded option labels.
    - Click and drag row selection with bulk status updates; single and bulk asset deletion in Assets/MES is restricted to admins in both the UI and API. Operators retain editing and import/export.
    - Interactive holder badges: clicking an owner opens the **Change Ownership Modal** directly.
    - Purchase and warranty expiration dates apply to every asset type and accept DD-MM-YYYY entry, converted to ISO before submission without changing existing stored dates or import conventions. Date validation and persistence cover asset editing, imports, exports, and restores.
@@ -457,6 +457,8 @@ A shared custody policy keeps employee equipment Assigned and business-traveler/
 
 ### Responsive Overview containment
 
+Scheduled remains the initial view. Ready follows it on desktop and mobile and provides a searchable asset list for laptops in IT Cabinet. A laptop leaves the list when its recorded location changes.
+
 Wide sheets scroll within their panels. The assignment view selector and tabs share one active view, search, and count for each record group. Small screens place Knox ID and Assignee next to the action and readiness controls. An expanded record uses the visible sheet width, allowing the operator to read it from any horizontal scroll position.
 
 Overview stacks its summary below the charts as space narrows. Each chart stays beside its legend, with the first five categories or locations visible initially. Summary cards retain three columns and prioritize counts and labels on phones. Quick actions wrap below the dashboard. Record forms group related fields and move controls onto new rows as space decreases.
@@ -483,4 +485,4 @@ In & Out and Business Travelers calendars share the same visibility controls and
 
 ## 9. Version Control & History
 
-Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.41.2**.
+Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.43.0**.

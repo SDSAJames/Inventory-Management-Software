@@ -3,6 +3,7 @@ import { loanAssetActivity } from '../lib/assetActivity.js';
 import { formatAssetRow } from '../lib/assetRows.js';
 import { getLoanLocation } from '../../shared/loanLocations.js';
 import { DEFAULT_OWNER } from "../../shared/referenceData.js";
+import { CABINET_LOCATION, matchesAssetCategory } from '../../shared/assetCategories.js';
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { normalizePcRecord, pcAssetCode, loanAssetCodeForUpdate } from '../../shared/pcReferences.js';
@@ -101,10 +102,34 @@ loansRouter.post('/:id/ready', authenticate, (req, res) => {
     return res.status(409).json({ success: false, error: 'Only scheduled loans can be marked ready for pickup.' });
   }
   const ready = Boolean(req.body?.ready);
-  db.prepare('UPDATE loans SET ready_for_pickup = ? WHERE id = ?').run(ready ? 1 : 0, loan.id);
-  logAudit(ready ? 'MARK_LOAN_READY' : 'UNMARK_LOAN_READY', 'loans', loan.id, { readyForPickup: ready }, req.user);
+  const record = formatLoanRow(loan);
+  const code = pcAssetCode(record.assetCode) || pcAssetCode(record.equipment?.Laptop);
+  const asset = ready && !loan.ready_for_pickup && code
+    ? db.prepare('SELECT * FROM assets WHERE code = ? COLLATE NOCASE').get(code) : null;
+  const laptop = asset && matchesAssetCategory(asset.category, 'Laptop') ? asset : null;
+  if (laptop?.status === 'Under repair') {
+    return res.status(409).json({ success: false, error: 'A laptop under repair must leave repair before it can be marked ready.' });
+  }
+  let cabinetAsset = null;
+  db.exec('SAVEPOINT pickup_readiness');
+  try {
+    db.prepare('UPDATE loans SET ready_for_pickup = ? WHERE id = ?').run(ready ? 1 : 0, loan.id);
+    if (laptop) {
+      ensureLocation(db, CABINET_LOCATION);
+      db.prepare('UPDATE assets SET location = ?, updated = ? WHERE id = ?').run(CABINET_LOCATION, todayIso(), laptop.id);
+      cabinetAsset = db.prepare(`SELECT id, location, updated, changed_at AS changedAt,
+        changed_by AS changedBy, latest_change AS latestChange FROM assets WHERE id = ?`).get(laptop.id);
+    }
+    logAudit(ready ? 'MARK_LOAN_READY' : 'UNMARK_LOAN_READY', 'loans', loan.id, {
+      readyForPickup: ready, ...(laptop && { assetCode: laptop.code, previousLocation: laptop.location, location: CABINET_LOCATION }),
+    }, req.user);
+    db.exec('RELEASE pickup_readiness');
+  } catch (error) {
+    db.exec('ROLLBACK TO pickup_readiness; RELEASE pickup_readiness');
+    throw error;
+  }
   const updated = db.prepare('SELECT * FROM loans WHERE id = ?').get(loan.id);
-  return res.json({ success: true, loan: formatLoanRow(updated) });
+  return res.json({ success: true, loan: formatLoanRow(updated), cabinetAsset });
 });
 
 // GET /api/loans/overdue (Dedicated overdue triage)
