@@ -87,7 +87,7 @@ function migrateLegacyPartialReturns() {
       if (row.id === sourceId) return false;
       let equipment = {};
       try { equipment = JSON.parse(row.equipment_json || '{}'); } catch { return false; }
-      return [row.asset_code, equipment.Monitor].some((code) => String(code || '').trim().toLowerCase() === assetCode.toLowerCase());
+      return [row.asset_code, equipment.Monitor, equipment.Monitor2].some((code) => String(code || '').trim().toLowerCase() === assetCode.toLowerCase());
     });
     const hasReturnHistory = db.prepare(`
       SELECT id FROM ownership_history
@@ -308,7 +308,7 @@ export function reconcileAllAssetsInDb() {
     for (const asset of assets) {
       if (String(asset.code).trim() === '1') continue;
       const assetLoans = loans.filter(
-        (l) => [l.asset_code, JSON.parse(l.equipment_json || '{}')?.Monitor].some((code) => String(code || '').trim().toLowerCase() === String(asset.code || '').trim().toLowerCase())
+        (l) => [l.asset_code, ...Object.entries(JSON.parse(l.equipment_json || '{}')).filter(([key]) => key === 'Monitor' || key === 'Monitor2').map(([, code]) => code)].some((code) => String(code || '').trim().toLowerCase() === String(asset.code || '').trim().toLowerCase())
       );
 
       // Active loan is one with pickup_date, no return_date or returned_date, and not archived

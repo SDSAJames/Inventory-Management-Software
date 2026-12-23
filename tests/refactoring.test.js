@@ -23,7 +23,7 @@ test('return and traveler rules accept browser and SQLite records', () => {
   assert.equal(isLoanReturned({ status: 'Scheduled', readyForPickup: true }), false);
 });
 
-test('loan tabs partition lifecycle records while partial returns remain independently visible', () => {
+test('loan tabs partition lifecycle records and exclude archived partial returns from Unreturned', () => {
   const records = [
     { id: 'scheduled', knoxId: 'jane.doe', equipment: { RequestedPC: true } },
     { id: 'active', assigneeType: 'Business traveler', pickupDate: '2026-01-01', endDate: '2999-01-01' },
@@ -40,7 +40,7 @@ test('loan tabs partition lifecycle records while partial returns remain indepen
   assert.deepEqual(ids('loaned'), ['active']);
   assert.deepEqual(ids('overdue'), ['overdue']);
   assert.deepEqual(ids('returned'), ['returned', 'partial']);
-  assert.deepEqual(ids('unreturned'), ['partial']);
+  assert.deepEqual(ids('unreturned'), []);
   assert.equal(groups.all, records);
   const filtered = filterLoanGroups(groups, 'jane.doe', 'Knox ID');
   assert.deepEqual(filtered.all.map((loan) => loan.id), ['scheduled']);
@@ -50,7 +50,7 @@ test('loan tabs partition lifecycle records while partial returns remain indepen
   }
 });
 
-test('unreturned transfer equipment follows the overdue or partially returned recipient', () => {
+test('unreturned transfer equipment follows only overdue recipients', () => {
   const pickedUp = { assigneeType: 'Business traveler', pickupDate: '2020-01-01', endDate: '2020-02-01' };
   const records = [
     { ...pickedUp, id: 'source', transferRecipientId: 'recipient', equipment: { Monitor: 'MON-1' } },
@@ -62,7 +62,7 @@ test('unreturned transfer equipment follows the overdue or partially returned re
     { ...pickedUp, id: 'returned-recipient', returnDate: '2020-04-01', transferParentId: 'event' },
   ];
   const groups = groupLoans(records);
-  assert.deepEqual(groups.unreturned.map(({ id }) => id), ['recipient', 'legacy-recipient', 'partial-recipient']);
+  assert.deepEqual(groups.unreturned.map(({ id }) => id), ['recipient', 'legacy-recipient']);
   assert.ok(groups.overdue.some(({ id }) => id === 'source'));
   assert.ok(groups.returned.some(({ id }) => id === 'event'));
 });

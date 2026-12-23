@@ -17,15 +17,24 @@ export default function EquipmentAccessoryList({ form, onChange, idPrefix, monit
           value={form[pcField] || ''} onChange={(value) => onChange(pcField, value)}
           placeholder={returning ? 'Returned PC, or leave blank if missing' : 'Search laptop or MES PC asset number'} />
       </div>}
-      <div className={returning ? 'field return-device-row' : 'field'}>
-        {returning && <input className="return-item-check" type="checkbox" aria-label="Monitor returned" checked={Boolean(form.monitor && form.monitor !== '0')} disabled={!form.monitor && !issuedEquipment.Monitor}
-          onChange={(event) => onChange('monitor', event.target.checked ? form.monitor || issuedEquipment.Monitor || '' : '')} />}
-        {returning && <span className="return-device-description">Monitor returned</span>}
-        <label className={returning ? 'return-device-label' : ''} htmlFor={idPrefix + 'monitor'}>{returning ? 'Returned monitor asset number' : 'Monitor asset number'}</label>
-        {monitorSearch ? <AssetAutocomplete id={idPrefix + 'monitor'} categoryFilter={MONITOR_CATEGORIES}
-          value={form.monitor === '0' ? '' : form.monitor} onChange={(value) => onChange('monitor', value)} placeholder="Search monitor asset number" />
-          : <input id={idPrefix + 'monitor'} type="text" value={form.monitor} onChange={(event) => onChange('monitor', event.target.value)} placeholder="Returned monitor, or leave blank if missing" />}
-      </div>
+      {['monitor', 'monitor2'].map((key, index) => {
+        const issued = issuedEquipment[index ? 'Monitor2' : 'Monitor'];
+        if (index && !(returning ? issued || form.monitor2 : form.assigneeType === 'Secondee')) return null;
+        const label = index ? 'Second monitor' : 'Monitor';
+        const value = String(form[key] || '') === '0' ? '' : form[key] || '';
+        return <div key={key} className={returning ? 'field return-device-row' : 'field'}>
+          {returning && <input className="return-item-check" type="checkbox" aria-label={label + ' returned'}
+            checked={Boolean(value)} disabled={!value && (!issued || issued === '0')}
+            onChange={(event) => onChange(key, event.target.checked ? issued : '')} />}
+          {returning && <span className="return-device-description">{label} returned</span>}
+          <label className={returning ? 'return-device-label' : ''} htmlFor={idPrefix + key}>
+            {returning ? 'Returned ' + label.toLowerCase() : label} asset number
+          </label>
+          {monitorSearch ? <AssetAutocomplete id={idPrefix + key} categoryFilter={MONITOR_CATEGORIES}
+            value={value} onChange={(code) => onChange(key, code)} placeholder="Search monitor asset number" />
+            : <input id={idPrefix + key} type="text" value={value} onChange={(event) => onChange(key, event.target.value)} placeholder="Returned monitor, or leave blank if missing" />}
+        </div>;
+      })}
     </div>
     <div className="handover-quantity-heading"><strong>Accessories</strong><span>{returning ? 'Select each item returned, then adjust the quantity received.' : 'Enter quantities handed over. Use 0 for items not included.'}</span></div>
     <div className="handover-quantities">{quantities.map((field) => <div className={returning ? 'field return-quantity-row' : 'field'} key={field.key}>

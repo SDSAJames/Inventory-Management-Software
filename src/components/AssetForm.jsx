@@ -29,7 +29,7 @@ export default function AssetForm({ assetId, onClose, onOpenChangeOwner, default
   const existing = assetId ? db.assets.find((a) => a.id === assetId) : null;
   const currentTab = existing ? activeTab : 'details';
   const holderLoan = existing && db.loans.find((loan) => loan.pickupDate && !loan.returnDate && !loan.returnedDate
-    && [loan.assetCode, loan.equipment?.Laptop, loan.equipment?.Monitor].includes(existing.code)
+    && [loan.assetCode, loan.equipment?.Laptop, loan.equipment?.Monitor, loan.equipment?.Monitor2].includes(existing.code)
     && [loan.assignee, loan.knoxId].includes(existing.owner));
   const holderKnoxId = holderLoan?.knoxId || (db.employees || []).find((employee) =>
     [employee.name, employee.knoxId].includes(existing?.owner))?.knoxId || '';

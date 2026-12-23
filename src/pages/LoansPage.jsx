@@ -1,3 +1,4 @@
+import { EQUIPMENT_KEYS } from '../../shared/equipment.js';
 import ResizableTable from "../components/ResizableTable";
 import LoanPickupModal from '../components/LoanPickupModal';
 import LoanReturnForm from '../components/LoanReturnForm';
@@ -22,21 +23,18 @@ import LoanForm from '../components/LoanForm';
 import EditLoanForm from '../components/EditLoanForm';
 import { LOAN_SEARCH_FIELDS, groupLoans, filterLoanGroups, getLoanGroup } from '../lib/loanSelectors.js';
 import AssetAutocomplete from '../components/AssetAutocomplete';
-import AssetRegisterTable from '../components/AssetRegisterTable';
-import AssetForm from '../components/AssetForm';
-import { isCabinetLaptop } from '../../shared/assetCategories.js';
 import { PC_CATEGORIES } from '../lib/assetCategories';
 import LoanTransferForm from '../components/LoanTransferForm';
 import LoanSwapForm from '../components/LoanSwapForm';
 
 const LOAN_VIEWS = [
   { key: 'scheduled', label: 'Scheduled', dot: 'scheduled-dot', description: 'Equipment awaiting handover. Use Pickup to record the time.' },
-  { key: 'ready', label: 'Ready', description: 'All laptops located in IT Cabinet.' },
+  { key: 'ready', label: 'Ready', description: 'Scheduled pickups marked ready.' },
   { key: 'assigned', label: 'Assigned', dot: 'loaned-dot', selectable: true, sort: { key: 'pickupDate', dir: 'desc' }, description: 'Equipment assigned to employees.' },
   { key: 'loaned', label: 'Loans', dot: 'loaned-dot', selectable: true, sort: { key: 'pickupDate', dir: 'desc' }, description: 'Equipment checked out to business travelers.' },
   { key: 'overdue', label: 'Overdue', dot: 'overdue-dot', alert: true, selectable: true, sort: { key: 'endDate', dir: 'asc' }, description: 'Equipment still out after its due date.' },
   { key: 'returned', label: 'Returned', dot: 'returned-dot', sort: { key: 'returnDate', dir: 'desc' }, description: 'Completed assignments and loans. Revert a return to restore active custody.' },
-  { key: 'unreturned', label: 'Unreturned', dot: 'overdue-dot', alert: true, description: 'Equipment outstanding after a partial return or an overdue transfer pickup.' },
+  { key: 'unreturned', label: 'Unreturned', dot: 'overdue-dot', alert: true, description: 'Overdue equipment from partial returns or transfer pickups.' },
   { key: 'all', label: 'All records', description: 'Complete assignment, loan, and pickup history.' },
 ];
 const DEFAULT_LOAN_SORT = { key: 'startDate', dir: 'asc' };
@@ -87,16 +85,7 @@ export default function LoansPage() {
   // TXT / Excel import preview
   const [importPreview, setImportPreview] = useState(null);
 
-  const cabinetView = category === 'ready';
-  const [cabinetSearch, setCabinetSearch] = useState('');
-  const [cabinetAssetId, setCabinetAssetId] = useState(null);
-  const cabinetAssets = useMemo(() => db.assets.filter(isCabinetLaptop), [db.assets]);
-  const visibleCabinet = useMemo(() => {
-    const query = cabinetSearch.trim().toLowerCase();
-    return query ? cabinetAssets.filter((asset) =>
-      [asset.code, asset.serial, asset.category, asset.owner, asset.status, asset.department]
-        .some((value) => String(value || '').toLowerCase().includes(query))) : cabinetAssets;
-  }, [cabinetAssets, cabinetSearch]);
+  const readyView = category === 'ready';
   const loanGroups = useMemo(() => groupLoans(db.loans), [db.loans]);
   const filteredGroups = useMemo(
     () => filterLoanGroups(loanGroups, searchTerm, searchField),
@@ -104,7 +93,7 @@ export default function LoansPage() {
   );
   const { all: filteredAllLoans } = filteredGroups;
   const activeView = LOAN_VIEWS.find((view) => view.key === category) || LOAN_VIEWS.at(-1);
-  const viewCount = (key) => key === 'ready' ? visibleCabinet.length : filteredGroups[key].length;
+  const viewCount = (key) => filteredGroups[key].length;
   const hasSearch = Boolean(searchTerm && searchTerm.trim());
   const displayedLoans = getLoanGroup(filteredGroups, category);
   const totalCategoryCount = getLoanGroup(loanGroups, category).length;
@@ -204,9 +193,10 @@ export default function LoansPage() {
       const timestamp = returnForm.returnDate || returnTime || nowLocalIso();
       const { details, missingItems } = buildLoanReturnDetails(loan, returnForm);
       returnLoan(loan.id, timestamp, details);
-      toast(missingItems.length ? `Return recorded with missing items: ${missingItems.join(', ')}` : `Laptop and accessories returned & archived (${loan.assetCode})`);
+      toast(missingItems.length ? `Returned items recorded. Still on loan: ${missingItems.join(', ')}` : `Laptop and accessories returned & archived (${loan.assetCode})`);
     } else {
       const timestamp = returnTime || nowLocalIso();
+      let processed = 0;
       returnTargets.forEach((loan) => {
         const returnedLaptopCode = String(returnForm.bulkLaptopCodes?.[loan.id] || '').trim();
         const equipment = loan.equipment || {};
@@ -215,6 +205,11 @@ export default function LoansPage() {
           returnedLaptopCode,
           others: loan.returnedEquipment?.Others ?? loan.others ?? '',
         });
+        if (!EQUIPMENT_KEYS.some((key) => {
+          const value = String(returnedEquipment[key] ?? '').trim();
+          return value && value !== '0';
+        })) return;
+        processed += 1;
         const issuedEquipment = { ...equipment, Laptop: loan.assetCode || equipment.Laptop || '' };
         returnLoan(loan.id, timestamp, {
           returnedEquipment,
@@ -223,7 +218,8 @@ export default function LoansPage() {
           note: loan.note || '',
         });
       });
-      toast(`${returnTargets.length} return records processed`);
+      if (!processed) return toast('Select at least one returned item');
+      toast(`${processed} return records processed`);
     }
 
     setSelectedIds((prev) => {
@@ -336,7 +332,7 @@ export default function LoansPage() {
         <nav className="loan-tabs" aria-label="Assignment records">
           {LOAN_VIEWS.map(({ key, label, dot, alert, description }) => {
             const active = activeView.key === key;
-            const total = key === 'ready' ? cabinetAssets.length : loanGroups[key].length;
+            const total = loanGroups[key].length;
             const count = viewCount(key);
             const title = count !== total ? `${description} ${count} of ${total} match the search.` : description;
             return <button type="button" key={key} aria-pressed={active} title={title}
@@ -349,7 +345,6 @@ export default function LoansPage() {
           })}
         </nav>
         <div className="view-header-actions">
-          {!cabinetView && <>
           <button
             className={`button ${editMode ? 'secondary' : 'ghost'}`}
             aria-pressed={editMode}
@@ -381,7 +376,6 @@ export default function LoansPage() {
             className="hidden-field"
             onChange={handleImportFile}
           />
-          </>}
           <button className="button" onClick={() => setShowCreate(true)}>
             + Schedule pickup
           </button>
@@ -389,15 +383,7 @@ export default function LoansPage() {
         </div>
       </div>
 
-      {cabinetView ? <section className="panel" aria-label="Laptops in IT Cabinet">
-        <AssetRegisterTable assets={visibleCabinet} pageSize={pageSize} resetKey={cabinetSearch}
-          onEditAsset={setCabinetAssetId}
-          filters={<SearchBar id="cabinet-search" searchTerm={cabinetSearch} onSearchChange={setCabinetSearch}
-            placeholder="Search IT Cabinet laptops by asset number, serial number, or holder" />} />
-        {cabinetAssetId && <Modal open size="wide" onClose={() => setCabinetAssetId(null)}>
-          <AssetForm assetId={cabinetAssetId} onClose={() => setCabinetAssetId(null)} />
-        </Modal>}
-      </section> : <section className="panel">
+      <section className="panel">
         <SearchBar
           id="loan-search-input"
           searchTerm={searchTerm}
@@ -484,8 +470,8 @@ export default function LoansPage() {
           columnWidths={columnWidths}
           onColumnResize={(key, width) => setColumnWidths((previous) => previous[key] === width ? previous : { ...previous, [key]: width })}
           initialSort={activeView.sort || DEFAULT_LOAN_SORT}
-          scheduled={category === 'scheduled'}
-          showPickupReadiness={category === 'scheduled' || category === 'all'}
+          scheduled={category === 'scheduled' || readyView}
+          showPickupReadiness={readyView || category === 'scheduled' || category === 'all'}
           hideReturnDate={category === 'overdue'}
           showLocation
           showLastModified={category === 'all'}
@@ -523,10 +509,10 @@ export default function LoansPage() {
                   Clear search
                 </button>
               </div>
-            ) : category === 'unreturned' ? 'No equipment is currently marked as unreturned.' : undefined
+            ) : readyView ? 'No scheduled pickups are marked ready.' : category === 'unreturned' ? 'No equipment is currently marked as unreturned.' : undefined
           }
         />
-      </section>}
+      </section>
 
       <LoanPickupModal loan={pickupTarget} onClose={() => setPickupTarget(null)} />
 
@@ -544,10 +530,16 @@ export default function LoansPage() {
               {` (${returnTargets.length} laptops)`}
             </h2>
             <p className="modal-intro">
-              Confirm the laptop received for each record. Clear an asset number if the laptop was not returned, or select a different laptop if it was substituted.
+              Confirm the laptop received for each record. Clear an asset number if the laptop was not returned, or select a different laptop if it was substituted. Other issued items are included in the return.
             </p>
 
             <div className="timestamp-dialog-card">
+              <div className="panel-title-row">
+                <button type="button" className="button ghost" onClick={() => setReturnForm((prev) => ({
+                  ...prev, bulkLaptopCodes: Object.fromEntries(returnTargets.map((loan) => [loan.id, loan.assetCode || loan.equipment?.Laptop || ''])),
+                }))}>Select all laptops</button>
+                <button type="button" className="button ghost" onClick={() => setReturnForm((prev) => ({ ...prev, bulkLaptopCodes: {} }))}>Unselect all laptops</button>
+              </div>
               <ul className="bulk-delete-list">
                 {returnTargets.map((l) => (
                   <li key={l.id}>
@@ -707,7 +699,7 @@ export default function LoansPage() {
                         <td>{eq.Dongle ?? '0'}</td>
                         <td>{eq.Keyboard ?? '0'}</td>
                         <td>{eq.Mouse ?? '0'}</td>
-                        <td>{eq.Monitor ?? '0'}</td>
+                        <td>{[eq.Monitor, eq.Monitor2].filter(Boolean).join(', ') || '0'}</td>
                         <td>{eq['Ethernet cable'] ?? '0'}</td>
                         <td>{l.others || '—'}</td>
                         <td>{l.note || '—'}</td>

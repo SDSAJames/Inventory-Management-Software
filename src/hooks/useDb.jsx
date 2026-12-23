@@ -358,7 +358,7 @@ export function DbProvider({ children }) {
       const ownerLocation = effectiveLoan.department || assetUpdates?.location || effectiveLoan.location || '';
       const handoverAssetCodes = new Set(
         effectiveLoan.pickupDate
-          ? [assetUpdates?.code, effectiveLoan.equipment?.Monitor]
+          ? [assetUpdates?.code, effectiveLoan.equipment?.Monitor, effectiveLoan.equipment?.Monitor2]
               .map((code) => String(code || '').trim().toLowerCase())
               .filter((code) => code && code !== '0')
           : [],
@@ -490,7 +490,7 @@ export function DbProvider({ children }) {
       const owner = details.assignee || loan.assignee || '';
       const ownerLocation = details.department || loan.department || details.location || loan.location || '';
       const handoverAssetCodes = new Set(
-        [effectiveAssetCode, details.equipment && Object.hasOwn(details.equipment, 'Monitor') ? details.equipment.Monitor : loan.equipment?.Monitor]
+        [effectiveAssetCode, details.equipment && Object.hasOwn(details.equipment, 'Monitor') ? details.equipment.Monitor : loan.equipment?.Monitor, details.equipment?.Monitor2 ?? loan.equipment?.Monitor2]
           .map((code) => String(code || '').trim().toLowerCase())
           .filter((code) => code && code !== '0'),
       );
@@ -642,7 +642,7 @@ export function DbProvider({ children }) {
         hasLaptopReturnDetail ? returnedEquipment.Laptop || '' : details.returnedAssetCode || expectedAssetCode,
       ).trim();
       const returnedAssetCodes = new Set(
-        [returnedLaptopCode, returnedEquipment.Monitor]
+        [returnedLaptopCode, returnedEquipment.Monitor, returnedEquipment.Monitor2]
           .map((code) => String(code || '').trim())
           .filter((code) => code && code !== '0')
           .map((code) => code.toLowerCase()),

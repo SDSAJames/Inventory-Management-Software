@@ -1,6 +1,6 @@
 import { custodyStatusForBorrower } from '../../shared/loanRules.js';
 import { useState, useRef } from 'react';
-import { todayIso } from '../lib/utils';
+import { nowLocalIso } from '../lib/utils';
 import { useDb } from '../hooks/useDb';
 import { useToast } from '../hooks/useToast';
 import { updateLoanFormField, tracksEndDate } from '../lib/loanEquipment';
@@ -15,7 +15,7 @@ function scheduleId() {
 
 function updateSchedule(form, field, value) {
   const next = updateLoanFormField(form, field, value);
-  if (field === 'pickedUp') next.pickupDate = value ? form.pickupDate || todayIso() : '';
+  if (field === 'pickedUp') next.pickupDate = value ? form.pickupDate || nowLocalIso() : '';
   if (field === 'assigneeType' && value !== 'Employee') next.department = '';
   return next;
 }
@@ -30,7 +30,7 @@ export default function LoanForm({ onClose, defaultAssigneeType = 'Business trav
   });
   const [additionalSchedules, setAdditionalSchedules] = useState([]);
   const primaryScheduleId = useRef(null);
-  const canAddUsers = form.assigneeType === 'Employee' || form.assigneeType === 'Business traveler';
+  const canAddUsers = form.assigneeType === 'Employee' || ['Business traveler', 'Secondee'].includes(form.assigneeType);
 
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
@@ -123,7 +123,7 @@ export default function LoanForm({ onClose, defaultAssigneeType = 'Business trav
       <div className="modal-header-section">
         <h2>Record assignment or loan</h2>
         <p className="modal-intro">
-          Assign equipment to an employee or loan it to a business traveler, contractor, or VIP. Knox ID is optional for VIPs. Leave Picked up unchecked to schedule equipment without changing inventory.
+          Assign equipment to an employee or loan it to a business traveler, secondee, contractor, or VIP. Knox ID is optional for VIPs. Leave Picked up unchecked to schedule equipment without changing inventory.
         </p>
       </div>
 

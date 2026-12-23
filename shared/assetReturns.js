@@ -32,7 +32,7 @@ export function findLatestAssetCustodyEvent(records, asset) {
   const events = records.filter((record) => {
     const equipment = record.equipment || (record.equipment_json ? JSON.parse(record.equipment_json) : {});
     const returnedEquipment = record.returnedEquipment || (record.returned_equipment_json ? JSON.parse(record.returned_equipment_json) : null);
-    const references = [record.assetCode ?? record.asset_code, equipment.Monitor, ...DEVICE_KEYS.map((key) => returnedEquipment?.[key])];
+    const references = [record.assetCode ?? record.asset_code, equipment.Monitor, equipment.Monitor2, ...DEVICE_KEYS.map((key) => returnedEquipment?.[key])];
     if (!references.some((code) => sameCode(code, asset.code))) return false;
     const hasCustodyEvent = record.pickupDate || record.pickup_date || record.returnDate || record.return_date || record.returnedDate || record.returned_date || ['Active', 'Returned', 'Transferred'].includes(record.status);
     if (!hasCustodyEvent) return false;

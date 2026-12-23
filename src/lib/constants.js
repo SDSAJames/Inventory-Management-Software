@@ -14,7 +14,7 @@ export const LOAN_HEADERS = [
   'Laptop',
   'Charging Adapter', 'Charging Cable',
   'Dongle', 'Keyboard', 'Mouse', 'Monitor', 'Ethernet Cable',
-  'Others', 'Note',
+  'Others', 'Note', 'Monitor 2',
 ];
 
 export const IP_PREFIX = '105.101.';

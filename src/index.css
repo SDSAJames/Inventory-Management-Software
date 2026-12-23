@@ -821,6 +821,10 @@ html:has(.modal-backdrop) { overflow: hidden; }
 .equipment-grid input[type="checkbox"] { width: auto; margin-inline: 0 4px; }
 .loan-equipment-section { container: loan-equipment / inline-size; }
 .loan-equipment-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) repeat(6, auto); align-items: start; }
+@media (min-width: 701px) {
+  .loan-equipment-grid[data-secondee] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .loan-equipment-grid[data-secondee] > .equipment-field:not(.equipment-quantity-field) { grid-column: span 2; }
+}
 .loan-equipment-grid .equipment-quantity-field input { width: 60px; max-width: 100%; }
 @container loan-equipment (max-width: 930px) {
   .loan-equipment-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }

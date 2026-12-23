@@ -9,7 +9,7 @@ export function ensureAvailableAssetCustody(database, observedAt = new Date().to
     for (const loan of database.prepare("SELECT * FROM loans WHERE (COALESCE(pickup_date, '') <> '' OR status = 'Active') AND COALESCE(return_date, '') = '' AND COALESCE(returned_date, '') = '' AND COALESCE(is_archived, 0) = 0").all()) {
       let equipment = {}, returned = {};
       try { equipment = JSON.parse(loan.equipment_json || '{}'); returned = JSON.parse(loan.returned_equipment_json || '{}'); } catch { /* Preserve readable primary references in legacy records. */ }
-      for (const [key, code] of [['Laptop', loan.asset_code || equipment?.Laptop], ['Monitor', equipment?.Monitor]]) {
+      for (const [key, code] of [['Laptop', loan.asset_code || equipment?.Laptop], ['Monitor', equipment?.Monitor], ['Monitor2', equipment?.Monitor2]]) {
         if (code && String(returned?.[key] || '').trim().toLowerCase() !== String(code).trim().toLowerCase()) activeCodes.add(String(code).trim().toLowerCase());
       }
     }

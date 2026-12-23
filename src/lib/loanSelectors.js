@@ -1,3 +1,4 @@
+import { isPendingPickup } from '../../shared/loanLocations.js';
 import { getLoanStatus } from './utils.js';
 import { getMissingReturnItems, tracksEndDate } from './loanEquipment.js';
 
@@ -61,9 +62,10 @@ export function filterLoan(loan, term, field) {
 
 export function isUnreturnedLoan(loan, status = getLoanStatus(loan)) {
   if (loan.status === 'Transferred') return false;
-  return loan.returnStatus === 'Partial' || (status === 'Overdue' && (
+  return status === 'Overdue' && (
+    loan.returnStatus === 'Partial' || Boolean(loan.returnParentId) ||
     Boolean(loan.transferParentId) || loan.equipment?.PickupMethod === 'Transfer'
-  ));
+  );
 }
 
 /** Keep tab grouping and counts on the same lifecycle rules. */
@@ -79,6 +81,7 @@ export function groupLoans(loans = []) {
     }
     if (isUnreturnedLoan(loan, status)) groups.unreturned.push(loan);
   }
+  groups.ready = groups.scheduled.filter((loan) => loan.readyForPickup && isPendingPickup(loan));
   return groups;
 }
 

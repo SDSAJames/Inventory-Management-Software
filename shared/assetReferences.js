@@ -8,7 +8,7 @@ export function renameLoanAssetReferences(loan, previousCode, nextCode) {
   for (const field of ['equipment', 'returnedEquipment']) {
     const equipment = loan[field];
     if (!equipment || typeof equipment !== 'object') continue;
-    for (const key of ['Laptop', 'Monitor']) {
+    for (const key of ['Laptop', 'Monitor', 'Monitor2']) {
       if (matches(equipment[key])) result = { ...result, [field]: { ...result[field], [key]: nextCode } };
     }
   }

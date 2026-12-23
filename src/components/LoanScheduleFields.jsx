@@ -1,6 +1,6 @@
 import AssigneeFields from './AssigneeFields';
 import LoanDateFields from './LoanDateFields';
-import DateInput from './DateInput';
+import TimestampField from './TimestampField';
 import LoanDirectoryFields from './LoanDirectoryFields';
 import LoanEquipmentSection from './LoanEquipmentSection';
 import LoanNoteFields from './LoanNoteFields';
@@ -17,9 +17,8 @@ export default function LoanScheduleFields({ form, onChange, locations, departme
         <input id={pickupId} type="checkbox" checked={form.pickedUp} onChange={(event) => onChange('pickedUp', event.target.checked)} /> Picked up
       </label>
     </div>
-    {form.pickedUp && <div className="field">
-      <label htmlFor={pickupDateId}>Pickup date <span className="required-asterisk">*</span></label>
-      <DateInput id={pickupDateId} type="date" value={form.pickupDate} onChange={(event) => onChange('pickupDate', event.target.value)} required />
+    {form.pickedUp && <div className="field full">
+      <TimestampField id={pickupDateId} label="Pickup timestamp" value={form.pickupDate} onChange={(value) => onChange('pickupDate', value)} required />
       {errors.pickupDate && <span className="field-error-msg">{errors.pickupDate}</span>}
     </div>}
     <LoanDirectoryFields idPrefix={idPrefix} form={form} onChange={onChange} locations={locations} departments={departments} />

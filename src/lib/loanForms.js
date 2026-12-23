@@ -14,7 +14,7 @@ export function createLoanForm(record, assigneeType = 'Business traveler') {
   return {
     assetCode: loan?.assetCode || '',
     requestPc: Boolean(equipment.RequestedPC || loan?.assetCode),
-    requestMonitor: Boolean(equipment.RequestedMonitor || equipment.Monitor),
+    requestMonitor: Boolean(equipment.RequestedMonitor || equipment.Monitor || equipment.Monitor2),
     assigneeType: loan?.assigneeType || assigneeType,
     assignee: loan?.assignee || loan?.borrower || '', knoxId: loan?.knoxId || '',
     ...ipAddressToForm(loan?.ip),
@@ -32,6 +32,11 @@ export function loanFormErrors(form, { assets = [], validateDevices = false, con
   const errors = {};
   if (requiresKnoxId(form.assigneeType) && !form.knoxId.trim()) errors.knoxId = 'Knox ID is required';
   if (confirmPickup && form.pickedUp && !form.pickupDate) errors.pickupDate = 'Enter the pickup date or uncheck Picked up';
+  if (form.monitor2 && form.monitor2 !== '0') {
+    if (form.assigneeType !== 'Secondee') errors.monitor2 = 'Only secondees can borrow two monitors';
+    else if (form.monitor2.trim().toLowerCase() === form.monitor?.trim().toLowerCase()) errors.monitor2 = 'Choose two different monitors';
+    else if (validateDevices && !matchesAssetCategory(findAssetByCode(assets, form.monitor2)?.category, MONITOR_CATEGORIES)) errors.monitor2 = 'Select a registered second monitor';
+  }
   if (validateDevices) {
     const pc = findAssetByCode(assets, pcAssetCode(form.assetCode));
     if (pc && !matchesAssetCategory(pc.category, PC_CATEGORIES)) errors.assetCode = 'Select a Laptop or MES PC asset';
@@ -52,18 +57,19 @@ export function buildLoanFormData(form, { equipment = {}, includeReturn = false 
     pickupDate: form.pickupDate, returnDate: includeReturn ? form.returnDate : '',
     ...(includeReturn ? { returnedDate: form.returnDate } : {}),
     location: getLoanLocation(form), department: trimDirectoryValue(form.department), others: form.others, note: form.note,
-    equipment: { ...equipment, ...buildLoanEquipment(form, assetCode), RequestedPC: form.requestPc || Boolean(assetCode), RequestedMonitor: form.requestMonitor || Boolean(form.monitor) },
+    equipment: { ...equipment, ...buildLoanEquipment(form, assetCode), ...(equipment.Monitor2 && !form.monitor2 ? { Monitor2: '' } : {}), RequestedPC: form.requestPc || Boolean(assetCode), RequestedMonitor: form.requestMonitor || Boolean(form.monitor || form.monitor2) },
   };
 }
 
 export function createLoanReturnForm(loan, timestamp) {
   const equipment = loan.equipment || {};
-  const hasSavedReturn = loan.returnedEquipment != null || loan.returnStatus === 'Partial';
+  const hasSavedReturn = loan.returnedEquipment != null || (loan.returnStatus === 'Partial' && !loan.returnParentId);
   const returned = loan.returnedEquipment || (hasSavedReturn ? {} : equipment);
   const fallback = hasSavedReturn ? {} : equipment;
   return {
     returnDate: timestamp, returnedLaptopCode: returned.Laptop ?? (hasSavedReturn ? '' : loan.assetCode ?? equipment.Laptop ?? ''),
     ...equipmentQuantitiesToForm(returned, fallback),
+    monitor2: returned.Monitor2 ?? (hasSavedReturn ? '' : equipment.Monitor2 || ''),
     monitor: returned.Monitor ?? (hasSavedReturn ? '' : equipment.Monitor || ''),
     others: returned.Others ?? (hasSavedReturn ? '' : loan.others ?? ''),
     note: readableTransferNote(loan.note || ''),

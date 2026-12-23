@@ -6,6 +6,30 @@ This file is generated from [`src/data/patchHistory.js`](src/data/patchHistory.j
 
 The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.44.0] — 2026-12-23
+
+### Secondee Loans and Partial Returns
+
+Loan two monitors to a secondee, record the pickup hour and minute, and select or clear all returned items. Partial returns split immediately. Remaining items enter Unreturned only after their due date.
+
+---
+
+## [1.43.2] — 2026-12-23
+
+### Ready List Based on Pickup Readiness
+
+Ready shows pending pickups marked ready, regardless of equipment location or whether a laptop has been assigned.
+
+---
+
+## [1.43.1] — 2026-12-23
+
+### Scheduled Pickup Controls in Ready
+
+Use the Scheduled columns and pickup controls in Ready. Open unscheduled laptops directly from their Asset button.
+
+---
+
 ## [1.43.0] — 2026-12-22
 
 ### Ready Laptops in IT Cabinet

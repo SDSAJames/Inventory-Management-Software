@@ -2,7 +2,7 @@ import CalendarWeekdays from './CalendarWeekdays';
 import { CHECKOUT_ARROW, RETURN_ARROW, formatCalendarDayTitle } from '../lib/calendarDates.js';
 import './calendarSchedule.css';
 
-const borrowerLabels = { Contractor: 'CTR', VIP: 'VIP', 'Business traveler': 'BZTR', Employee: 'SPE' };
+const borrowerLabels = { Contractor: 'CTR', VIP: 'VIP', Secondee: 'SEC', 'Business traveler': 'BZTR', Employee: 'SPE' };
 
 function eventChip(loan, kind, showBorrower) {
   if (kind === 'pickup') {

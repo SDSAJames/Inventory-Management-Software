@@ -7,7 +7,7 @@ export const LOAN_EQUIPMENT_FIELDS = EQUIPMENT_FIELDS.map(({ key, label, placeho
 
 export function newLoanEquipmentForm() {
   return Object.fromEntries(EQUIPMENT_FIELDS.map(({ key }) => [
-    key, key === 'monitor' ? '' : '0',
+    key, key.startsWith('monitor') ? '' : '0',
   ]));
 }
 
@@ -24,8 +24,9 @@ export function updateLoanFormField(previous, field, value) {
       cable: Number(previous.cable) > 0 ? previous.cable : '1',
     } : {}),
     ...(field === 'requestPc' && !value ? { assetCode: '', adapter: '0', cable: '0' } : {}),
-    ...(field === 'monitor' && value ? { requestMonitor: true } : {}),
-    ...(field === 'requestMonitor' && !value ? { monitor: '' } : {}),
+    ...((field === 'monitor' || field === 'monitor2') && value ? { requestMonitor: true } : {}),
+    ...(field === 'requestMonitor' && !value ? { monitor: '', monitor2: '' } : {}),
+    ...(field === 'assigneeType' && value !== 'Secondee' && !previous.pickedUp ? { monitor2: '' } : {}),
     ...(field === 'assigneeType' && !tracksEndDate(value) ? { endDate: '' } : {}),
     ...(field === 'pickupDate' && !value ? { returnDate: '' } : {}),
   };
@@ -33,7 +34,7 @@ export function updateLoanFormField(previous, field, value) {
 
 export function equipmentToForm(equipment = {}) {
   equipment = normalizeEquipmentQuantities(equipment);
-  return Object.fromEntries(EQUIPMENT_FIELDS.map(({ storageKey, key }) => [key, String(equipment[storageKey] ?? (key === 'monitor' ? '' : '0'))]));
+  return Object.fromEntries(EQUIPMENT_FIELDS.map(({ storageKey, key }) => [key, String(equipment[storageKey] ?? (key.startsWith('monitor') ? '' : '0'))]));
 }
 
 /** Pickup/return controls use string values and retain explicit zero quantities. */
@@ -41,7 +42,7 @@ export function equipmentQuantitiesToForm(equipment = {}, fallback = {}) {
   equipment = normalizeEquipmentQuantities(equipment);
   fallback = normalizeEquipmentQuantities(fallback);
   return Object.fromEntries(EQUIPMENT_FIELDS.map(({ storageKey, key }) => [
-    key, String(equipment[storageKey] ?? fallback[storageKey] ?? '0'),
+    key, String(equipment[storageKey] ?? fallback[storageKey] ?? (key === 'monitor2' ? '' : '0')),
   ]));
 }
 
@@ -57,17 +58,23 @@ export function normalizeLoanEndDate(loan) {
     : { ...loan, endDate: '', dueDate: '' };
 }
 
+function accessoryValues(form) {
+  return Object.fromEntries(EQUIPMENT_FIELDS
+    .filter(({ key }) => key !== 'monitor2' || form.monitor2 || form.assigneeType === 'Secondee')
+    .map(({ storageKey, key }) => [storageKey, form[key]]));
+}
+
 export function buildLoanEquipment(form, assetCode) {
   return normalizeEquipmentQuantities({
     Laptop: pcAssetCode(assetCode),
-    ...Object.fromEntries(EQUIPMENT_FIELDS.map(({ storageKey, key }) => [storageKey, form[key]])),
+    ...accessoryValues(form),
   });
 }
 
 export function buildReturnedEquipment(form) {
   return normalizeEquipmentQuantities({
     Laptop: pcAssetCode(form.returnedLaptopCode),
-    ...Object.fromEntries(EQUIPMENT_FIELDS.map(({ storageKey, key }) => [storageKey, form[key]])),
+    ...accessoryValues(form),
     Others: form.others || '',
   });
 }

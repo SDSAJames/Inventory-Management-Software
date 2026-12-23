@@ -13,7 +13,7 @@ function ReturnEditor({ loan, onClose }) {
   const onConfirm = () => {
     const { details, missingItems } = buildLoanReturnDetails(loan, form);
     returnLoan(loan.id, form.returnDate || nowLocalIso(), details);
-    toast(missingItems.length ? `Return recorded with missing items: ${missingItems.join(', ')}` : `Laptop and accessories returned & archived (${loan.assetCode})`);
+    toast(missingItems.length ? `Returned items recorded. Still on loan: ${missingItems.join(', ')}` : `Laptop and accessories returned & archived (${loan.assetCode})`);
     onClose();
   };
   return <LoanReturnForm loan={loan} form={form} onChange={(field, value) => setForm((previous) => ({ ...previous, [field]: value }))} onConfirm={onConfirm} onClose={onClose} />;

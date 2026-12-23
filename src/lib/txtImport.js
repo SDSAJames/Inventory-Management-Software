@@ -321,6 +321,7 @@ export function parseLoansText(rows, existingAssets = [], existingLoans = []) {
   const colDongle = findIdx(['dongle']);
   const colKeyboard = findIdx(['keyboard']);
   const colMouse = findIdx(['mouse']);
+  const colMonitor2 = findIdx(['monitor2', 'secondmonitor']);
   const colMonitor = findIdx(['monitor']);
   const colEthernet = findIdx(['ethernetcable', 'ethernet']);
   const colOthers = findIdx(['others', 'other']);
@@ -427,6 +428,7 @@ export function parseLoansText(rows, existingAssets = [], existingLoans = []) {
         Dongle: dongle !== '' ? dongle : '0',
         Keyboard: keyboard !== '' ? keyboard : '0',
         Mouse: mouse !== '' ? mouse : '0',
+        ...(assigneeType === 'Secondee' && colMonitor2 >= 0 ? { Monitor2: String(row[colMonitor2] || '').trim() } : {}),
         Monitor: monitor !== '' ? monitor : '0',
         'Ethernet cable': ethernet !== '' ? ethernet : '0',
       },

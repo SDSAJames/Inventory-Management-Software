@@ -91,12 +91,12 @@ export function assetsWithCustodyActivity(assets = [], loans = []) {
   const activeEmployeeCodes = new Set();
   for (const loan of loans) {
     if (String(loan.assigneeType || '').toLowerCase() === 'employee' && loan.pickupDate && !isLoanReturned(loan)) {
-      for (const code of [loan.assetCode, loan.equipment?.Laptop, loan.equipment?.Monitor]) if (code) activeEmployeeCodes.add(String(code).trim().toLowerCase());
+      for (const code of [loan.assetCode, loan.equipment?.Laptop, loan.equipment?.Monitor, loan.equipment?.Monitor2]) if (code) activeEmployeeCodes.add(String(code).trim().toLowerCase());
     }
     const activity = loan.latestChange || loan.latest_change;
     const time = recordedActivityTime(loan);
     if (!activity || !time) continue;
-    for (const code of new Set([loan.assetCode || loan.asset_code, loan.equipment?.Laptop, loan.equipment?.Monitor])) {
+    for (const code of new Set([loan.assetCode || loan.asset_code, loan.equipment?.Laptop, loan.equipment?.Monitor, loan.equipment?.Monitor2])) {
       const key = String(code || '').trim().toLowerCase();
       if (!key || key === '0' || key === '1') continue;
       const previous = byCode.get(key);

@@ -21,7 +21,7 @@ function createPickupForm(loan) {
     assetCode: loan.assetCode || equipment.Laptop || '',
     assigneeType: loan.assigneeType,
     requestPc,
-    requestMonitor: Boolean(equipment.RequestedMonitor || equipment.Monitor),
+    requestMonitor: Boolean(equipment.RequestedMonitor || equipment.Monitor || equipment.Monitor2),
     startDate: (loan.startDate || loan.loanDate || todayIso()).slice(0, 10),
     endDate: getLoanEndDate(loan).slice(0, 10),
     location: loan.location || DEFAULT_LOCATION,
@@ -44,6 +44,9 @@ function PickupEditor({ loan, onClose }) {
     const assetCode = form.assetCode.trim();
     if (form.requestPc && !assetCode) return toast('Select the PC being picked up');
 
+    if (form.monitor2 && form.monitor2.trim().toLowerCase() === form.monitor?.trim().toLowerCase()) {
+      return toast('Choose two different monitors');
+    }
     setSaving(true);
     try {
       await pickupLoan(loan.id, form.pickupDate || nowLocalIso(), {

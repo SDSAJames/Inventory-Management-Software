@@ -5,18 +5,19 @@ import EquipmentQuantityInput from './EquipmentQuantityInput';
 
 // Keep both asset searches together in the tab order when quantities wrap below.
 const deviceFirstFields = [
-  ...LOAN_EQUIPMENT_FIELDS.filter(([, key]) => key === 'monitor'),
-  ...LOAN_EQUIPMENT_FIELDS.filter(([, key]) => key !== 'monitor'),
+  ...LOAN_EQUIPMENT_FIELDS.filter(([, key]) => key.startsWith('monitor')),
+  ...LOAN_EQUIPMENT_FIELDS.filter(([, key]) => !key.startsWith('monitor')),
 ];
 
 export default function LoanEquipmentFields({ form, onChange, errors = {}, idPrefix = '', searchableMonitor = true, quantities = true }) {
   return deviceFirstFields.map(([label, key, placeholder]) => {
-    const id = `${idPrefix}${searchableMonitor && key === 'monitor' ? 'monitorAssetCode' : key}`;
-    const isQuantity = quantities && key !== 'monitor';
+    if (key === 'monitor2' && form.assigneeType !== 'Secondee' && !form.monitor2) return null;
+    const id = `${idPrefix}${searchableMonitor && key.startsWith('monitor') ? key + 'AssetCode' : key}`;
+    const isQuantity = quantities && !key.startsWith('monitor');
     return (
       <div className={isQuantity ? 'equipment-field equipment-quantity-field' : 'equipment-field'} key={key}>
         <label htmlFor={id}>{label}</label>
-        {searchableMonitor && key === 'monitor' ? (
+        {searchableMonitor && key.startsWith('monitor') ? (
           <AssetAutocomplete
             id={id}
             value={form[key]}

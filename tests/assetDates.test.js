@@ -118,6 +118,33 @@ test('asset routes persist lifecycle dates through editing and exchange', async 
     assert.equal(exported.db.assets[0].warrantyExpirationDate, '2028-01-02');
     invoke(exchangeRouter, 'post', '/import', { assets: [{ ...input, warrantyExpirationDate: '2029-01-02' }], loans: [], overwrite: true });
     assert.equal(db.prepare("SELECT warranty_expiration_date FROM assets WHERE id = 'pc'").get().warranty_expiration_date, '2029-01-02');
+    await t.test('secondee can return either monitor independently before the due date', async () => {
+      const { loansRouter } = await import('../server/routes/loans.js');
+      const { groupLoans } = await import('../src/lib/loanSelectors.js');
+      const id = 'two-monitors';
+      for (const code of ['SEC-A', 'SEC-B']) invoke(assetsRouter, 'post', '/', { id: code, code, category: 'Monitor' });
+      const draft = { id, knoxId: 'second.user', assigneeType: 'Secondee', location: 'Stack',
+        pickupDate: '2026-12-23T13:47', endDate: '2999-01-01', equipment: { Monitor: 'SEC-A', Monitor2: 'SEC-B' } };
+      invoke(loansRouter, 'post', '/', { ...draft, assigneeType: 'Contractor' }, {}, 400);
+      invoke(loansRouter, 'post', '/', { ...draft, equipment: { Monitor: 'SEC-A', Monitor2: 'SEC-A' } }, {}, 400);
+      const created = invoke(loansRouter, 'post', '/', draft);
+      assert.equal(created.loan.pickupDate, draft.pickupDate);
+      const asset = db.prepare('SELECT * FROM assets WHERE code = ?');
+      assert.equal(asset.get('SEC-B').location, 'Stack');
+      assert.equal(asset.get('SEC-B').status, 'On loan');
+      const { remainingLoan } = invoke(loansRouter, 'post', '/:id/return', {
+        returnDate: '2026-12-23T14:00', returnedEquipment: { Monitor: 'SEC-A' },
+      }, { id });
+      assert.equal(remainingLoan.equipment.Monitor2, 'SEC-B');
+      assert.equal(asset.get('SEC-A').status, 'Available');
+      assert.equal(asset.get('SEC-B').status, 'On loan');
+      assert.equal(groupLoans([remainingLoan]).loaned.length, 1);
+      assert.equal(groupLoans([remainingLoan]).unreturned.length, 0);
+      assert.equal(groupLoans([{ ...remainingLoan, endDate: '2001-01-01' }]).unreturned.length, 1);
+      invoke(loansRouter, 'post', '/:id/return', { returnedEquipment: { Monitor2: 'SEC-B' } }, { id: remainingLoan.id });
+      assert.equal(asset.get('SEC-B').status, 'Available');
+    });
+
     await t.test('reverting pickup in full edit releases both issued devices', async () => {
       const { loansRouter } = await import('../server/routes/loans.js');
       invoke(assetsRouter, 'post', '/', { id: 'edit-undo-pc', code: 'EDIT-UNDO-PC', category: 'Laptop' });

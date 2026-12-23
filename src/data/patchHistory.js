@@ -8,6 +8,30 @@ import { APP_VERSION } from '../lib/constants.js';
 export const PATCH_HISTORY = [
   {
     version: APP_VERSION,
+    date: '2026-12-23',
+    title: 'Secondee Loans and Partial Returns',
+    tag: 'Minor',
+    type: 'minor',
+    summary: 'Loan two monitors to a secondee, record the pickup hour and minute, and select or clear all returned items. Partial returns split immediately. Remaining items enter Unreturned only after their due date.',
+  },
+  {
+    version: '1.43.2',
+    date: '2026-12-23',
+    title: 'Ready List Based on Pickup Readiness',
+    tag: 'Patch',
+    type: 'patch',
+    summary: 'Ready shows pending pickups marked ready, regardless of equipment location or whether a laptop has been assigned.',
+  },
+  {
+    version: '1.43.1',
+    date: '2026-12-23',
+    title: 'Scheduled Pickup Controls in Ready',
+    tag: 'Patch',
+    type: 'patch',
+    summary: 'Use the Scheduled columns and pickup controls in Ready. Open unscheduled laptops directly from their Asset button.',
+  },
+  {
+    version: '1.43.0',
     date: '2026-12-22',
     title: 'Ready Laptops in IT Cabinet',
     tag: 'Minor',

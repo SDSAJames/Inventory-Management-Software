@@ -58,7 +58,7 @@ export function restoreRecordActivity(database, table, id, record) {
 
 export function loanAssetActivity(database, loan) {
   const equipment = JSON.parse(loan.equipment_json || '{}');
-  const codes = new Set([loan.asset_code, equipment.Monitor].filter((code) => code && code !== '1' && code !== '0'));
+  const codes = new Set([loan.asset_code, equipment.Monitor, equipment.Monitor2].filter((code) => code && code !== '1' && code !== '0'));
   return [...codes].map((code) => database.prepare('SELECT * FROM assets WHERE code = ? COLLATE NOCASE').get(code)).filter(Boolean)
     .map(assetActivityFields);
 }

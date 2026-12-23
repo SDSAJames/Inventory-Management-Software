@@ -25,7 +25,7 @@ export default function LoanSwapForm({ loan, onClose }) {
     <legend><strong>{title}</strong></legend>
     {!available(equipment).length ? <p className="field-hint">No equipment is recorded on this custody record.</p> : <div className="equipment-grid">{available(equipment).map((key) => <div className="field" key={key}>
       <label><input type="checkbox" checked={Boolean(selection[key])} onChange={(event) => setSelection((prev) => ({ ...prev, [key]: event.target.checked ? String(equipment[key]) : '' }))} /> {key === 'Dongle' ? 'USB Dongle' : key} ({equipment[key]})</label>
-      {selection[key] && !['Laptop', 'Monitor'].includes(key) && Number.isFinite(Number(equipment[key])) && <EquipmentQuantityInput aria-label={`${prefix} ${key} quantity`} min="1" max={Number(equipment[key])} value={selection[key]} onChange={(event) => setSelection((prev) => ({ ...prev, [key]: event.target.value }))} />}
+      {selection[key] && !['Laptop', 'Monitor', 'Monitor2'].includes(key) && Number.isFinite(Number(equipment[key])) && <EquipmentQuantityInput aria-label={`${prefix} ${key} quantity`} min="1" max={Number(equipment[key])} value={selection[key]} onChange={(event) => setSelection((prev) => ({ ...prev, [key]: event.target.value }))} />}
     </div>)}</div>}
   </fieldset>;
   const submit = async (event) => {

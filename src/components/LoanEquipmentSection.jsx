@@ -10,7 +10,7 @@ export default function LoanEquipmentSection({ form, onChange, errors = {}, loca
       {showRequests && <EquipmentRequestFields form={form} onChange={onChange} />}
       <span className="equipment-header-hint">Asset numbers can be assigned later.</span>
     </div>
-    <div className="equipment-grid loan-equipment-grid">
+    <div className="equipment-grid loan-equipment-grid" data-secondee={form.assigneeType === 'Secondee' || undefined}>
       <div className="equipment-field asset-autocomplete-wrapper">
         <label htmlFor={assetId}>PC asset number <span className="field-hint">(Optional)</span></label>
         <AssetAutocomplete id={assetId} categoryFilter={PC_CATEGORIES} allowCustom value={form.assetCode}

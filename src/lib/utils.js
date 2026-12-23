@@ -102,11 +102,10 @@ export function isLoanOverdue(loan) {
   if (!loan) return false;
   if (isLoanReturned(loan)) return false;
   if (!tracksEndDate(loan.assigneeType)) return false;
-  if (loan.status === 'Overdue') return true;
 
   const rawEnd = getLoanEndDate(loan);
   const endIso = normalizeDateToIso(rawEnd);
-  if (!endIso) return false;
+  if (!endIso) return loan.status === 'Overdue' && !rawEnd;
 
   const today = todayIso();
   if (endIso < today) return true;

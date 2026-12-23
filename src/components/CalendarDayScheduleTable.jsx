@@ -18,7 +18,7 @@ function CalendarEquipment({ loan, showRequests }) {
   });
   const requested = [
     equipment.RequestedPC && !assetCode && !equipment.Laptop && 'PC',
-    equipment.RequestedMonitor && (!equipment.Monitor || String(equipment.Monitor) === '0') && 'Monitor',
+    equipment.RequestedMonitor && !equipment.Monitor2 && (!equipment.Monitor || String(equipment.Monitor) === '0') && 'Monitor',
   ].filter(Boolean);
   if (!assetLabel && !entries.length && !(showRequests && requested.length)) return '—';
 

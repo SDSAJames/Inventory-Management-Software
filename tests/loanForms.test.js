@@ -60,7 +60,7 @@ test('all return entry points preserve partial returns and exact device identifi
 });
 
 test('equipment controls and transfers use one complete schema', () => {
-  assert.equal(new Set(EQUIPMENT_FIELDS.map((field) => field.key)).size, 7);
+  assert.equal(new Set(EQUIPMENT_FIELDS.map((field) => field.key)).size, 8);
   assert.deepEqual(TRANSFER_ITEMS, EQUIPMENT_KEYS);
   const quantityOnly = buildLoanFormData({ ...createLoanForm(), assetCode: '1', knoxId: 'user', requestPc: true });
   assert.equal(quantityOnly.assetCode, '');

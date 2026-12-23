@@ -1,8 +1,12 @@
+import { QUANTITY_FIELDS } from '../../shared/equipment.js';
 import ReturnedEquipmentFields from './ReturnedEquipmentFields';
 import TimestampField from './TimestampField';
 import LoanSummary from './LoanSummary';
 
 export default function LoanReturnForm({ loan, form, onChange, onConfirm, onClose }) {
+  const anySelected = [form.returnedLaptopCode, form.monitor, form.monitor2, form.others]
+    .some((value) => value && String(value).trim() && value !== '0')
+    || QUANTITY_FIELDS.some(({ key }) => Number(form[key]) > 0);
   return (
           <div className="return-dialog">
             <div className="modal-header-section">
@@ -33,7 +37,7 @@ export default function LoanReturnForm({ loan, form, onChange, onConfirm, onClos
                   <div>
                     <strong>Device Check-in to IT Department</strong>
                     <p style={{ margin: '3px 0 0', lineHeight: 1.35 }}>
-                      The returned laptop will move to available IT inventory. If this field is blank, the originally assigned laptop remains with the assignee and is marked outstanding.
+                      Selected items return to IT. The borrower keeps the remaining items on a linked record with the original due date.
                     </p>
                   </div>
                 </div>
@@ -69,6 +73,7 @@ export default function LoanReturnForm({ loan, form, onChange, onConfirm, onClos
                 type="button"
                 className="button btn-return"
                 style={{ padding: '9px 18px', fontWeight: 700 }}
+                disabled={!anySelected}
                 onClick={onConfirm}
               >
                 ↙ Confirm return &amp; archive

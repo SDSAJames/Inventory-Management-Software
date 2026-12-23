@@ -18,7 +18,7 @@ export function loansToRows(loans, assets) {
       index + 1,
       loan.assignee || loan.borrower || '',
       loan.knoxId || '',
-      ['Contractor', 'VIP'].includes(borrowerType(loan.assigneeType)) ? borrowerType(loan.assigneeType) : hasEndDate ? 1 : 0,
+      ['Contractor', 'VIP', 'Secondee'].includes(borrowerType(loan.assigneeType)) ? borrowerType(loan.assigneeType) : hasEndDate ? 1 : 0,
       asset.location || loan.location || '',
       loan.ip || '',
       loan.startDate || loan.loanDate || '',
@@ -35,6 +35,7 @@ export function loansToRows(loans, assets) {
       equipment['Ethernet cable'] ?? 0,
       loan.others || '',
       loan.note || loan.purpose || '',
+      equipment.Monitor2 || '',
     ];
   });
 }

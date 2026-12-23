@@ -508,7 +508,7 @@ export default function BusinessTravelersPage() {
         </section>
       )}
 
-      {viewMode === 'followup' && <TravelerContactList records={followUpTravelers} title="Overdue & unreturned follow-up" description="Copy unique Knox IDs for overdue equipment and partial returns with items outstanding." emptyMessage="No overdue or unreturned travelers." onEdit={setEditLoanId} />}
+      {viewMode === 'followup' && <TravelerContactList records={followUpTravelers} title="Overdue & unreturned follow-up" description="Copy unique Knox IDs for overdue equipment, including outstanding partial returns." emptyMessage="No overdue or unreturned travelers." onEdit={setEditLoanId} />}
       {viewMode === 'reminder' && <TravelerContactList records={reminderTravelers} title="Due within 7 days" description="Business travelers holding equipment due today or within the next 7 days. Copy the unique Knox IDs for a return reminder." emptyMessage="No business traveler equipment is due within 7 days." reasonLabel="Time remaining" onEdit={setEditLoanId} />}
 
       {/* ── Monthly Travel Schedule Calendar ────────────────── */}

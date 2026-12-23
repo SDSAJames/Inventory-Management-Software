@@ -181,6 +181,34 @@ test('pickup and return checklists share quantity constraints while preserving a
   }
 });
 
+test('secondee entry has two monitor searches and an editable pickup time', () => {
+  const app = harness();
+  const render = () => nodes(app.render('LoanForm', { defaultAssigneeType: 'Secondee', onClose() {} }));
+  const tree = render();
+  assert.ok(tree.some((node) => node.props.id === 'monitor2AssetCode'));
+  assert.ok(!tree.some((node) => node.props.id === 'department'));
+  tree.find((node) => node.props.id === 'pickedUp').props.onChange({ target: { checked: true } });
+  const timestamp = () => render().find((node) => node.props.type === 'datetime-local' && node.props['aria-label'] === 'Pickup timestamp');
+  assert.match(timestamp().props.value, /T[0-9]{2}:[0-9]{2}$/);
+  timestamp().props.onChange({ target: { value: '2026-12-23T14:32' } });
+  assert.equal(timestamp().props.value, '2026-12-23T14:32');
+});
+
+test('return selection restores both monitors, peripherals and quantities', () => {
+  const loan = { id: 'two', assigneeType: 'Secondee', pickupDate: '2026-12-01', others: 'Bag',
+    equipment: { Monitor: 'A', Monitor2: 'B', Keyboard: '2' } };
+  const app = harness();
+  const render = () => nodes(app.render('LoanReturnModal', { loan, onClose() {} }));
+  const click = (label) => render().find((node) => node.type === 'button' && node.props.children.includes(label)).props.onClick();
+  const selected = () => render().filter((node) => node.props.type === 'checkbox' && node.props.checked).length;
+  click('Unselect all');
+  assert.equal(selected(), 0);
+  assert.ok(render().find((node) => node.props.className === 'button btn-return').props.disabled);
+  click('Select all');
+  assert.equal(selected(), 4);
+  assert.equal(render().find((node) => node.props.id === 'return-accessory-keyboard').props.value, '2');
+});
+
 test('full edit confirms and reverts pickup with a checkbox', async () => {
   for (const pickupDate of ['', '2026-11-22T09:45']) {
     const loan = { id: 'pickup-edit', knoxId: 'borrower', pickupDate };
@@ -834,13 +862,17 @@ test('compact navigation closes on Escape, a page choice, and opening patch note
   assert.ok(opened);
 });
 
-test('Ready follows Scheduled and shows cabinet laptops independently of schedules', () => {
+test('Ready follows Scheduled and lists only pending ready pickups regardless of location', () => {
   const app = harness({ assets: [
     { id: 'a', category: 'Laptop', location: 'IT Cabinet', code: 'L-1' },
-    { id: 'b', category: 'Laptop(others)', location: 'it cabinet', code: 'L-2' },
-    { id: 'c', category: 'Monitor', location: 'IT Cabinet', code: 'MON-1' },
-    { id: 'd', category: 'Laptop', location: 'IT Office', code: 'L-3' },
-  ], loans: [{ id: 'one', readyForPickup: true, assetCode: 'L-3' }] }, { search: 'tab=ready' });
+    { id: 'b', category: 'Laptop', location: 'IT Office', code: 'L-2' },
+  ], loans: [
+    { id: 'one', knoxId: 'alex', readyForPickup: true, assetCode: 'L-2' },
+    { id: 'two', knoxId: 'pat', readyForPickup: true },
+    { id: 'three', knoxId: 'waiting', readyForPickup: false, assetCode: 'L-1' },
+    { id: 'four', knoxId: 'taken', readyForPickup: true, pickupDate: '2026-12-01' },
+    { id: 'five', knoxId: 'done', readyForPickup: true, returnDate: '2026-12-02' },
+  ] }, { search: 'tab=ready' });
   const render = () => nodes(app.render('pages/LoansPage', {}));
   const tree = render();
   const picker = tree.find((node) => node.type === 'select' && node.props['aria-label'] === 'Assignment records');
@@ -848,7 +880,11 @@ test('Ready follows Scheduled and shows cabinet laptops independently of schedul
   const tabs = nodes(tree.find((node) => node.type === 'nav')).filter((node) => node.type === 'button');
   assert.ok(tabs[0].props.children.includes('Scheduled'));
   assert.ok(tabs[1].props.children.includes('Ready'));
-  assert.deepEqual(tree.filter((node) => node.props.className === 'asset-code').map((node) => node.props.children[0]), ['L-1', 'L-2']);
+  assert.deepEqual(tree.filter((node) => node.props.className === 'knox-id-text').map((node) => node.props.children[0]).sort(), ['alex', 'pat']);
+  assert.equal(tree.filter((node) => node.props.title === 'Record pickup').length, 2);
+  assert.ok(tree.some((node) => node.props.role === 'switch' && node.props['aria-checked']));
+  assert.ok(tree.some((node) => node.type === 'strong' && node.props.children.includes('L-2')));
+  assert.ok(!tree.some((node) => node.type === 'strong' && node.props.children.includes('L-1')));
 });
 
 test('assignment view picker and tabs share filters, counts and the active view', () => {

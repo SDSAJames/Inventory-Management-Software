@@ -2,10 +2,10 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Document Version** | **v1.43.0** |
+| **Document Version** | **v1.44.0** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Document Status** | Approved / Production Specification |
-| **Release Date** | December 22, 2026 |
+| **Release Date** | December 23, 2026 |
 | **Target Environment** | Corporate Intranet Server (Multi-Host Network Deployment) |
 | **Tech Stack** | Node.js 22+, Express 5, SQLite (`node:sqlite`), React 19, Vite 6, React Router 7, Vanilla CSS |
 | **Related Documents** | [Technical Specification.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/Technical%20Specification.md), [PATCH_NOTES.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/PATCH_NOTES.md) |
@@ -327,18 +327,18 @@ The desktop sidebar and compact Menu share the same routes, counts, role checks,
    - Employee laptop handovers are assignments; business traveler handovers are loans. Both share the Scheduled pickup list; picked-up employees appear under Assigned and business travelers under Loans. At pickup, laptop and monitor locations follow the borrower's department, while the custody record retains the rental location. Return records capture the laptop asset number actually received. Navigation and page headings use Assignments & Pickups at `/loans`. The page title carries the overview tooltip. Tabs and actions share a compact row on wide screens and wrap on narrower screens. Activating a row in Edit mode opens the full record editor.
    - Knox ID is the only required field in the add form; full name and PC assignment are optional. A Picked up checkbox beside Due date reveals the pickup-date field for an existing handover.
    - PC search includes Laptop, MES PC, and PC categories; monitor search accepts registered Monitor/Monitors assets. The main table displays PC asset numbers instead of sequence numbers.
-   - Active, Scheduled, Overdue, Returned, and Unreturned (partial returns and overdue transfer pickups) custody views.
+   - Active, Scheduled, Overdue, Returned, and Unreturned (overdue partial returns and overdue transfer pickups) custody views.
    - Employee and traveler requests without pickup dates remain in Scheduled. Scheduled rows show Assignee and omit pickup date, return date, and status columns.
    - Scheduled columns start with Action, Ready, and Borrower type. The compact Ready column in Scheduled and All records shows only the pickup readiness switch for pending pickups. Return time is hidden from expanded Scheduled details and scheduled full editing. Overdue omits the return-date column and expanded return time; records with a return date cannot be overdue.
    - Transfers can fulfill an existing schedule selected by Knox ID. Traveler recipients require reviewed start and end dates. Pickup timestamps display in local time, and generated notes use readable recipient details.
    - Equipment transfers accept a destination location and apply it to the recipient custody record and registered transferred assets.
    - Rental location accepts typed values with Directory suggestions. Full editing and pickup retain the requested PC and monitor checkboxes; pickup assigns actual PC and monitor asset numbers.
-   - Return forms use checkboxes to select returned devices and accessories, with asset fields aligned on the device row and accessory counts in compact fields beside wider item labels. A partial return forks the received equipment into a completed Returned record and remaining items into a linked active or overdue record; the browser cache shows the same split while the server saves it. Startup backs up and converts legacy partial-return records that were not split, then reconciles device ownership history when the recorded borrower still owns the returned device and no later active custody supersedes it. Unreturned includes partial-return balances and overdue equipment held by transfer recipients. Transfer history stays linked to the source and recipient. Missing registered laptops and monitors display their asset numbers. Returned-equipment summaries omit zero and blank quantities while return forms retain zero controls for unreturned items. Assignment tables start with compact column widths, including narrower Action and Ready columns. Data tables use content-sized columns and compact cell padding. Drag a header border to adjust a column. Requested equipment fits on one line, and the table scrolls horizontally when needed. Edit full details exposes the shared returned-equipment controls only for records with an actual return. Corrections recalculate Complete/Partial status and refresh outstanding-item membership while preserving current asset custody.
+   - Pickup confirmation includes an editable local time. Secondees use the traveler form with an additional monitor search. Return forms support Select all and Unselect all and use checkboxes to select returned devices and accessories, with asset fields aligned on the device row and accessory counts in compact fields beside wider item labels. A partial return forks the received equipment into a completed Returned record and remaining items into a linked active or overdue record; the browser cache shows the same split while the server saves it. Startup backs up and converts legacy partial-return records that were not split, then reconciles device ownership history when the recorded borrower still owns the returned device and no later active custody supersedes it. Unreturned includes overdue partial-return balances and overdue equipment held by transfer recipients. Transfer history stays linked to the source and recipient. Missing registered laptops and monitors display their asset numbers. Returned-equipment summaries omit zero and blank quantities while return forms retain zero controls for unreturned items. Assignment tables start with compact column widths, including narrower Action and Ready columns. Data tables use content-sized columns and compact cell padding. Drag a header border to adjust a column. Requested equipment fits on one line, and the table scrolls horizontally when needed. Edit full details exposes the shared returned-equipment controls only for records with an actual return. Corrections recalculate Complete/Partial status and refresh outstanding-item membership while preserving current asset custody.
    - Expand a picked-up outstanding loan to transfer all items or selected quantities to another owner. A different Knox ID is required; assignee name is optional. A partial transfer creates an archived Transferred record for moved items, keeps the original owner and Assigned or Loans view for equipment still held, subject to the original due date, and links both records to the recipient custody record and device ownership history. Fully transferred sources are archived as Transferred without a physical return.
    - One-click **"Confirm Pickup"** and **"Return Asset"** workflows.
    - Search across loan fields with selectable field and status filters.
    - Editable accessory checklist and supporting loan details during pickup and return.
-   - Mark scheduled incomer equipment as ready for pickup; track returned accessory quantities separately and list outstanding items in Unreturned.
+   - Mark scheduled incomer equipment as ready for pickup; track returned accessory quantities separately and list overdue balances in Unreturned.
 4. **In & Out Calendar (`/calendar`)**:
    - Universal schedule calendar tracking hardware checkouts (Out / Departure) and returns (In / Return) across all enterprise personnel. The grid, filters, and summary use matching arrows for both directions. Each direction filter shows its arrow, label, and count.
    - Encompasses all requester types, displaying both standard SPE Employees and mobile Business Travelers.
@@ -431,7 +431,7 @@ The shared Assets and MES register table, including MES location drilldowns, pla
 
 Overview groups parenthesized Laptop category variants for chart presentation only. Its asset list shows each asset's latest field changes and a fixed saved timestamp. Existing records with no recorded detail are identified explicitly. Activity metadata participates in the same write transaction and survives database restore and undo.
 
-Contractor and VIP are borrower identities alongside Employee and Business traveler. Employees retain indefinite assignment rules; contractors, VIPs and business travelers share due-date loan behavior, including overdue checks and transfer date validation. VIP does not require a Knox ID. Department is limited to Employee records. Borrower identity stays separate from due-date eligibility so labels, filters and spreadsheet round trips remain distinct. Laptop category subtypes match general Laptop selectors so all laptop assets can be assigned by asset number. A pickup synchronizes both the laptop and registered monitor to the owner's location.
+Secondee, Contractor and VIP are borrower identities alongside Employee and Business traveler. Employees retain indefinite assignment rules; secondees, contractors, VIPs and business travelers share due-date loan behavior, including overdue checks and transfer date validation. VIP does not require a Knox ID. Department is limited to Employee records. Borrower identity stays separate from due-date eligibility so labels, filters and spreadsheet round trips remain distinct. Laptop category subtypes match general Laptop selectors so all laptop assets can be assigned by asset number. A pickup synchronizes both the laptop and registered monitor to the owner's location.
 
 Shared date entry uses month, day and year controls in Tab order, followed by time controls where applicable. Blank controls show the current year without persisting partial values; the native calendar picker remains available.
 
@@ -457,7 +457,7 @@ A shared custody policy keeps employee equipment Assigned and business-traveler/
 
 ### Responsive Overview containment
 
-Scheduled remains the initial view. Ready follows it on desktop and mobile and provides a searchable asset list for laptops in IT Cabinet. A laptop leaves the list when its recorded location changes.
+Scheduled remains the initial view. Ready follows it on desktop and mobile and shares its columns, search and pickup actions. Membership depends only on pending pickup and readiness.
 
 Wide sheets scroll within their panels. The assignment view selector and tabs share one active view, search, and count for each record group. Small screens place Knox ID and Assignee next to the action and readiness controls. An expanded record uses the visible sheet width, allowing the operator to read it from any horizontal scroll position.
 
@@ -485,4 +485,4 @@ In & Out and Business Travelers calendars share the same visibility controls and
 
 ## 9. Version Control & History
 
-Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.43.0**.
+Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.44.0**.

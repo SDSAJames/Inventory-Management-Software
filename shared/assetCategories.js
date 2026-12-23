@@ -11,8 +11,3 @@ export function matchesAssetCategory(assetCategory, categoryFilter) {
 }
 
 export const CABINET_LOCATION = 'IT Cabinet';
-
-export function isCabinetLaptop(asset) {
-  return String(asset.location || '').trim().toLowerCase() === CABINET_LOCATION.toLowerCase()
-    && matchesAssetCategory(asset.category, 'Laptop');
-}
