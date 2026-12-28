@@ -5,6 +5,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { transformSync } from 'esbuild';
 import { createLoanForm } from '../src/lib/loanForms.js';
+import { fitLoanColumns } from '../src/lib/loanColumnWidths.js';
 
 // Exercise controlled values and callbacks without starting a browser or touching the database.
 function harness(database = {}, { effects = false, createBatch = (loans) => loans, search = '' } = {}) {
@@ -326,6 +327,29 @@ test('Knox ID fits the longest matching record across pages and respects manual 
   assert.ok(width(['short', 'alexander.richardson']) >= 196);
   assert.equal(width(['x'.repeat(90)]), 288);
   assert.equal(width(['alexander.richardson'], { knoxId: 180 }), 180);
+});
+
+test('assignment columns fit content before sharing surplus and retain readable minimums', () => {
+  const columns = [
+    { key: 'ready', minimum: 54, preferred: 54, fixed: true },
+    { key: 'name', minimum: 100, preferred: 200 },
+    { key: 'location', minimum: 100, preferred: 150 },
+  ];
+  assert.deepEqual(fitLoanColumns(columns, 504, {}), { ready: 54, name: 250, location: 200 });
+  assert.deepEqual(fitLoanColumns(columns, 329, {}), { ready: 54, name: 150, location: 125 });
+  assert.deepEqual(fitLoanColumns(columns, 200, {}), { ready: 54, name: 100, location: 100 });
+  assert.deepEqual(fitLoanColumns(columns, 504, { name: 190 }), { ready: 54, name: 190, location: 260 });
+});
+
+test('a narrow saved pickup column leaves room for both active loan actions', () => {
+  const app = harness();
+  const tree = nodes(app.render('LoanTable', {
+    loans: [{ id: 'active', pickupDate: '2026-01-01', equipment: {} }],
+    columnWidths: { action: 68 }, onColumnResize() {},
+  }));
+  const handle = tree.find(node => node.props['aria-label'] === 'Resize Action column');
+  assert.ok(handle.props['aria-valuenow'] >= 104);
+  assert.ok(handle.props['aria-valuemin'] >= 104);
 });
 
 test('dragging a loan column resizes its cells without changing the sort', () => {

@@ -2,7 +2,7 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Document Version** | **v1.44.2** |
+| **Document Version** | **v1.44.3** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Document Status** | Approved / Production Specification |
 | **Release Date** | December 28, 2026 |
@@ -151,7 +151,7 @@ Pages compose shared controls and own only their view state, filters, and workfl
 | Location and department choices | `LoanDirectoryFields` and `DirectorySelect` | Create/edit, pickup and ownership transfer |
 | Equipment requests and quantities | `EquipmentRequestFields`, `LoanEquipmentSection`, `EquipmentAccessoryList`, `EquipmentQuantityInput` | Create/edit and pickup/return windows |
 | Single-record equipment returns | `LoanReturnForm` and `LoanReturnModal` | Assignments & Pickups, Business Travelers and Calendar; bulk selection remains in its page |
-| Pickup readiness and tabular custody records | `PickupReadiness` and `LoanTable` | All custody tabs share a sortable Location column; Scheduled and All records share pickup readiness. Visibility is explicit rather than based on CSS column positions. Knox ID keeps a consistent width across pages of the same filtered list. |
+| Pickup readiness and tabular custody records | `PickupReadiness` and `LoanTable` | All custody tabs share a sortable Location column; Scheduled and All records share pickup readiness. Visibility is explicit rather than based on CSS column positions. Columns adapt to the visible records and available space. The longest filtered Knox ID sets a shared minimum across pages. Action buttons stay on one line. |
 | Calendar navigation and weekday headings | `CalendarNavigation`, `CalendarWeekdays` and `useCalendarMonth` | Both custody calendars |
 
 `shared/` modules contain no React or database dependencies. Server adapters retain transactions and audit writes; shared metadata and pure rules define the common values. Historical release notes and saved snapshots retain their original content.
@@ -489,4 +489,4 @@ In & Out and Business Travelers calendars share the same visibility controls and
 
 ## 9. Version Control & History
 
-Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.44.2**.
+Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.44.3**.

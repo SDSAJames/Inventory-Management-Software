@@ -1396,7 +1396,15 @@ table:has(> .resized-columns) :is(th, td) { white-space: normal; overflow-wrap: 
   vertical-align: middle;
 }
 .compact-loan-table .loan-date-cell { font-variant-numeric: tabular-nums; }
-.compact-loan-table .action-button-group { gap: 4px; flex-wrap: wrap; }
+.compact-loan-table .action-button-group { gap: 4px; flex-wrap: nowrap; }
+.compact-loan-table .action-button-group > * { flex: none; white-space: nowrap; }
+.loan-table.compact-loan-table.measure-loan-columns {
+  table-layout: auto;
+  width: max-content !important;
+}
+.measure-loan-columns col { width: auto !important; }
+.measure-loan-columns .loan-detail-td { display: none; }
+.compact-loan-table.measure-loan-columns :is(th, td) { white-space: nowrap; }
 .compact-loan-table .loan-sort-button,
 .compact-loan-table .loan-row-disclosure {
   border: 0;

@@ -9,6 +9,14 @@ export const PATCH_HISTORY = [
   {
     version: APP_VERSION,
     date: '2026-12-28',
+    title: 'Responsive Assignment Columns',
+    tag: 'Patch',
+    type: 'patch',
+    summary: 'Assignments & Pickups fits columns to visible content and shares extra space across the table. Return and Undo stay side by side in Unreturned, even on smaller screens.',
+  },
+  {
+    version: '1.44.2',
+    date: '2026-12-28',
     title: 'Wider Knox ID Column',
     tag: 'Patch',
     type: 'patch',

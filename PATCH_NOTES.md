@@ -6,6 +6,14 @@ This file is generated from [`src/data/patchHistory.js`](src/data/patchHistory.j
 
 The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.44.3] — 2026-12-28
+
+### Responsive Assignment Columns
+
+Assignments & Pickups fits columns to visible content and shares extra space across the table. Return and Undo stay side by side in Unreturned, even on smaller screens.
+
+---
+
 ## [1.44.2] — 2026-12-28
 
 ### Wider Knox ID Column

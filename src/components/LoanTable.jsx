@@ -3,7 +3,8 @@ import ColumnResizeHandle from "./ColumnResizeHandle";
 import { borrowerType, isLoanReturned, tracksEndDate } from '../../shared/loanRules.js';
 import { isPendingPickup } from '../../shared/loanLocations.js';
 import LoanDetailsRow from './LoanDetailsRow';
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { fitLoanColumns } from '../lib/loanColumnWidths.js';
 import { readableLoanDate, statusClass, getLoanStatus, normalizeDateToIso } from "../lib/utils";
 import { isUnreturnedLoan } from '../lib/loanSelectors';
 import { findAssetByCode } from '../lib/assetCategories';
@@ -60,7 +61,7 @@ const COMPACT_COLUMN_WIDTHS = {
   lastModified: 128,
 };
 
-const MIN_COLUMN_WIDTHS = { selection: 36, action: 64, readyForPickup: 50, assetCode: 128 };
+const MIN_COLUMN_WIDTHS = { selection: 36, readyForPickup: 50, assetCode: 128 };
 
 function useNarrowSheet() {
   const media = useMemo(() => globalThis.matchMedia?.('(max-width: 660px)'), []);
@@ -135,13 +136,6 @@ export default function LoanTable({
     const longest = loans.reduce((length, loan) => Math.max(length, String(loan.knoxId ?? '').length), 0);
     return Math.min(288, Math.max(152, 36 + longest * 8));
   }, [loans]);
-  const getWidth = (key) => columnWidths[key] ?? (key === 'knoxId' ? knoxWidth : COMPACT_COLUMN_WIDTHS[key]) ?? (key === 'selection' ? 36 : 68);
-  const actionWidth = getWidth(actionKey);
-  const tableWidth = columns.reduce((width, column) => width + getWidth(column.key), actionWidth);
-
-  const resizeHandle = (key, label) => onColumnResize && <ColumnResizeHandle
-    label={label} width={getWidth(key)} minimum={MIN_COLUMN_WIDTHS[key] ?? 60}
-    onResize={(width) => onColumnResize(key, width)} />;
 
   // Keep the original position (No) attached to each loan, then apply sorting.
   const sortedRows = useMemo(() => {
@@ -164,6 +158,48 @@ export default function LoanTable({
     });
   }, [loans, sort, columns]);
   const pagination = usePagination(sortedRows.length, pageSize, [paginationKey, sort.key, sort.dir]);
+  const wrapper = useRef(null);
+  const [available, setAvailable] = useState(0);
+  const [natural, setNatural] = useState([]);
+  const hasRows = loans.length > 0;
+  useEffect(() => {
+    const element = wrapper.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => setAvailable(Math.floor(entry.contentRect.width)));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [hasRows]);
+
+  useEffect(() => {
+    const table = wrapper.current?.querySelector('table');
+    if (!table) return;
+    // Read intrinsic cell widths without the colgroup or expanded detail panel.
+    table.classList.add('measure-loan-columns');
+    try {
+      const sizes = Array.from(table.tHead.rows[0].cells, cell => Math.ceil(cell.getBoundingClientRect().width));
+      setNatural(sizes);
+    } finally {
+      table.classList.remove('measure-loan-columns');
+    }
+  }, [sortedRows, pagination.start, pagination.end, selectable]);
+
+  const actionMinimum = Math.max(natural[0] || 0, selectable ? 36 : scheduled && showPickupReadiness ? 68 : 104);
+  const actionWidth = Math.max(actionMinimum, columnWidths[actionKey] || 0);
+  const resizeMinimum = (key) => key === actionKey ? actionMinimum : MIN_COLUMN_WIDTHS[key] ?? 60;
+  const widths = fitLoanColumns(columns.map(({ key }, index) => {
+    const minimum = key === 'knoxId' ? knoxWidth : COMPACT_COLUMN_WIDTHS[key];
+    return {
+      key,
+      minimum: columnWidths[key] == null ? minimum : resizeMinimum(key),
+      preferred: Math.max(minimum, natural[index + 1] || 0),
+      fixed: key === 'readyForPickup',
+    };
+  }), available - actionWidth, columnWidths);
+  const getWidth = (key) => key === actionKey ? actionWidth : widths[key];
+  const tableWidth = columns.reduce((width, column) => width + getWidth(column.key), actionWidth);
+  const resizeHandle = (key, label) => onColumnResize && <ColumnResizeHandle
+    label={label} width={getWidth(key)} minimum={resizeMinimum(key)}
+    onResize={(width) => onColumnResize(key, width)} />;
 
   // Cycle: ascending → descending → original order
   const handleSort = (key) => {
@@ -187,7 +223,7 @@ export default function LoanTable({
 
   return (
     <>
-    <div className="table-wrap assignment-table-wrap" role="region" aria-label="Assignment records table" tabIndex={0}>
+    <div ref={wrapper} className="table-wrap assignment-table-wrap" role="region" aria-label="Assignment records table" tabIndex={0}>
       <table className={`loan-table simple-loan-table compact-loan-table ${scheduled ? 'scheduled-loan-table' : ''} ${selectable ? 'selectable-loan-table' : ''}`} style={{ width: tableWidth }}>
         <colgroup>
           <col style={{ width: actionWidth }} />
