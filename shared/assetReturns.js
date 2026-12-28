@@ -1,6 +1,6 @@
 import { isLoanReturned } from './loanRules.js';
 import { TRANSFER_ITEMS } from './loanTransfer.js';
-import { DEVICE_KEYS } from './equipment.js';
+import { DEVICE_KEYS, deviceCodes, issuedEquipmentFor } from './equipment.js';
 import { DEFAULT_OWNER } from './referenceData.js';
 
 const sameCode = (left, right) => Boolean(left && right) && String(left).trim().toLowerCase() === String(right).trim().toLowerCase();
@@ -22,43 +22,79 @@ export function isOutstandingAssetCustody(record, assetCode, currentOwner) {
   return !isAssetReturnedOnRecord(record, assetCode);
 }
 
-/** Later handovers or check-ins supersede an older missing-device return. */
-export function findLatestAssetCustodyEvent(records, asset) {
-  if (['Under repair', 'Retired'].includes(asset.status)) return undefined;
-  const time = (value) => {
-    const parsed = Date.parse(String(value || ''));
-    return Number.isFinite(parsed) ? parsed : -Infinity;
-  };
-  const events = records.filter((record) => {
+const codeKey = (code) => String(code || '').trim().toLowerCase();
+
+function eventTime(value) {
+  const parsed = Date.parse(String(value || ''));
+  return Number.isFinite(parsed) ? parsed : -Infinity;
+}
+
+// Include substitute devices in the event timeline, but only count returns
+// against the originally issued codes for inventory reconciliation.
+export function indexAssetCustody(records, onlyCode) {
+  const events = new Map();
+  const returned = new Set();
+  for (const record of records) {
+    const returnDate = record.returnDate || record.return_date || record.returnedDate || record.returned_date;
+    if (!record.pickupDate && !record.pickup_date && !returnDate &&
+        !['Active', 'Returned', 'Transferred'].includes(record.status)) continue;
+
     const equipment = record.equipment || (record.equipment_json ? JSON.parse(record.equipment_json) : {});
     const returnedEquipment = record.returnedEquipment || (record.returned_equipment_json ? JSON.parse(record.returned_equipment_json) : null);
-    const references = [record.assetCode ?? record.asset_code, equipment.Monitor, equipment.Monitor2, ...DEVICE_KEYS.map((key) => returnedEquipment?.[key])];
-    if (!references.some((code) => sameCode(code, asset.code))) return false;
-    const hasCustodyEvent = record.pickupDate || record.pickup_date || record.returnDate || record.return_date || record.returnedDate || record.returned_date || ['Active', 'Returned', 'Transferred'].includes(record.status);
-    if (!hasCustodyEvent) return false;
-    // A historical missing-device record cannot displace an unrelated current holder.
-    if (isLoanReturned(record) && (record.returnStatus ?? record.return_status) === 'Partial'
-      && !isAssetReturnedOnRecord({ returnedEquipment }, asset.code) && !holderMatches(record, asset.owner)) return false;
-    return true;
-  }).map((record) => {
-    const returnedEquipment = record.returnedEquipment || (record.returned_equipment_json ? JSON.parse(record.returned_equipment_json) : null);
-    return { record: { ...record, returnedEquipment }, timestamp: Math.max(...[
-      record.pickupDate ?? record.pickup_date, record.returnDate ?? record.return_date,
-      record.returnedDate ?? record.returned_date,
-    ].map(time)), created: time(record.createdAt ?? record.created_at) };
-  }).sort((a, b) => b.timestamp - a.timestamp || b.created - a.created);
-  return events[0]?.record;
+    const issued = deviceCodes(equipment, record.assetCode ?? record.asset_code).map(codeKey);
+    if (returnDate || record.status === 'Returned') {
+      for (const code of issued) if (code) returned.add(code);
+    }
+    const codes = new Set(issued);
+    if (returnedEquipment) for (const code of deviceCodes(returnedEquipment)) codes.add(codeKey(code));
+    if (onlyCode && !codes.has(onlyCode)) continue;
+    const event = {
+      record: { ...record, returnedEquipment },
+      timestamp: Math.max(eventTime(record.pickupDate ?? record.pickup_date),
+        eventTime(record.returnDate ?? record.return_date), eventTime(record.returnedDate ?? record.returned_date)),
+      created: eventTime(record.createdAt ?? record.created_at),
+    };
+    for (const code of codes) {
+      if (!code || (onlyCode && code !== onlyCode)) continue;
+      if (!events.has(code)) events.set(code, []);
+      events.get(code).push(event);
+    }
+  }
+
+  function latest(asset) {
+    if (['Under repair', 'Retired'].includes(asset.status)) return undefined;
+    let best;
+    for (const event of events.get(codeKey(asset.code)) || []) {
+      const { record } = event;
+      // A missing device on a historical return cannot displace an unrelated holder.
+      if (isLoanReturned(record) && (record.returnStatus ?? record.return_status) === 'Partial'
+          && !isAssetReturnedOnRecord(record, asset.code) && !holderMatches(record, asset.owner)) continue;
+      if (!best || event.timestamp > best.timestamp ||
+          (event.timestamp === best.timestamp && event.created > best.created)) best = event;
+    }
+    return best?.record;
+  }
+
+  function outstanding(asset) {
+    const record = latest(asset);
+    return record && isOutstandingAssetCustody(record, asset.code, asset.owner) ? record : undefined;
+  }
+
+  return { latest, outstanding, hasReturn: (asset) => returned.has(codeKey(asset.code)) };
+}
+
+export function findLatestAssetCustodyEvent(records, asset) {
+  return indexAssetCustody(records, codeKey(asset.code)).latest(asset);
 }
 
 export function findOutstandingAssetCustody(records, asset) {
-  const latest = findLatestAssetCustodyEvent(records, asset);
-  return latest && isOutstandingAssetCustody(latest, asset.code, asset.owner) ? latest : undefined;
+  return indexAssetCustody(records, codeKey(asset.code)).outstanding(asset);
 }
 
 /** Record only the device checked in; other issued equipment remains outstanding. */
 export function recordAssetReturn(record, assetCode, timestamp) {
   if (isLoanReturned(record) || (!record.pickupDate && record.status !== 'Active')) return record;
-  const equipment = { ...record.equipment, Laptop: record.assetCode || record.equipment?.Laptop || '', Others: record.others || record.equipment?.Others || '' };
+  const equipment = issuedEquipmentFor(record);
   const deviceKeys = DEVICE_KEYS.filter((key) => sameCode(equipment[key], assetCode));
   if (!deviceKeys.length || isAssetReturnedOnRecord(record, assetCode)) return record;
   const returnedEquipment = { ...record.returnedEquipment };

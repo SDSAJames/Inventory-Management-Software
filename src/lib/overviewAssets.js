@@ -1,3 +1,4 @@
+import { deviceCodes, EQUIPMENT_FIELDS, QUANTITY_FIELDS } from '../../shared/equipment.js';
 import { getAssetLocation } from '../../shared/assetRules.js';
 import { isLoanReturned } from '../../shared/loanRules.js';
 import { formatCalendarDateTime } from '../../shared/dateTime.js';
@@ -19,10 +20,11 @@ export function assetMix(assets = []) {
 const labels = { assignee_type: 'Borrower type', assignee: 'Assignee', knox_id: 'Knox ID', start_date: 'Start date', pickup_date: 'Pickup date', end_date: 'Due date', return_date: 'Return date', return_status: 'Return status', equipment_json: 'Equipment', returned_equipment_json: 'Returned equipment', others: 'Other equipment', note: 'Note', purpose: 'Purpose', ready_for_pickup: 'Pickup readiness', ip: 'IP address', code: 'Asset number', category: 'Category', model: 'Model', serial: 'Serial number', status: 'Status', owner: 'Current holder', department: 'Department', location: 'Location', purchase_date: 'Purchase date', warranty_expiration_date: 'Warranty expiration date', condition: 'Condition', notes: 'Notes' };
 
 const equipmentLabels = {
-  Laptop: 'Laptop', Adapter: 'Charging Adapter', Cable: 'Charging Cable', Dongle: 'Dongle',
-  Keyboard: 'Keyboard', Mouse: 'Mouse', Monitor: 'Monitor', 'Ethernet cable': 'Ethernet Cable', Others: 'Other equipment',
+  Laptop: 'Laptop',
+  ...Object.fromEntries(EQUIPMENT_FIELDS.map((field) => [field.storageKey, field.kind === 'asset' ? field.returnLabel : field.label])),
+  Others: 'Other equipment',
 };
-const quantityEquipmentKeys = ['Adapter', 'Cable', 'Dongle', 'Keyboard', 'Mouse', 'Ethernet cable'];
+const quantityEquipmentKeys = QUANTITY_FIELDS.map((field) => field.storageKey);
 
 function jsonObject(value) {
   if (value && typeof value === 'object') return value;
@@ -80,6 +82,7 @@ export function latestAssetChange(asset) {
 }
 
 export function applyAssetActivity(assets, activity = []) {
+  if (!activity.length) return assets;
   const updates = new Map(activity.map((entry) => [entry.id, entry]));
   return assets.map((asset) => updates.has(asset.id) ? { ...asset, ...updates.get(asset.id) } : asset);
 }
@@ -90,13 +93,14 @@ export function assetsWithCustodyActivity(assets = [], loans = []) {
   const byCode = new Map();
   const activeEmployeeCodes = new Set();
   for (const loan of loans) {
+    const codes = new Set([loan.assetCode || loan.asset_code, ...deviceCodes(loan.equipment)]);
     if (String(loan.assigneeType || '').toLowerCase() === 'employee' && loan.pickupDate && !isLoanReturned(loan)) {
-      for (const code of [loan.assetCode, loan.equipment?.Laptop, loan.equipment?.Monitor, loan.equipment?.Monitor2]) if (code) activeEmployeeCodes.add(String(code).trim().toLowerCase());
+      for (const code of codes) if (code) activeEmployeeCodes.add(String(code).trim().toLowerCase());
     }
     const activity = loan.latestChange || loan.latest_change;
     const time = recordedActivityTime(loan);
     if (!activity || !time) continue;
-    for (const code of new Set([loan.assetCode || loan.asset_code, loan.equipment?.Laptop, loan.equipment?.Monitor, loan.equipment?.Monitor2])) {
+    for (const code of codes) {
       const key = String(code || '').trim().toLowerCase();
       if (!key || key === '0' || key === '1') continue;
       const previous = byCode.get(key);

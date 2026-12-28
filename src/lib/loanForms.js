@@ -1,3 +1,4 @@
+import { issuedEquipmentFor } from '../../shared/equipment.js';
 import { trimDirectoryFields, trimDirectoryValue } from '../../shared/directoryFields.js';
 import { requiresKnoxId } from '../../shared/loanRules.js';
 import { getLoanLocation } from '../../shared/loanLocations.js';
@@ -78,7 +79,7 @@ export function createLoanReturnForm(loan, timestamp) {
 
 export function buildLoanReturnDetails(loan, form) {
   const returnedEquipment = buildReturnedEquipment(form);
-  const issued = { ...loan.equipment, Laptop: loan.assetCode || loan.equipment?.Laptop || '', Others: loan.others || loan.equipment?.Others || '' };
+  const issued = issuedEquipmentFor(loan);
   const missingItems = getMissingReturnItems(issued, returnedEquipment);
   return {
     missingItems,

@@ -67,8 +67,10 @@ function canonicalize(value) {
  * row to match its later picked-up or imported returned version.
  */
 export function loanIdentityKeys(loan) {
-  const parties = loanPartyKeys(loan);
-  const dates = loanIdentityDates(loan);
+  return identityKeys(loan, loanPartyKeys(loan), loanIdentityDates(loan));
+}
+
+function identityKeys(loan, parties, dates) {
   const returnDate = normalizedDate(fieldValue(loan, FIELDS.returnDate));
   const anchors = dates.map((date) => `date:${date}`);
   if (returnDate) anchors.push(`return:${returnDate}`);
@@ -102,27 +104,92 @@ export function loanRecordsMatch(left, right) {
   return loanIdentityKeys(right).some((key) => leftKeys.has(key));
 }
 
-export function findLoanMatchIndex(loans, candidate) {
-  const id = String(candidate?.id || '').trim();
-  if (id) {
-    const idIndex = loans.findIndex((loan) => String(loan?.id || '').trim() === id);
-    if (idIndex >= 0) return idIndex;
-  }
-  const strictIndex = loans.findIndex((loan) => loanRecordsMatch(loan, candidate));
-  if (strictIndex >= 0) return strictIndex;
+/** Batch imports update this index after each saved row so later rows see earlier edits.
+ * IDs win over strict keys. Fallback needs exactly one opposite-dated party match.
+ */
+export function createLoanMatchIndex(loans) {
+  const byId = new Map();
+  const strict = new Map();
+  const dated = new Map();
+  const undated = new Map();
 
-  // If one side lacks both start and pickup dates, fall back only when there
-  // is a single matching asset/person record. This avoids merging separate
-  // dated loans while allowing undated imports to update a lone existing row.
-  const candidateIsUndated = loanIdentityDates(candidate).length === 0;
-  const partyKeys = new Set(loanPartyKeys(candidate));
-  const fallbackIndexes = [];
-  loans.forEach((loan, index) => {
-    const loanIsUndated = loanIdentityDates(loan).length === 0;
-    if (candidateIsUndated === loanIsUndated) return;
-    if (loanPartyKeys(loan).some((key) => partyKeys.has(key))) fallbackIndexes.push(index);
-  });
-  return fallbackIndexes.length === 1 ? fallbackIndexes[0] : -1;
+  function matchKeys(loan) {
+    const parties = loanPartyKeys(loan);
+    const dates = loanIdentityDates(loan);
+    const id = String(loan?.id || '').trim();
+    return {
+      id,
+      identities: identityKeys(loan, parties, dates),
+      parties,
+      hasDate: dates.length > 0,
+    };
+  }
+
+  function entries(loan) {
+    const { id, identities, parties, hasDate } = matchKeys(loan);
+    return [
+      [byId, id ? [id] : []],
+      [strict, identities],
+      [hasDate ? dated : undated, parties],
+    ];
+  }
+
+  function add(loan, index) {
+    for (const [map, values] of entries(loan)) {
+      for (const key of values) {
+        if (!map.has(key)) map.set(key, new Set());
+        map.get(key).add(index);
+      }
+    }
+  }
+  loans.forEach(add);
+
+  // Replacements can reorder the sets. Preserve the first row in input order.
+  function firstIndex(map, keys) {
+    let first = Infinity;
+    for (const key of keys) {
+      for (const index of map.get(key) || []) first = Math.min(first, index);
+    }
+    return first === Infinity ? -1 : first;
+  }
+
+  function find(candidate) {
+    const { id, identities, parties, hasDate } = matchKeys(candidate);
+    if (byId.has(id)) return firstIndex(byId, [id]);
+    const exact = firstIndex(strict, identities);
+    if (exact !== -1) return exact;
+
+    const opposite = hasDate ? undated : dated;
+    let match = -1;
+    for (const party of parties) {
+      for (const index of opposite.get(party) || []) {
+        if (match !== -1 && index !== match) return -1;
+        match = index;
+      }
+    }
+    return match;
+  }
+
+  // Update the caller's working array and its lookup keys together.
+  function save(index, loan) {
+    if (index < 0) index = loans.length;
+    else {
+      for (const [map, values] of entries(loans[index])) {
+        for (const key of values) {
+          const rows = map.get(key);
+          rows.delete(index);
+          if (!rows.size) map.delete(key);
+        }
+      }
+    }
+    loans[index] = loan;
+    add(loan, index);
+  }
+  return { find, save };
+}
+
+export function findLoanMatchIndex(loans, candidate) {
+  return createLoanMatchIndex(loans).find(candidate);
 }
 
 /** Remove only semantic clones, ignoring database IDs and creation timestamps. */

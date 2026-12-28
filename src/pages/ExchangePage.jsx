@@ -2,12 +2,8 @@ import ResizableTable from "../components/ResizableTable";
 import { useState, useRef } from 'react';
 import { useDb } from '../hooks/useDb';
 import { useToast } from '../hooks/useToast';
-import { LOAN_HEADERS, XLSX_MIME } from '../lib/constants';
-import { DEFAULT_ASSET_HEADERS, assetsToRows } from '../lib/assetExcel';
-import { equipmentFieldForHeader, MES_ASSET_HEADERS, isMesEquipment } from '../lib/equipmentSchema.js';
-import { loansToRows } from '../lib/loanExcel';
-import { todayIso } from "../lib/utils";
-import { parseDelimitedText, detectFileType, parseEquipmentsText, parseLoansText } from '../lib/txtImport';
+import { REGISTER_FILE_TYPES, previewRegisterFiles, exportAssets, exportLoans } from '../lib/registerFiles';
+import { equipmentFieldForHeader, isMesEquipment } from '../lib/equipmentSchema.js';
 import Modal from '../components/Modal';
 
 export default function ExchangePage() {
@@ -21,33 +17,19 @@ export default function ExchangePage() {
 
   const [isDragging, setIsDragging] = useState(false);
   const [previewData, setPreviewData] = useState(null);
-  const [showPreview, setShowPreview] = useState(false);
   const [importMode, setImportMode] = useState('merge'); // 'merge' | 'replace'
   const [activeTab, setActiveTab] = useState('equipments'); // 'equipments' | 'loans'
   /* ── 1. Export Handlers (Exact 1:1 Excel .xlsx Format) ─── */
 
   const handleExportLoans = async () => {
-    const rows = loansToRows(db.loans, db.assets);
-
-    const { makeXlsx, downloadBlob } = await import('../lib/xlsx');
-    const workbook = await makeXlsx([LOAN_HEADERS, ...rows]);
-    downloadBlob(
-      new Blob([workbook], { type: XLSX_MIME }),
-      `SPE_IT_Equipment_Loan_List_${todayIso()}.xlsx`,
-    );
+    await exportLoans(db);
     toast('Reference-format .xlsx loan list exported');
   };
 
   const handleExportEquipments = async (format = 'standard') => {
     const mes = format === 'mes';
     const assets = mes ? db.assets.filter(isMesEquipment) : db.assets;
-    const rows = assetsToRows(assets, mes ? MES_ASSET_HEADERS : DEFAULT_ASSET_HEADERS, { appendOptionalColumns: !mes });
-    const { makeXlsx, downloadBlob } = await import('../lib/xlsx');
-    const workbook = await makeXlsx(rows);
-    downloadBlob(
-      new Blob([workbook], { type: XLSX_MIME }),
-      `${mes ? 'SPE_MES_Equipments' : 'SPE_Equipments'}_${todayIso()}.xlsx`,
-    );
+    await exportAssets(assets, mes);
     toast(`${assets.length} ${mes ? 'MES ' : ''}equipment assets exported to .xlsx`);
   };
 
@@ -55,69 +37,11 @@ export default function ExchangePage() {
 
   const processFiles = async (fileList) => {
     if (!fileList || !fileList.length) return;
-    const files = Array.from(fileList);
-
     try {
-      let parsedEquipments = null;
-      let equipmentSourceHeaders = null;
-      let parsedLoans = null;
-      let loanSourceRows = null;
-      const fileNames = [];
-      const collectEquipment = (rows) => {
-        equipmentSourceHeaders = [...new Set([...(equipmentSourceHeaders || []), ...rows[0]])];
-        const next = parseEquipmentsText(rows, [...db.assets, ...(parsedEquipments?.assets || [])]);
-        const records = new Map([...(parsedEquipments?.assets || []), ...next.assets].map((asset) => [asset.code.toLowerCase(), asset]));
-        const assets = [...records.values()];
-        const known = new Set(db.assets.map((asset) => asset.code.toLowerCase()));
-        const updatedCount = assets.filter((asset) => known.has(asset.code.toLowerCase())).length;
-        parsedEquipments = { assets, totalParsed: assets.length, updatedCount, addedCount: assets.length - updatedCount };
-      };
-
-      for (const file of files) {
-        fileNames.push(file.name);
-        let rows;
-
-        if (file.name.toLowerCase().endsWith('.xlsx')) {
-          const { readXlsx } = await import('../lib/xlsx');
-          rows = await readXlsx(file);
-        } else {
-          const text = await file.text();
-          rows = parseDelimitedText(text);
-        }
-
-        const type = detectFileType(rows);
-
-        if (type === 'equipments') {
-          collectEquipment(rows);
-        } else if (type === 'loans') {
-          loanSourceRows = rows;
-          const refAssets = parsedEquipments ? [...parsedEquipments.assets, ...db.assets] : db.assets;
-          parsedLoans = parseLoansText(rows, refAssets, db.loans);
-        } else {
-          // Fallback detection
-          if (rows[0]?.some((h) => String(h).toLowerCase().includes('laptop') || String(h).toLowerCase().includes('pickup'))) {
-            loanSourceRows = rows;
-            const refAssets = parsedEquipments ? [...parsedEquipments.assets, ...db.assets] : db.assets;
-            parsedLoans = parseLoansText(rows, refAssets, db.loans);
-          } else if (rows[0]?.some((h) => String(h).toLowerCase().includes('host') || String(h).toLowerCase().includes('serial'))) {
-            collectEquipment(rows);
-          } else {
-            throw new Error(`Unrecognized file structure in "${file.name}". Expected equipment, MES equipment, or IT equipment loan-list columns.`);
-          }
-        }
-      }
-
-      setPreviewData({
-        fileNames,
-        equipments: parsedEquipments,
-        equipmentSourceHeaders,
-        loans: parsedLoans,
-        loanSourceRows,
-      });
-
+      const preview = await previewRegisterFiles(Array.from(fileList), db);
+      setPreviewData(preview);
       setImportMode('merge');
-      setActiveTab(parsedEquipments ? 'equipments' : 'loans');
-      setShowPreview(true);
+      setActiveTab(preview.equipments ? 'equipments' : 'loans');
     } catch (err) {
       toast(`Import failed: ${err.message}`);
     }
@@ -159,13 +83,14 @@ export default function ExchangePage() {
     const loansToApply = loans ? loans.loans : [];
     const synthesized = loans ? (loans.synthesizedAssets || []) : [];
 
-    // Merge synthesized placeholder assets if any were created
     const combinedIncomingAssets = [...assetsToApply];
-    synthesized.forEach((sa) => {
-      if (!combinedIncomingAssets.some((a) => a.code.toLowerCase() === sa.code.toLowerCase())) {
-        combinedIncomingAssets.push(sa);
-      }
-    });
+    const codes = new Set(assetsToApply.map((asset) => asset.code.toLowerCase()));
+    for (const asset of synthesized) {
+      const code = asset.code.toLowerCase();
+      if (codes.has(code)) continue;
+      codes.add(code);
+      combinedIncomingAssets.push(asset);
+    }
 
     if (importMode === 'merge') {
       const syncRes = await mergeImportData({
@@ -189,7 +114,6 @@ export default function ExchangePage() {
       toast(`Database replaced: ${nextAssets.length} assets and ${nextLoans.length} loans.${syncedText}`);
     }
 
-    setShowPreview(false);
     setPreviewData(null);
   };
 
@@ -230,7 +154,7 @@ export default function ExchangePage() {
             <input
               ref={fileRefEquipments}
               type="file"
-              accept=".txt,.tsv,.csv,.xlsx"
+              accept={REGISTER_FILE_TYPES}
               style={{ display: 'none' }}
               onChange={handleFileInput}
             />
@@ -241,7 +165,7 @@ export default function ExchangePage() {
           <h3>MES Equipment Register (.txt / .xlsx)</h3>
           <p>Import <code>SPE_MES_Equipments_example.txt</code>, including Issued Knox ID and Issued Name as separate columns. MES PCs and MES monitors use the same preview and merge workflow as other equipment.</p>
           <div className="exchange-card-actions"><button className="button" onClick={() => fileRefMes.current?.click()}>Choose MES Equipment File</button>
-          <input ref={fileRefMes} type="file" accept=".txt,.tsv,.csv,.xlsx" style={{ display: 'none' }} onChange={handleFileInput} /></div>
+          <input ref={fileRefMes} type="file" accept={REGISTER_FILE_TYPES} style={{ display: 'none' }} onChange={handleFileInput} /></div>
         </section>
 
         {/* Card B: Loan List (.txt) */}
@@ -266,7 +190,7 @@ export default function ExchangePage() {
             <input
               ref={fileRefLoans}
               type="file"
-              accept=".txt,.tsv,.csv,.xlsx"
+              accept={REGISTER_FILE_TYPES}
               style={{ display: 'none' }}
               onChange={handleFileInput}
             />
@@ -300,7 +224,7 @@ export default function ExchangePage() {
             ref={fileRefMulti}
             type="file"
             multiple
-            accept=".txt,.tsv,.csv,.xlsx"
+            accept={REGISTER_FILE_TYPES}
             style={{ display: 'none' }}
             onChange={handleFileInput}
           />
@@ -355,7 +279,7 @@ export default function ExchangePage() {
       </div>
 
       {/* ── 4. Import Preview Modal ─────────────────────────── */}
-      <Modal open={showPreview} size="wide" onClose={() => setShowPreview(false)}>
+      <Modal open={Boolean(previewData)} size="wide" onClose={() => setPreviewData(null)}>
         {previewData && (
           <div className="exchange-preview">
             <h2>Preview TXT File Import</h2>
@@ -508,7 +432,7 @@ export default function ExchangePage() {
               <button
                 type="button"
                 className="button ghost"
-                onClick={() => setShowPreview(false)}
+                onClick={() => setPreviewData(null)}
               >
                 Cancel
               </button>

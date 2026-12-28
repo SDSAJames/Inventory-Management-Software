@@ -10,7 +10,36 @@ export const EQUIPMENT_FIELDS = [
   { storageKey: 'Ethernet cable', key: 'ethernetCable', label: 'Ethernet Cable', returnLabel: 'Ethernet cable', placeholder: 'e.g. Cat6 cable', icon: '🌐', description: 'LAN RJ45', panelOrder: 6 },
 ];
 
-export const DEVICE_KEYS = ['Laptop', 'Monitor', 'Monitor2'];
+export const DEVICE_KEYS = ['Laptop', ...EQUIPMENT_FIELDS.filter((field) => field.kind === 'asset').map((field) => field.storageKey)];
+
+/** Keep device positions intact, including empty slots and legacy quantity markers. */
+export function deviceCodes(equipment, laptopOverride = equipment?.Laptop) {
+  return DEVICE_KEYS.map((key) => key === 'Laptop' ? laptopOverride : equipment?.[key]);
+}
+
+/** Compare issued devices case-insensitively and ignore legacy quantity markers. */
+export function deviceCodeKeys(equipment, laptop) {
+  return new Set(deviceCodes(equipment, laptop)
+    .map((code) => String(code || '').trim().toLowerCase())
+    .filter((code) => code && code !== '0' && code !== '1'));
+}
+
+/** Normalize the top-level loan fields into the equipment used in return forms. */
+export function issuedEquipmentFor(loan) {
+  return {
+    ...loan.equipment,
+    Laptop: loan.assetCode || loan.asset_code || loan.equipment?.Laptop || '',
+    Others: loan.others || loan.equipment?.Others || '',
+  };
+}
+
+export function hasEquipment(equipment) {
+  return EQUIPMENT_KEYS.some((key) => {
+    const value = String(equipment?.[key] ?? '').trim();
+    return value && value !== '0';
+  });
+}
+
 export const EQUIPMENT_KEYS = ['Laptop', ...EQUIPMENT_FIELDS.map((field) => field.storageKey), 'Others'];
 
 export const QUANTITY_FIELDS = EQUIPMENT_FIELDS.filter((field) => field.kind !== 'asset');

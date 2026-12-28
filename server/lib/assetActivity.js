@@ -1,3 +1,4 @@
+import { deviceCodes } from '../../shared/equipment.js';
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 const actors = new AsyncLocalStorage();
@@ -58,7 +59,7 @@ export function restoreRecordActivity(database, table, id, record) {
 
 export function loanAssetActivity(database, loan) {
   const equipment = JSON.parse(loan.equipment_json || '{}');
-  const codes = new Set([loan.asset_code, equipment.Monitor, equipment.Monitor2].filter((code) => code && code !== '1' && code !== '0'));
+  const codes = new Set(deviceCodes(equipment, loan.asset_code).filter((code) => code && code !== '1' && code !== '0'));
   return [...codes].map((code) => database.prepare('SELECT * FROM assets WHERE code = ? COLLATE NOCASE').get(code)).filter(Boolean)
     .map(assetActivityFields);
 }

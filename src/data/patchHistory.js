@@ -8,6 +8,19 @@ import { APP_VERSION } from '../lib/constants.js';
 export const PATCH_HISTORY = [
   {
     version: APP_VERSION,
+    date: '2026-12-28',
+    title: 'Faster Inventory Updates and Accurate Partial Returns',
+    tag: 'Patch',
+    type: 'patch',
+    summary: 'Large imports, inventory refreshes and calendar filters reuse matching records. Returning a monitor alone keeps the unchecked laptop with its borrower and preserves its ownership history.',
+    highlights: [
+      'Asset and loan previews share spreadsheet handling and resolve equipment regardless of file order.',
+      'Transfers and two-way swaps use the same item picker. Swaps keep unselected equipment with its owner.',
+      'Pickup keeps the registered PC number. Reverting a pickup releases the laptop and monitors while preserving subsequent handovers.',
+    ],
+  },
+  {
+    version: '1.44.0',
     date: '2026-12-23',
     title: 'Secondee Loans and Partial Returns',
     tag: 'Minor',

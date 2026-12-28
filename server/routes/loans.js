@@ -1,6 +1,7 @@
-import { custodyStatusForBorrower, requiresKnoxId } from '../../shared/loanRules.js';
+import { canRecordReturn, custodyStatusForBorrower, requiresKnoxId, tracksEndDate } from '../../shared/loanRules.js';
 import { loanAssetActivity } from '../lib/assetActivity.js';
-import { formatAssetRow } from '../lib/assetRows.js';
+import { findLoanDevice, issueDevices, revertIssuedDevices } from '../lib/loanDevices.js';
+import { assetsForCodes } from '../lib/assetRows.js';
 import { getLoanLocation } from '../../shared/loanLocations.js';
 import { DEFAULT_OWNER } from "../../shared/referenceData.js";
 import { CABINET_LOCATION, matchesAssetCategory } from '../../shared/assetCategories.js';
@@ -9,7 +10,6 @@ import { Router } from 'express';
 import { normalizePcRecord, pcAssetCode, loanAssetCodeForUpdate } from '../../shared/pcReferences.js';
 import { db, logAudit } from '../db/database.js';
 import { authenticate } from '../middleware/auth.js';
-import { tracksEndDate } from '../loanRules.js';
 
 import { todayIso } from '../lib/dates.js';
 import { computeLoanStatus, formatLoanRow } from '../lib/loanRows.js';
@@ -17,11 +17,9 @@ import { computeLoanStatus, formatLoanRow } from '../lib/loanRows.js';
 import { getAssetStatusForLoanEdit, normalizeLocation } from '../../shared/assetRules.js';
 import { returnAssetToIt } from '../lib/assetLoans.js';
 import { assetLocationForWrite, ensureLocation } from '../lib/assetLocations.js';
-import { EQUIPMENT_KEYS } from '../../shared/equipment.js';
+import { deviceCodes, deviceCodeKeys, hasEquipment, issuedEquipmentFor } from '../../shared/equipment.js';
 import { transferLoan, swapLoanEquipment } from '../lib/loanTransfer.js';
-import { canRecordReturn } from '../../shared/loanRules.js';
-import { getReturnStatus, splitReturnedEquipment } from '../../shared/returnedEquipment.js';
-import { findOutstandingAssetCustody } from '../../shared/assetReturns.js';
+import { getReturnStatus, returnedDeviceCodes, splitReturnedEquipment } from '../../shared/returnedEquipment.js';
 import { syncEditedReturnDevices } from '../lib/loanReturnEdits.js';
 import { splitPartialReturn } from '../lib/loanReturnSplit.js';
 
@@ -163,27 +161,14 @@ loansRouter.get('/overdue', (req, res) => {
 
 // GET /api/loans/calendar (Calendar aggregated schedule)
 loansRouter.get('/calendar', (req, res) => {
-  const { month, year } = req.query || {};
-  const loans = db.prepare('SELECT * FROM loans ORDER BY start_date ASC').all().map(formatLoanRow);
-
-  // Group events by date
-  const eventsByDate = {};
-  for (const l of loans) {
-    if (l.pickupDate) {
-      eventsByDate[l.pickupDate] = eventsByDate[l.pickupDate] || [];
-      eventsByDate[l.pickupDate].push({ type: 'pickup', loan: l });
-    } else if (l.startDate) {
-      eventsByDate[l.startDate] = eventsByDate[l.startDate] || [];
-      eventsByDate[l.startDate].push({ type: 'scheduled', loan: l });
-    }
-
-    if (l.returnDate) {
-      eventsByDate[l.returnDate] = eventsByDate[l.returnDate] || [];
-      eventsByDate[l.returnDate].push({ type: 'returned', loan: l });
-    } else if (l.endDate) {
-      eventsByDate[l.endDate] = eventsByDate[l.endDate] || [];
-      eventsByDate[l.endDate].push({ type: 'due', loan: l });
-    }
+  const eventsByDate = Object.create(null);
+  const add = (date, type, loan) => {
+    if (date) (eventsByDate[date] ??= []).push({ type, loan });
+  };
+  for (const row of db.prepare('SELECT * FROM loans ORDER BY start_date ASC').iterate()) {
+    const loan = formatLoanRow(row);
+    add(loan.pickupDate || loan.startDate, loan.pickupDate ? 'pickup' : 'scheduled', loan);
+    add(loan.returnDate || loan.endDate, loan.returnDate ? 'returned' : 'due', loan);
   }
 
   return res.json({
@@ -232,7 +217,9 @@ function insertLoan(record, user) {
     assigneeType = 'Business traveler',
   } = record;
 
-  const effectiveAssetCode = String(assetCode || equipment?.Laptop || '').trim();
+  const requestedCode = pcAssetCode(assetCode || equipment?.Laptop);
+  const pc = findLoanDevice(db, requestedCode);
+  const effectiveAssetCode = pc?.code || requestedCode;
   const effectiveAssignee = String(assignee || '').trim();
   const effectiveKnoxId = String(knoxId || '').trim();
   const effectiveDepartment = String(assigneeType || '').toLowerCase() === 'employee' ? String(department || '').trim() : '';
@@ -247,7 +234,6 @@ function insertLoan(record, user) {
   const id = record.id || `loan-${randomUUID()}`;
   const now = new Date().toISOString();
   const initialStatus = pickupDate ? (effectiveEndDate && effectiveEndDate < todayIso() ? 'Overdue' : 'Active') : 'Scheduled';
-  const assetStatus = custodyStatusForBorrower(assigneeType);
 
   ensureLocation(db, effectiveLocation);
   if (pickupDate) ensureLocation(db, ownerLocation);
@@ -279,96 +265,16 @@ function insertLoan(record, user) {
     now
   );
 
-  // 2. Synchronize asset if pickupDate is set
-  const asset = effectiveAssetCode
-    ? db.prepare('SELECT id, owner FROM assets WHERE code = ?').get(effectiveAssetCode)
-    : null;
-  if (asset) {
-    if (pickupDate) {
-      db.prepare(`
-        UPDATE assets
-        SET status = ?, owner = ?, location = ?, department = ?, updated = ?
-        WHERE code = ?
-      `).run(assetStatus, effectiveAssignee, normalizeLocation(ownerLocation), effectiveDepartment, todayIso(), effectiveAssetCode);
-
-      db.prepare(`
-        INSERT INTO ownership_history (id, asset_code, previous_owner, new_owner, date, reason, notes, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(
-        `hist-${randomUUID()}`,
-        effectiveAssetCode,
-        asset.owner || 'None',
-        effectiveAssignee,
-        pickupDate,
-        `Device Loan (${assigneeType})`,
-        purpose || note || `Issued by ${user.username}`,
-        now
-      );
-    }
-  } else if (effectiveAssetCode && pickupDate) {
-    // Auto-create stub asset if asset doesn't exist
-    const stubId = `ast-${randomUUID()}`;
-    db.prepare(`
-      INSERT INTO assets (id, code, name, category, status, location, owner, department, condition, updated, created_at)
-      VALUES (?, ?, ?, 'Laptop', ?, ?, ?, ?, 'Good', ?, ?)
-    `).run(
-      stubId,
-      effectiveAssetCode,
-      effectiveAssetCode,
-      pickupDate ? assetStatus : 'Available',
-      normalizeLocation(ownerLocation),
-      pickupDate ? effectiveAssignee : DEFAULT_OWNER,
-      effectiveDepartment,
-      todayIso(),
-      now
-    );
-
-    if (pickupDate) {
-      db.prepare(`
-        INSERT INTO ownership_history (id, asset_code, previous_owner, new_owner, date, reason, notes, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(
-        `hist-${randomUUID()}`,
-        effectiveAssetCode,
-        'None',
-        effectiveAssignee,
-        pickupDate,
-        'Device Handover',
-        `Device handed over to ${effectiveAssignee} by ${user.username}`,
-        now
-      );
-    }
-  }
-
-  for (const value of [mergedEquipment.Monitor, mergedEquipment.Monitor2]) {
-    const monitorCode = String(value || '').trim();
-    if (!pickupDate || !monitorCode || monitorCode === '0' || monitorCode === effectiveAssetCode) continue;
-    const monitor = db.prepare('SELECT id, code, owner FROM assets WHERE code = ? COLLATE NOCASE').get(monitorCode);
-    if (monitor) {
-      db.prepare(`
-        UPDATE assets
-        SET status = ?, owner = ?, location = ?, department = ?, updated = ?
-        WHERE id = ?
-      `).run(assetStatus, effectiveAssignee, normalizeLocation(ownerLocation), effectiveDepartment, todayIso(), monitor.id);
-
-      db.prepare(`
-        INSERT INTO ownership_history (id, asset_code, previous_owner, new_owner, date, reason, notes, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(
-        `hist-${randomUUID()}`,
-        monitor.code,
-        monitor.owner || 'None',
-        effectiveAssignee,
-        pickupDate,
-        'Device Handover',
-        `Monitor handed over to ${effectiveAssignee} by ${user.username}`,
-        now
-      );
-    }
+  if (pickupDate) {
+    issueDevices(db, {
+      equipment: mergedEquipment, pc, owner: effectiveAssignee, type: assigneeType,
+      location: normalizeLocation(ownerLocation), department: effectiveDepartment, pickupDate,
+      now, username: user.username, creating: true, loanNote: purpose || note,
+    });
   }
 
   // 3. Ensure employee exists in employees directory
-  const existingEmp = effectiveAssignee
+  const existingEmp = effectiveAssignee && assigneeType === 'Employee'
     ? db.prepare('SELECT id FROM employees WHERE LOWER(name) = LOWER(?)').get(effectiveAssignee)
     : null;
   if (effectiveAssignee && assigneeType === 'Employee' && !existingEmp) {
@@ -434,8 +340,7 @@ loansRouter.post('/batch-create', authenticate, (req, res) => {
     if (issue) return res.status(400).json({ success: false, error: issue });
     if (missingKnoxId(record)) return res.status(400).json({ success: false, error: `Knox ID is required for schedule ${index + 1}.` });
     if (!record.pickupDate) continue;
-    const codes = new Set([record.assetCode || record.equipment?.Laptop, record.equipment?.Monitor, record.equipment?.Monitor2]
-      .map((code) => String(code ?? '').trim().toLowerCase()).filter((code) => code && code !== '0' && code !== '1'));
+    const codes = deviceCodeKeys(record.equipment, record.assetCode || record.equipment?.Laptop);
     for (const code of codes) {
       if (pickupCodes.has(code)) return res.status(409).json({ success: false, error: `Asset ${code} is selected for more than one pickup.` });
       pickupCodes.add(code);
@@ -446,7 +351,8 @@ loansRouter.post('/batch-create', authenticate, (req, res) => {
   let alreadySaved;
   db.exec('BEGIN IMMEDIATE;');
   try {
-    const existing = drafts.map(({ id }) => db.prepare('SELECT * FROM loans WHERE id = ?').get(id));
+    const findLoan = db.prepare('SELECT * FROM loans WHERE id = ?');
+    const existing = drafts.map(({ id }) => findLoan.get(id));
     alreadySaved = existing.every(Boolean);
     if (!alreadySaved && existing.some(Boolean)) {
       db.exec('ROLLBACK;');
@@ -462,7 +368,7 @@ loansRouter.post('/batch-create', authenticate, (req, res) => {
 
   if (!alreadySaved) rows.forEach((loan) => auditLoanCreation(loan, req.user));
   const loans = rows.map(formatLoanRow);
-  const assets = new Map();
+  const assetCodes = new Set();
   const employees = new Map();
   for (const loan of loans) {
     if (loan.assigneeType === 'Employee' && loan.assignee) {
@@ -470,15 +376,9 @@ loansRouter.post('/batch-create', authenticate, (req, res) => {
       if (employee) employees.set(employee.id, employee);
     }
     if (!loan.pickupDate) continue;
-    for (const code of [loan.assetCode, loan.equipment?.Monitor, loan.equipment?.Monitor2]) {
-      if (!code || code === '0' || code === '1') continue;
-      const asset = db.prepare('SELECT * FROM assets WHERE code = ? COLLATE NOCASE').get(code);
-      if (!asset || assets.has(asset.id)) continue;
-      const history = db.prepare('SELECT * FROM ownership_history WHERE asset_code = ? ORDER BY date DESC, created_at DESC').all(asset.code);
-      assets.set(asset.id, formatAssetRow(asset, history));
-    }
+    for (const code of deviceCodeKeys(loan.equipment, loan.assetCode)) assetCodes.add(code);
   }
-  return res.status(alreadySaved ? 200 : 201).json({ success: true, loans, assets: [...assets.values()], employees: [...employees.values()] });
+  return res.status(alreadySaved ? 200 : 201).json({ success: true, loans, assets: assetsForCodes(db, assetCodes), employees: [...employees.values()] });
 });
 
 // PUT /api/loans/:id (Protected: Edit loan record)
@@ -490,7 +390,6 @@ loansRouter.put('/:id', authenticate, (req, res) => {
   }
 
   const {
-    assetCode,
     assignee = existing.assignee,
     department = existing.department,
     knoxId = existing.knox_id,
@@ -544,7 +443,7 @@ loansRouter.put('/:id', authenticate, (req, res) => {
 
   const transferRecorded = existing.status === 'Transferred' || /(?:^|\n)Transferred .+ to .+ on /.test(existing.note || '');
   const remainingItems = { ...mergedEquipment, Others: others };
-  const noItemsRemain = !EQUIPMENT_KEYS.some((key) => { const value = String(remainingItems[key] ?? '').trim(); return value && value !== '0'; });
+  const noItemsRemain = !hasEquipment(remainingItems);
   if (!hasReturn && transferRecorded && (existing.status === 'Transferred' || noItemsRemain)) { computedStatus = 'Transferred'; isArchived = 1; }
 
   db.exec('BEGIN TRANSACTION;');
@@ -588,8 +487,8 @@ loansRouter.put('/:id', authenticate, (req, res) => {
       const removedAsset = db.prepare('SELECT * FROM assets WHERE code = ?').get(removedCode);
       const heldElsewhere = db.prepare('SELECT * FROM loans WHERE id <> ?').all(existing.id).some((row) => {
         const record = formatLoanRow(row);
-        return record.pickupDate && !record.isArchived && !record.returnDate && !record.returnedDate && [record.assetCode, record.equipment?.Monitor, record.equipment?.Monitor2].includes(removedCode)
-          && ![record.returnedEquipment?.Laptop, record.returnedEquipment?.Monitor, record.returnedEquipment?.Monitor2].includes(removedCode);
+        return record.pickupDate && !record.isArchived && !record.returnDate && !record.returnedDate && deviceCodes(record.equipment, record.assetCode).includes(removedCode)
+          && !deviceCodes(record.returnedEquipment).includes(removedCode);
       });
       if (removedAsset && !heldElsewhere && [existing.assignee, existing.knox_id].filter(Boolean).includes(removedAsset.owner)) {
         returnAssetToIt(db, removedCode, today);
@@ -605,7 +504,7 @@ loansRouter.put('/:id', authenticate, (req, res) => {
     if (!hasReturn && computedStatus !== 'Transferred') {
       if (hasPickup) {
         const nextOwner = String(assignee ?? '').trim() || String(knoxId ?? '').trim();
-        const assignedCodes = new Set([currentCode, mergedEquipment.Monitor, mergedEquipment.Monitor2].map((code) => String(code || '').trim()).filter((code) => code && code !== '0' && code !== '1'));
+        const assignedCodes = deviceCodeKeys(mergedEquipment, currentCode);
         for (const code of assignedCodes) {
           const asset = db.prepare('SELECT * FROM assets WHERE code = ? COLLATE NOCASE').get(code);
           if (!asset) continue;
@@ -624,21 +523,8 @@ loansRouter.put('/:id', authenticate, (req, res) => {
           }
         }
       } else if (existing.pickup_date && !hasRecordedReturn) {
-        const previous = formatLoanRow(existing);
-        const otherRecords = db.prepare('SELECT * FROM loans WHERE id <> ?').all(existing.id);
-        const holders = [previous.assignee, previous.knoxId].map((value) => String(value || '').trim().toLowerCase()).filter(Boolean);
-        const previousCodes = new Set([previous.assetCode, previous.equipment?.Monitor, previous.equipment?.Monitor2]
-          .map((code) => String(code || '').trim().toLowerCase()).filter((code) => code && code !== '0' && code !== '1'));
-        for (const code of previousCodes) {
-          const asset = db.prepare('SELECT * FROM assets WHERE code = ? COLLATE NOCASE').get(code);
-          const owner = String(asset?.owner || '').trim().toLowerCase();
-          if (!asset || owner === DEFAULT_OWNER.toLowerCase() || !holders.includes(owner) || findOutstandingAssetCustody(otherRecords, asset)) continue;
-          returnAssetToIt(db, asset.code, today);
-          changedAssetCodes.add(asset.code);
-          const now = new Date().toISOString();
-          db.prepare('INSERT INTO ownership_history (id, asset_code, previous_owner, new_owner, date, reason, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-            .run(`hist-${randomUUID()}`, asset.code, asset.owner, DEFAULT_OWNER, now, 'Pickup Reverted', `Pickup was reverted to Scheduled by ${req.user.username}`, now);
-        }
+        const reverted = revertIssuedDevices(db, formatLoanRow(existing), req.user.username);
+        for (const code of reverted) changedAssetCodes.add(code);
       }
     }
 
@@ -650,7 +536,7 @@ loansRouter.put('/:id', authenticate, (req, res) => {
       success: true,
       message: 'Loan record updated successfully.',
       loan: formatLoanRow(updatedLoan),
-      assets: [...changedAssetCodes].filter(Boolean).map((code) => db.prepare('SELECT * FROM assets WHERE code = ? COLLATE NOCASE').get(code)).filter(Boolean),
+      assets: assetsForCodes(db, changedAssetCodes),
     });
   } catch (err) {
     db.exec('ROLLBACK;');
@@ -676,9 +562,11 @@ loansRouter.post('/:id/pickup', authenticate, (req, res) => {
     location,
   } = req.body || {};
 
-  const effectiveAssetCode = pcAssetCode(req.body?.assetCode ?? equipment?.Laptop ?? loan.asset_code);
-  if (equipment?.RequestedPC && !effectiveAssetCode) return res.status(400).json({ success: false, error: 'Select the PC being picked up' });
-  if (effectiveAssetCode && !db.prepare('SELECT id FROM assets WHERE code = ?').get(effectiveAssetCode)) return res.status(400).json({ success: false, error: 'Select a registered PC asset' });
+  const requestedCode = pcAssetCode(req.body?.assetCode ?? equipment?.Laptop ?? loan.asset_code);
+  if (equipment?.RequestedPC && !requestedCode) return res.status(400).json({ success: false, error: 'Select the PC being picked up' });
+  const pc = findLoanDevice(db, requestedCode);
+  if (requestedCode && !pc) return res.status(400).json({ success: false, error: 'Select a registered PC asset' });
+  const effectiveAssetCode = pc?.code || '';
   const now = new Date().toISOString();
   const effectiveEndDate = tracksEndDate(loan.assignee_type)
     ? (endDate !== undefined ? endDate : loan.end_date)
@@ -724,36 +612,10 @@ loansRouter.post('/:id/pickup', authenticate, (req, res) => {
       loan.id
     );
 
-    // Update every registered device in the handover and record custody history.
-    const handoverAssetCodes = new Set(
-      [effectiveAssetCode, nextEquipment.Monitor, nextEquipment.Monitor2]
-        .map((code) => String(code || '').trim())
-        .filter((code) => code && code !== '0'),
-    );
-    const assetStatus = custodyStatusForBorrower(loan.assignee_type);
-    for (const assetCode of handoverAssetCodes) {
-      const asset = db.prepare('SELECT id, code, owner FROM assets WHERE code = ? COLLATE NOCASE').get(assetCode);
-      if (!asset) continue;
-      db.prepare(`
-        UPDATE assets
-        SET status = ?, owner = ?, location = ?, department = ?, updated = ?
-        WHERE id = ?
-      `).run(assetStatus, loan.assignee, nextOwnerLocation, nextDepartment, todayIso(), asset.id);
-
-      db.prepare(`
-        INSERT INTO ownership_history (id, asset_code, previous_owner, new_owner, date, reason, notes, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(
-        `hist-${randomUUID()}`,
-        asset.code,
-        asset.owner || 'None',
-        loan.assignee,
-        pickupDate,
-        'Device Handover',
-        `Device handed over to ${loan.assignee} by ${req.user.username}`,
-        now
-      );
-    }
+    issueDevices(db, {
+      equipment: nextEquipment, pc, owner: loan.assignee, type: loan.assignee_type,
+      location: nextOwnerLocation, department: nextDepartment, pickupDate, now, username: req.user.username,
+    });
 
     db.exec('COMMIT;');
     logAudit('PICKUP_LOAN', 'loans', loan.id, { pickupDate, nextStatus }, req.user);
@@ -778,8 +640,6 @@ loansRouter.post('/:id/revert-pickup', authenticate, (req, res) => {
     return res.status(404).json({ success: false, error: 'Loan not found.' });
   }
 
-  const now = new Date().toISOString();
-
   db.exec('BEGIN TRANSACTION;');
   try {
     db.prepare(`
@@ -788,23 +648,8 @@ loansRouter.post('/:id/revert-pickup', authenticate, (req, res) => {
       WHERE id = ?
     `).run(loan.id);
 
-    // Revert asset to Available if no other active loans exist
-    const otherActive = db.prepare(`
-      SELECT id FROM loans
-      WHERE asset_code = ? AND id != ? AND pickup_date != '' AND (return_date IS NULL OR return_date = '')
-    `).get(loan.asset_code, loan.id);
-
-    if (!otherActive) {
-      const returnedAsset = db.prepare('SELECT * FROM assets WHERE code = ?').get(loan.asset_code);
-      returnAssetToIt(db, loan.asset_code, todayIso());
-      if (returnedAsset && returnedAsset.owner !== DEFAULT_OWNER) {
-        db.prepare(`INSERT INTO ownership_history (id, asset_code, previous_owner, new_owner, date, reason, notes, created_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        `).run(`hist-${randomUUID()}`, returnedAsset.code, returnedAsset.owner, DEFAULT_OWNER, now,
-          'Pickup Reverted', `Pickup was reverted to Scheduled by ${req.user.username}`, now);
-      }
-    }
-
+    const reverted = revertIssuedDevices(db, formatLoanRow(loan), req.user.username);
+    const assets = assetsForCodes(db, reverted);
     db.exec('COMMIT;');
     logAudit('REVERT_PICKUP', 'loans', loan.id, {}, req.user);
 
@@ -812,6 +657,7 @@ loansRouter.post('/:id/revert-pickup', authenticate, (req, res) => {
     return res.json({
       success: true,
       message: `Pickup for ${loan.asset_code} reverted to Scheduled.`,
+      assets,
       loan: formatLoanRow(updated),
       assetActivity: loanAssetActivity(db, updated),
     });
@@ -842,16 +688,16 @@ loansRouter.post('/:id/return', authenticate, (req, res) => {
 
   const now = new Date().toISOString();
 
-  let nextEquipmentJson = loan.equipment_json;
-  if (equipment && !returnedEquipment) {
-    const prevEq = loan.equipment_json ? JSON.parse(loan.equipment_json) : {};
-    nextEquipmentJson = JSON.stringify({ ...prevEq, ...equipment });
-  }
+  const previousEquipment = JSON.parse(loan.equipment_json || '{}');
+  const nextEquipmentJson = equipment && !returnedEquipment
+    ? JSON.stringify({ ...previousEquipment, ...equipment })
+    : loan.equipment_json;
   const nextReturnedEquipmentJson = returnedEquipment ? JSON.stringify(returnedEquipment) : loan.returned_equipment_json;
-  const issuedEquipment = { ...JSON.parse(loan.equipment_json || '{}'), Laptop: loan.asset_code || '', Others: loan.others || '' };
-  const shouldSplitReturn = Boolean(returnedEquipment && getReturnStatus(issuedEquipment, returnedEquipment) === 'Partial');
-  const splitReturn = shouldSplitReturn ? splitReturnedEquipment(issuedEquipment, returnedEquipment) : null;
-  if (shouldSplitReturn && !EQUIPMENT_KEYS.some((key) => String(splitReturn.returned[key] ?? '').trim() && String(splitReturn.returned[key]).trim() !== '0')) return res.status(400).json({ success: false, error: 'Select at least one returned item.' });
+  const issuedEquipment = issuedEquipmentFor({ equipment: previousEquipment, assetCode: loan.asset_code, others: loan.others });
+  const receivedStatus = returnedEquipment ? getReturnStatus(issuedEquipment, returnedEquipment) : returnStatus;
+  const splitReturn = returnedEquipment && receivedStatus === 'Partial'
+    ? splitReturnedEquipment(issuedEquipment, returnedEquipment) : null;
+  if (splitReturn && !hasEquipment(splitReturn.returned)) return res.status(400).json({ success: false, error: 'Select at least one returned item.' });
 
   const nextNote = note !== undefined ? note : loan.note;
   const nextOthers = others !== undefined ? others : loan.others;
@@ -860,7 +706,7 @@ loansRouter.post('/:id/return', authenticate, (req, res) => {
   try {
     let remainingLoan = null;
     if (splitReturn?.hasRemaining) {
-      remainingLoan = splitPartialReturn(db, loan, issuedEquipment, returnedEquipment, returnDate, nextNote);
+      remainingLoan = splitPartialReturn(db, loan, splitReturn, returnDate, nextNote);
     } else {
       // 1. Mark a complete return as a single Returned record.
       db.prepare(`
@@ -869,20 +715,12 @@ loansRouter.post('/:id/return', authenticate, (req, res) => {
             equipment_json = ?, returned_equipment_json = ?, return_status = ?,
             ready_for_pickup = 0, note = ?, others = ?, is_archived = 1
         WHERE id = ?
-      `).run(returnDate, returnDate, nextEquipmentJson, nextReturnedEquipmentJson, returnStatus, nextNote, nextOthers, loan.id);
+      `).run(returnDate, returnDate, nextEquipmentJson, nextReturnedEquipmentJson, receivedStatus, nextNote, nextOthers, loan.id);
     }
 
     // 2. Return the devices actually checked in, not necessarily the original laptop.
-    const receivedForCustody = splitReturn?.returned || returnedEquipment || {};
-    const hasLaptopReturnDetail = Object.hasOwn(receivedForCustody, 'Laptop');
-    const actualLaptopCode = String(
-      hasLaptopReturnDetail ? receivedForCustody.Laptop || '' : returnedAssetCode || loan.asset_code || '',
-    ).trim();
-    const returnedAssetCodes = new Set(
-      [actualLaptopCode, receivedForCustody.Monitor, receivedForCustody.Monitor2]
-        .map((code) => String(code || '').trim())
-        .filter((code) => code && code !== '0'),
-    );
+    const receivedForCustody = splitReturn?.returned || returnedEquipment;
+    const returnedAssetCodes = returnedDeviceCodes(receivedForCustody, returnedAssetCode, issuedEquipment.Laptop);
     for (const assetCode of returnedAssetCodes) {
       const asset = db.prepare('SELECT id, code, owner, status, location FROM assets WHERE code = ? COLLATE NOCASE').get(assetCode);
       if (!asset) continue;
@@ -906,7 +744,7 @@ loansRouter.post('/:id/return', authenticate, (req, res) => {
     db.exec('COMMIT;');
     logAudit('RETURN_LOAN', 'loans', loan.id, {
       returnDate,
-      returnStatus: returnedEquipment ? getReturnStatus(issuedEquipment, returnedEquipment) : returnStatus,
+      returnStatus: receivedStatus,
       returnedEquipment: splitReturn?.returned || returnedEquipment || null,
       remainingLoanId: remainingLoan?.id || null,
     }, req.user);

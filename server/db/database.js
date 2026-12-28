@@ -1,3 +1,6 @@
+import { assetsWithHistory } from '../lib/assetRows.js';
+import { ensureAvailableAssetCustody } from '../lib/assetCustody.js';
+import { indexAssetCustody } from '../../shared/assetReturns.js';
 import { withoutActivityTracking } from '../lib/assetActivity.js';
 import { ensureDepartmentDirectory } from '../lib/departmentDirectory.js';
 import { ensureInventorySchema } from './schema.js';
@@ -15,7 +18,7 @@ import { seed } from '../../src/data/seed.js';
 import { getDuplicateLoanIds, removeDuplicateLoans } from '../lib/loanDuplicates.js';
 import { splitPartialReturn } from '../lib/loanReturnSplit.js';
 import { returnAssetToIt } from '../lib/assetLoans.js';
-import { DEVICE_KEYS, EQUIPMENT_KEYS } from '../../shared/equipment.js';
+import { DEVICE_KEYS, deviceCodes, hasEquipment, issuedEquipmentFor } from '../../shared/equipment.js';
 import { splitReturnedEquipment } from '../../shared/returnedEquipment.js';
 
 
@@ -64,13 +67,9 @@ function migrateLegacyPartialReturns() {
     let equipment = {}, received = {};
     try { equipment = JSON.parse(loan.equipment_json || '{}'); } catch { /* Leave malformed legacy records unchanged. */ }
     try { received = JSON.parse(loan.returned_equipment_json || '{}'); } catch { /* Leave malformed legacy records unchanged. */ }
-    const issued = { ...equipment, Laptop: loan.asset_code || equipment.Laptop || '', Others: loan.others || equipment.Others || '' };
+    const issued = issuedEquipmentFor({ ...loan, equipment });
     const split = splitReturnedEquipment(issued, received);
-    const hasReturnedItems = EQUIPMENT_KEYS.some((key) => {
-      const value = String(split.returned[key] ?? '').trim();
-      return value && value !== '0';
-    });
-    return split.hasRemaining && hasReturnedItems ? [{ loan, issued, received, split }] : [];
+    return split.hasRemaining && hasEquipment(split.returned) ? [{ loan, split }] : [];
   });
   if (!candidates.length) return;
 
@@ -83,12 +82,15 @@ function migrateLegacyPartialReturns() {
         AND COALESCE(is_archived, 0) = 0
         AND (COALESCE(pickup_date, '') <> '' OR status = 'Active')
     `).all();
-    const hasOtherActiveCustody = (sourceId, assetCode) => activeRows.some((row) => {
-      if (row.id === sourceId) return false;
-      let equipment = {};
-      try { equipment = JSON.parse(row.equipment_json || '{}'); } catch { return false; }
-      return [row.asset_code, equipment.Monitor, equipment.Monitor2].some((code) => String(code || '').trim().toLowerCase() === assetCode.toLowerCase());
-    });
+    // Active rows have no return date, so they cannot be the legacy returns above.
+    const activeCodes = new Set();
+    for (const row of activeRows) {
+      let equipment;
+      try { equipment = JSON.parse(row.equipment_json || '{}'); } catch { continue; }
+      for (const code of deviceCodes(equipment, row.asset_code)) {
+        if (code) activeCodes.add(String(code).trim().toLowerCase());
+      }
+    }
     const hasReturnHistory = db.prepare(`
       SELECT id FROM ownership_history
       WHERE asset_code = ? COLLATE NOCASE AND LOWER(COALESCE(new_owner, '')) = LOWER(?)
@@ -100,9 +102,9 @@ function migrateLegacyPartialReturns() {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `);
     let migrated = 0;
-    for (const { loan, issued, received, split } of candidates) {
+    for (const { loan, split } of candidates) {
       const returnDate = loan.return_date || loan.returned_date;
-      const remainingLoan = splitPartialReturn(db, loan, issued, received, returnDate, loan.note || '');
+      const remainingLoan = splitPartialReturn(db, loan, split, returnDate);
       if (!remainingLoan) continue;
       migrated++;
 
@@ -116,7 +118,7 @@ function migrateLegacyPartialReturns() {
         const ownerIsBorrower = borrowers.has(ownerKey);
         const ownerIsIt = ownerKey === DEFAULT_OWNER.toLowerCase();
         if (!ownerIsBorrower && !ownerIsIt) continue;
-        if (hasOtherActiveCustody(loan.id, asset.code.trim().toLowerCase())) continue;
+        if (activeCodes.has(asset.code.trim().toLowerCase())) continue;
 
         if (ownerIsBorrower || asset.status !== 'Available') returnAssetToIt(db, asset.code, returnDate);
         if (!hasReturnHistory.get(asset.code, DEFAULT_OWNER, returnDate)) {
@@ -294,7 +296,7 @@ export function logAudit(action, entityType, entityId, details = {}, user = null
 export function reconcileAllAssetsInDb() {
   return withoutActivityTracking(() => {
     const assets = db.prepare('SELECT * FROM assets').all();
-    const loans = db.prepare('SELECT * FROM loans').all();
+    const custody = indexAssetCustody(db.prepare('SELECT * FROM loans').iterate());
 
     let reconciledCount = 0;
     const updates = [];
@@ -307,12 +309,7 @@ export function reconcileAllAssetsInDb() {
 
     for (const asset of assets) {
       if (String(asset.code).trim() === '1') continue;
-      const assetLoans = loans.filter(
-        (l) => [l.asset_code, ...Object.entries(JSON.parse(l.equipment_json || '{}')).filter(([key]) => key === 'Monitor' || key === 'Monitor2').map(([, code]) => code)].some((code) => String(code || '').trim().toLowerCase() === String(asset.code || '').trim().toLowerCase())
-      );
-
-      // Active loan is one with pickup_date, no return_date or returned_date, and not archived
-      const activeLoan = findOutstandingAssetCustody(loans, asset);
+      const activeLoan = custody.outstanding(asset);
 
       let newStatus = asset.status;
       let newOwner = asset.owner || '';
@@ -321,7 +318,7 @@ export function reconcileAllAssetsInDb() {
 
       if (asset.status === 'Under repair') {
         // A manually recorded repair takes precedence over an outstanding loan.
-        newLoc = assetLocationForWrite(db, asset.status, asset.location);
+        newLoc = getAssetLocation(asset.status, asset.location);
       } else if (activeLoan) {
         newStatus = custodyStatusForBorrower(activeLoan.assignee_type);
         newOwner = activeLoan.assignee || asset.owner || '';
@@ -334,9 +331,7 @@ export function reconcileAllAssetsInDb() {
         newOwner = hasOtherHolder ? asset.owner : DEFAULT_OWNER;
         newDept = hasOtherHolder ? asset.department : '';
       } else {
-        // Check if most recent loan was returned
-        const returnedLoan = assetLoans.find((l) => Boolean(l.return_date || l.returned_date || l.status === 'Returned'));
-        if (returnedLoan && (!asset.owner || asset.owner === 'None' || asset.owner === DEFAULT_OWNER)) {
+        if (custody.hasReturn(asset) && (!asset.owner || asset.owner === 'None' || asset.owner === DEFAULT_OWNER)) {
           newLoc = asset.location || getAssetLocationAfterReturn(asset.status);
           newOwner = DEFAULT_OWNER;
           newDept = '';
@@ -388,11 +383,7 @@ export function createSnapshot(description = 'Pre-import state snapshot') {
   const departments = db.prepare('SELECT * FROM departments').all();
   const locations = db.prepare('SELECT * FROM locations').all();
 
-  const getHistory = db.prepare('SELECT * FROM ownership_history WHERE asset_code = ?');
-  const enrichedAssets = assets.map((a) => ({
-    ...a,
-    ownershipHistory: getHistory.all(a.code),
-  }));
+  const enrichedAssets = assetsWithHistory(db, assets, { snapshot: true });
 
   const snapshot = {
     timestamp: new Date().toISOString(),
@@ -412,5 +403,3 @@ export function createSnapshot(description = 'Pre-import state snapshot') {
 
   return id;
 }
-import { findOutstandingAssetCustody } from '../../shared/assetReturns.js';
-import { ensureAvailableAssetCustody } from '../lib/assetCustody.js';

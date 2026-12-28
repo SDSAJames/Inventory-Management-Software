@@ -1,15 +1,11 @@
-import { QUANTITY_FIELDS } from '../../shared/equipment.js';
+import { issuedEquipmentFor, QUANTITY_FIELDS } from '../../shared/equipment.js';
 import EquipmentAccessoryList from './EquipmentAccessoryList';
 import { buildLoanReturnDetails } from '../lib/loanForms';
 
 /** Reuse the same received-item controls and outstanding summary in return and edit windows. */
 export default function ReturnedEquipmentFields({ loan, form, onChange, idPrefix = 'return-accessory-' }) {
   const { missingItems } = buildLoanReturnDetails(loan, form);
-  const issuedEquipment = {
-    ...(loan.equipment || {}),
-    Laptop: loan.assetCode || loan.equipment?.Laptop || '',
-    Others: loan.others || loan.equipment?.Others || '',
-  };
+  const issuedEquipment = issuedEquipmentFor(loan);
   const selectItems = (selected) => {
     for (const [field, key] of [['returnedLaptopCode', 'Laptop'], ['monitor', 'Monitor'], ['monitor2', 'Monitor2'], ['others', 'Others']]) {
       const value = issuedEquipment[key];

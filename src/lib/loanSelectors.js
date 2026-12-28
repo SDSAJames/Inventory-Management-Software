@@ -15,9 +15,10 @@ export const LOAN_SEARCH_FIELDS = [
 
 export function filterLoan(loan, term, field) {
   if (!term || !term.trim()) return true;
-  const q = term.toLowerCase().trim();
-  const terms = q.split(/\s+/);
+  return matchesLoan(loan, term.toLowerCase().trim().split(/\s+/), field);
+}
 
+function matchesLoan(loan, terms, field) {
   let searchable = '';
   switch (field) {
     case 'Assignee / Name':
@@ -86,8 +87,12 @@ export function groupLoans(loans = []) {
 }
 
 export function filterLoanGroups(groups, term, field) {
+  if (!term?.trim()) return groups;
+  const terms = term.toLowerCase().trim().split(/\s+/);
+  // A record can appear in several tabs. Build its searchable text only once.
+  const matches = new Set(groups.all.filter((loan) => matchesLoan(loan, terms, field)));
   return Object.fromEntries(Object.entries(groups).map(([key, loans]) => [
-    key, loans.filter((loan) => filterLoan(loan, term, field)),
+    key, loans.filter((loan) => matches.has(loan)),
   ]));
 }
 

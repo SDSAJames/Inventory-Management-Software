@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { api } from '../lib/api';
 import { useDb } from '../hooks/useDb';
-import { TRANSFER_ITEMS } from '../../shared/loanTransfer.js';
+import { issuedEquipmentFor } from '../../shared/equipment.js';
 import { isLoanReturned } from '../../shared/loanRules.js';
-import EquipmentQuantityInput from './EquipmentQuantityInput';
+import EquipmentSelection from './EquipmentSelection';
 import { nowLocalIso } from '../lib/utils';
 
 export default function LoanSwapForm({ loan, onClose }) {
@@ -16,18 +16,8 @@ export default function LoanSwapForm({ loan, onClose }) {
   const [error, setError] = useState('');
   const otherLoans = db.loans.filter((item) => item.id !== loan.id && item.pickupDate && !isLoanReturned(item));
   const other = otherLoans.find((item) => item.id === secondId);
-  const matchingOtherLoans = otherLoans.filter((item) => `${item.assignee || ''} ${item.knoxId || ''} ${item.assigneeType || ''}`.toLowerCase().includes(userSearch.trim().toLowerCase()));
-  const equipmentFor = (item) => item ? { ...item.equipment, Laptop: item.assetCode || item.equipment?.Laptop, Others: item.others || item.equipment?.Others } : {};
-  const firstEquipment = useMemo(() => equipmentFor(loan), [loan]);
-  const secondEquipment = equipmentFor(other);
-  const available = (equipment) => TRANSFER_ITEMS.filter((key) => equipment[key] && String(equipment[key]) !== '0');
-  const renderPicker = (title, equipment, selection, setSelection, prefix) => <fieldset className="field" disabled={busy}>
-    <legend><strong>{title}</strong></legend>
-    {!available(equipment).length ? <p className="field-hint">No equipment is recorded on this custody record.</p> : <div className="equipment-grid">{available(equipment).map((key) => <div className="field" key={key}>
-      <label><input type="checkbox" checked={Boolean(selection[key])} onChange={(event) => setSelection((prev) => ({ ...prev, [key]: event.target.checked ? String(equipment[key]) : '' }))} /> {key === 'Dongle' ? 'USB Dongle' : key} ({equipment[key]})</label>
-      {selection[key] && !['Laptop', 'Monitor', 'Monitor2'].includes(key) && Number.isFinite(Number(equipment[key])) && <EquipmentQuantityInput aria-label={`${prefix} ${key} quantity`} min="1" max={Number(equipment[key])} value={selection[key]} onChange={(event) => setSelection((prev) => ({ ...prev, [key]: event.target.value }))} />}
-    </div>)}</div>}
-  </fieldset>;
+  const query = userSearch.trim().toLowerCase();
+  const matchingOtherLoans = otherLoans.filter((item) => `${item.assignee || ''} ${item.knoxId || ''} ${item.assigneeType || ''}`.toLowerCase().includes(query));
   const submit = async (event) => {
     event.preventDefault(); setError('');
     if (!other) return setError('Choose the other active user.');
@@ -51,8 +41,14 @@ export default function LoanSwapForm({ loan, onClose }) {
       </div>
     </div>
     <div className="form-grid swap-equipment-pickers">
-      {renderPicker(`${label(loan)} gives`, firstEquipment, firstSelection, setFirstSelection, label(loan))}
-      {other && renderPicker(`${label(other)} gives`, secondEquipment, secondSelection, setSecondSelection, label(other))}
+      {[loan, other].map((item, index) => item && (
+        <fieldset className="field" disabled={busy} key={item.id}>
+          <legend><strong>{label(item)} gives</strong></legend>
+          <EquipmentSelection equipment={issuedEquipmentFor(item)} borrower={label(item)}
+            selection={index ? secondSelection : firstSelection}
+            setSelection={index ? setSecondSelection : setFirstSelection} />
+        </fieldset>
+      ))}
     </div>
     {error && <p role="alert" className="field-error-msg">{error}</p>}
     <div className="form-actions"><button type="button" className="button ghost" onClick={onClose} disabled={busy}>Cancel</button><button className="button" disabled={busy}>{busy ? 'Swapping…' : 'Swap selected equipment'}</button></div>

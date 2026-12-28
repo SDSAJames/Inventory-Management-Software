@@ -8,7 +8,7 @@ import { db, logAudit, reconcileAllAssetsInDb } from '../db/database.js';
 import { authenticate, requireAdminAccount } from '../middleware/auth.js';
 
 import { todayIso } from '../lib/dates.js';
-import { formatAssetRow, formatOwnershipAuditRow } from '../lib/assetRows.js';
+import { assetWithHistory, assetsWithHistory, formatOwnershipAuditRow } from '../lib/assetRows.js';
 
 import { normalizeLocation, getHolderReturnChanges, normalizeAvailableAsset } from "../../shared/assetRules.js";
 import { assetLocationForWrite, ensureLocation } from '../lib/assetLocations.js';
@@ -64,10 +64,7 @@ assetsRouter.get('/', (req, res) => {
 
   const rows = db.prepare(query).all(...params);
 
-  // Attach ownership history
-  const getHistory = db.prepare('SELECT * FROM ownership_history WHERE asset_code = ? ORDER BY date DESC, created_at DESC');
-
-  const assets = rows.filter((asset) => String(asset.code).trim() !== '1').map((asset) => formatAssetRow(asset, getHistory.all(asset.code)));
+  const assets = assetsWithHistory(db, rows.filter((asset) => String(asset.code).trim() !== '1'));
 
   return res.json({
     success: true,
@@ -139,11 +136,10 @@ assetsRouter.get('/:id', (req, res) => {
     return res.status(404).json({ success: false, error: 'Asset not found.' });
   }
 
-  const history = db.prepare('SELECT * FROM ownership_history WHERE asset_code = ? ORDER BY date DESC, created_at DESC').all(asset.code);
 
   return res.json({
     success: true,
-    asset: formatAssetRow(asset, history),
+    asset: assetWithHistory(db, asset),
   });
 });
 
@@ -361,8 +357,7 @@ assetsRouter.put('/:id', authenticate, (req, res) => {
     logAudit('UPDATE_ASSET', 'assets', asset.id, { code, previousCode: asset.code, ownerChanged: effectiveOwnerChanged }, req.user);
 
     const updatedAsset = db.prepare('SELECT * FROM assets WHERE id = ?').get(asset.id);
-    const history = db.prepare('SELECT * FROM ownership_history WHERE asset_code = ? ORDER BY date DESC, created_at DESC').all(code);
-    return res.json({ success: true, message: 'Asset updated successfully.', asset: formatAssetRow(updatedAsset, history), loans: affectedLoans });
+    return res.json({ success: true, message: 'Asset updated successfully.', asset: assetWithHistory(db, updatedAsset), loans: affectedLoans });
   } catch (err) {
     db.exec('ROLLBACK;');
     return res.status(500).json({ success: false, error: err.message });
@@ -449,7 +444,7 @@ assetsRouter.post('/:id/transfer', authenticate, (req, res) => {
     return res.json({
       success: true,
       message: `Asset ${asset.code} transferred to ${effectiveOwner}.`,
-      asset: formatAssetRow(updatedAsset, db.prepare('SELECT * FROM ownership_history WHERE asset_code = ? ORDER BY date DESC').all(asset.code)),
+      asset: assetWithHistory(db, updatedAsset),
       loans: returnedLoans,
     });
   } catch (err) {

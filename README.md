@@ -1,4 +1,4 @@
-# StarPlus Energy Asset Management System (v1.44.0)
+# StarPlus Energy Asset Management System (v1.44.1)
 
 > **High-reliability IT equipment asset index and custody management portal.**  
 > Built for StarPlus Energy operations deployed on a corporate intranet server, accessible by workstations across the company network with centralized SQLite database persistence, tab-delimited TXT data import (extracted from Excel), 1:1 Excel XLSX export interoperability, and real-time state synchronization.
@@ -193,6 +193,12 @@ When transferring equipment to a pickup schedule, search by all or part of eithe
 **Secondee loans** use the business traveler fields, including a required Knox ID and an optional due date. Choose up to two different monitor asset numbers. Checking **Picked up** fills in the local date, hour and minute. Edit the timestamp before saving if needed.
 
 **Select all** restores the issued devices, quantities and peripherals. **Unselect all** clears the return selection so you can check just the items received. A partial return keeps the remaining equipment on a linked record with its original due date.
+
+For example, if a borrower brings back only a monitor, select just that monitor. The laptop stays with the borrower and its ownership history remains unchanged.
+
+When you type a PC number during pickup, the saved loan uses the capitalization from the asset register. **Revert pickup** returns the laptop and monitors to IT and leaves devices with a later borrower in place. The page confirms the reversal after the server saves it.
+
+In **Data Exchange**, you can select an equipment file and a loan file in either order. The preview checks the equipment list before creating placeholders for missing assets.
 
 **Correcting returned quantities:** In Assignments & Pickups, open a returned record and choose **Edit full details** to correct its returned PC/monitor and accessory quantities. This section appears only after a return has been recorded. Saving recalculates Complete or Partial return status and refreshes the Unreturned list; it corrects the historical return without moving equipment from its current holder.
 

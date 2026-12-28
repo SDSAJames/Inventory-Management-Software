@@ -1,6 +1,8 @@
 import { borrowerType, tracksEndDate, custodyStatusForBorrower } from '../../shared/loanRules.js';
 import { getLoanLocation } from '../../shared/loanLocations.js';
-import { normalizePcRecord } from '../../shared/pcReferences.js';
+import { normalizeAssetDate } from '../../shared/assetDates.js';
+import { createLoanMatchIndex } from '../../shared/loanIdentity.js';
+import { normalizePcRecord, pcAssetCode } from '../../shared/pcReferences.js';
 import { DEFAULT_OWNER, DEFAULT_LOCATION } from "../../shared/referenceData.js";
 /**
  * txtImport.js
@@ -19,11 +21,10 @@ import { DEFAULT_OWNER, DEFAULT_LOCATION } from "../../shared/referenceData.js";
  */
 
 import { todayIso } from './utils.js';
-import { pcAssetCode } from '../../shared/pcReferences.js';
 import { createOwnershipEntry } from './assetIntegrity.js';
 import { equipmentColumnIndexes, normalizeEquipmentStatus } from './equipmentSchema.js';
 import { createHeaderLookup, excelSerialDate, normalizeSpreadsheetHeader } from './spreadsheetValues.js';
-import { getAssetLocation, normalizeLocation } from '../../shared/assetRules.js';
+import { getAssetLocation } from '../../shared/assetRules.js';
 
 
 /* ── 1. Delimited Text Parser ──────────────────────────────── */
@@ -188,6 +189,7 @@ export function parseEquipmentsText(rows, existingAssets = []) {
     existingAssets.map((a) => [String(a.code || '').trim().toLowerCase(), a]),
   );
 
+  const today = todayIso();
   const parsedAssets = [];
   let addedCount = 0;
   let updatedCount = 0;
@@ -220,7 +222,7 @@ export function parseEquipmentsText(rows, existingAssets = []) {
           createOwnershipEntry({
             previousOwner: existing.owner || 'None',
             newOwner: owner,
-            date: issuedDate || todayIso(),
+            date: issuedDate || today,
             reason: 'TXT Import Overwrite',
             notes: `Updated from equipment file. Serial: ${serial || existing.serial}`,
           }),
@@ -242,7 +244,7 @@ export function parseEquipmentsText(rows, existingAssets = []) {
         department: department || existing.department,
         notes: notes ? (existing.notes ? `${existing.notes} | ${notes}` : notes) : existing.notes,
         ownershipHistory,
-        updated: todayIso(),
+        updated: today,
       });
       updatedCount++;
     } else {
@@ -252,7 +254,7 @@ export function parseEquipmentsText(rows, existingAssets = []) {
             createOwnershipEntry({
               previousOwner: 'None',
               newOwner: owner,
-              date: issuedDate || todayIso(),
+              date: issuedDate || today,
               reason: 'TXT Equipment Import',
               notes: `Registered via equipment file. Serial: ${serial}`,
             }),
@@ -277,7 +279,7 @@ export function parseEquipmentsText(rows, existingAssets = []) {
         condition: status === 'Damaged' ? 'Damaged' : 'Good',
         notes,
         ownershipHistory: initialHistory,
-        updated: todayIso(),
+        updated: today,
       });
       addedCount++;
     }
@@ -335,10 +337,10 @@ export function parseLoansText(rows, existingAssets = [], existingLoans = []) {
     existingAssets.map((a) => [String(a.code || '').trim().toLowerCase(), a]),
   );
 
+  const today = todayIso();
   const parsedLoans = [];
   const synthesizedAssets = [];
-  let addedCount = 0;
-  let updatedCount = 0;
+  const synthesizedCodes = new Set();
 
   for (let i = 1; i < rows.length; i++) {
     const row = rows[i];
@@ -380,23 +382,14 @@ export function parseLoansText(rows, existingAssets = [], existingLoans = []) {
 
     const ip = colIp >= 0 ? String(row[colIp] || '').trim() : '';
 
-    // Accessories
-    const adapter = colAdapter >= 0 ? String(row[colAdapter] || '').trim() : '';
-    const cable = colCable >= 0 ? String(row[colCable] || '').trim() : '';
-    const dongle = colDongle >= 0 ? String(row[colDongle] || '').trim() : '';
-    const keyboard = colKeyboard >= 0 ? String(row[colKeyboard] || '').trim() : '';
-    const mouse = colMouse >= 0 ? String(row[colMouse] || '').trim() : '';
-    const monitor = colMonitor >= 0 ? String(row[colMonitor] || '').trim() : '';
-    const ethernet = colEthernet >= 0 ? String(row[colEthernet] || '').trim() : '';
-    const others = colOthers >= 0 ? String(row[colOthers] || '').trim() : '';
-    const note = colNote >= 0 ? String(row[colNote] || '').trim() : '';
+    const read = (column, fallback = '') => String(row[column] ?? '').trim() || fallback;
 
     // Status logic
     const isReturned = Boolean(returnDate);
     let status = 'Scheduled';
     if (isReturned) {
       status = 'Returned';
-    } else if (endDate && endDate < todayIso()) {
+    } else if (endDate && endDate < today) {
       status = 'Overdue';
     } else if (pickupDate) {
       status = 'Active';
@@ -417,29 +410,29 @@ export function parseLoansText(rows, existingAssets = [], existingLoans = []) {
       pickupDate: pickupDate || '',
       endDate: endDate || '',
       returnDate: returnDate || '',
-      loanDate: startDate || pickupDate || todayIso(),
+      loanDate: startDate || pickupDate || today,
       dueDate: endDate || '',
       returnedDate: returnDate || '',
       status,
       equipment: {
         ...(rawPc === '1' ? { RequestedPC: true } : {}),
-        Adapter: adapter !== '' ? adapter : '1',
-        Cable: cable !== '' ? cable : '1',
-        Dongle: dongle !== '' ? dongle : '0',
-        Keyboard: keyboard !== '' ? keyboard : '0',
-        Mouse: mouse !== '' ? mouse : '0',
-        ...(assigneeType === 'Secondee' && colMonitor2 >= 0 ? { Monitor2: String(row[colMonitor2] || '').trim() } : {}),
-        Monitor: monitor !== '' ? monitor : '0',
-        'Ethernet cable': ethernet !== '' ? ethernet : '0',
+        Adapter: read(colAdapter, '1'),
+        Cable: read(colCable, '1'),
+        Dongle: read(colDongle, '0'),
+        Keyboard: read(colKeyboard, '0'),
+        Mouse: read(colMouse, '0'),
+        ...(assigneeType === 'Secondee' && colMonitor2 >= 0 ? { Monitor2: read(colMonitor2) } : {}),
+        Monitor: read(colMonitor, '0'),
+        'Ethernet cable': read(colEthernet, '0'),
       },
-      others,
-      note,
+      others: read(colOthers),
+      note: read(colNote),
     }));
 
-    addedCount++;
-
     // If this asset doesn't exist yet in the asset index, synthesize a placeholder asset
-    if (assetCode && !associatedAsset && !synthesizedAssets.some((a) => a.code.toLowerCase() === assetCode.toLowerCase())) {
+    if (assetCode && !associatedAsset && !synthesizedCodes.has(assetCode.toLowerCase())) {
+      synthesizedCodes.add(assetCode.toLowerCase());
+      const note = read(colNote);
       synthesizedAssets.push({
         id: crypto.randomUUID(),
         code: assetCode,
@@ -457,21 +450,22 @@ export function parseLoansText(rows, existingAssets = [], existingLoans = []) {
           createOwnershipEntry({
             previousOwner: 'None',
             newOwner: isReturned ? DEFAULT_OWNER : assignee,
-            date: pickupDate || startDate || todayIso(),
+            date: pickupDate || startDate || today,
             reason: isReturned ? 'Returned to IT Department' : 'Loan Check-out',
           }),
         ],
-        updated: todayIso(),
+        updated: today,
       });
     }
   }
 
+  const matches = createLoanMatchIndex(existingLoans);
+  const updatedCount = parsedLoans.filter((loan) => matches.find(loan) >= 0).length;
   return {
     loans: parsedLoans,
     synthesizedAssets,
-    addedCount,
+    addedCount: parsedLoans.length - updatedCount,
     updatedCount,
     totalParsed: parsedLoans.length,
   };
 }
-import { normalizeAssetDate } from '../../shared/assetDates.js';

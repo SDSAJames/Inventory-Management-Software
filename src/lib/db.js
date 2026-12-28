@@ -1,14 +1,18 @@
-import { STORAGE_KEY, IMPORT_BACKUP_KEY } from './constants';
+import { STORAGE_KEY, IMPORT_BACKUP_KEY } from './constants.js';
 import { DEFAULT_LOCATION } from '../../shared/referenceData.js';
 
 const emptyDatabase = () => ({ assets: [], loans: [], employees: [], departments: [], locations: [DEFAULT_LOCATION], categories: [], statuses: [] });
 
-export function loadDb() {
+function loadStoredValue(key) {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || emptyDatabase();
+    return JSON.parse(localStorage.getItem(key));
   } catch {
-    return emptyDatabase();
+    return null;
   }
+}
+
+export function loadDb() {
+  return loadStoredValue(STORAGE_KEY) || emptyDatabase();
 }
 
 export function saveDb(db) {
@@ -24,12 +28,7 @@ export function saveImportBackup(db) {
 }
 
 export function loadImportBackup() {
-  try {
-    const raw = localStorage.getItem(IMPORT_BACKUP_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
+  return loadStoredValue(IMPORT_BACKUP_KEY);
 }
 
 export function clearImportBackup() {
@@ -37,12 +36,7 @@ export function clearImportBackup() {
 }
 
 export function loadTransferReasons() {
-  try {
-    const raw = localStorage.getItem('starplusenergy-transfer-reasons-v1');
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
+  return loadStoredValue('starplusenergy-transfer-reasons-v1');
 }
 
 export function saveTransferReasons(reasons) {
@@ -52,12 +46,7 @@ export function saveTransferReasons(reasons) {
 export const ASSET_HEADERS_KEY = 'starplusenergy-asset-headers-v1';
 
 export function loadAssetExportHeaders() {
-  try {
-    const raw = localStorage.getItem(ASSET_HEADERS_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
+  return loadStoredValue(ASSET_HEADERS_KEY);
 }
 
 export function saveAssetExportHeaders(headers) {

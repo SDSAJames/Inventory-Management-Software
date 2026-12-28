@@ -1,3 +1,4 @@
+import { issuedEquipmentFor } from '../../shared/equipment.js';
 import ResizableTable from "../components/ResizableTable";
 import SortableHeader from '../components/SortableHeader';
 import { sortTableRows } from '../lib/tableSort';
@@ -13,13 +14,14 @@ import usePagination from '../hooks/usePagination';
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDb } from '../hooks/useDb';
-import { useToast } from '../hooks/useToast';
 import { readableLoanDate, normalizeDateToIso } from "../lib/utils";
 import { getLoanEndDate, getMissingReturnItems, isBusinessTraveler } from '../lib/loanEquipment';
 import Modal from '../components/Modal';
 import LoanForm from '../components/LoanForm';
 import EditLoanForm from '../components/EditLoanForm';
 import TravelerCalendar from '../components/TravelerCalendar';
+
+const statusKeys = { 'In Field': 'inField', Overdue: 'overdue', Scheduled: 'scheduled', Returned: 'returned' };
 
 const rosterColumns = [
   { key: 'originalIndex', label: 'No' },
@@ -34,7 +36,6 @@ const rosterColumns = [
 
 export default function BusinessTravelersPage() {
   const { db } = useDb();
-  const toast = useToast();
   const navigate = useNavigate();
 
   const [overdueSort, setOverdueSort] = useState({ key: 'endDate', dir: 'asc' });
@@ -72,21 +73,41 @@ export default function BusinessTravelersPage() {
   /* ── 1. Calculate Traveler Records ────────────────────────── */
   const allTravelers = useMemo(() => enrichCustodyRecords((db.loans || []).filter((loan) => isBusinessTraveler(loan.assigneeType)), db.assets || []), [db.loans, db.assets]);
 
-  const overdueTravelers = useMemo(() => {
-    return allTravelers.filter((t) => t.isOverdue || t.tripStatus === 'Overdue');
+  const { metrics, locationsBreakdown, overdueTravelers } = useMemo(() => {
+    const locations = new Map();
+    const overdueTravelers = [];
+    const metrics = {
+      currentTravelers: currentTravelerCount(allTravelers), totalAssignments: allTravelers.length,
+      inField: 0, overdue: 0, scheduled: 0, returned: 0,
+    };
+    for (const traveler of allTravelers) {
+      const location = traveler.location || 'Unspecified';
+      if (!locations.has(location)) {
+        locations.set(location, {
+          location, total: 0, inField: 0, overdue: 0, scheduled: 0, returned: 0, travelers: new Set(),
+        });
+      }
+      const item = locations.get(location);
+      const key = statusKeys[traveler.tripStatus];
+      item.total += 1;
+      item[key] += 1;
+      metrics[key] += 1;
+      if (traveler.isOverdue) overdueTravelers.push(traveler);
+      if (!traveler.isReturned) item.travelers.add(traveler.assignee);
+    }
+    metrics.activeTotal = metrics.inField + metrics.overdue;
+    const locationsBreakdown = Array.from(locations.values()).sort((a, b) => (b.inField + b.overdue) - (a.inField + a.overdue));
+    metrics.activeLocations = locationsBreakdown.filter((item) => item.inField + item.overdue > 0).length;
+    return { metrics, locationsBreakdown, overdueTravelers };
   }, [allTravelers]);
 
   const overdueRows = useMemo(() => sortTableRows(overdueTravelers.map((loan, index) => ({
     ...loan,
     originalIndex: index,
-    itemsNotReturned: getMissingReturnItems({
-      ...(loan.equipment || {}),
-      Laptop: loan.assetCode || loan.equipment?.Laptop || '',
-      Others: loan.others || loan.equipment?.Others || '',
-    }, loan.returnedEquipment || {}),
+    itemsNotReturned: getMissingReturnItems(issuedEquipmentFor(loan), loan.returnedEquipment || {}),
   })), overdueSort, (loan, key) => {
-    if (key === 'endDate') return normalizeDateToIso(getLoanEndDate(loan));
-    if (key === 'overdueDays') return -Date.parse(normalizeDateToIso(getLoanEndDate(loan)));
+    if (key === 'endDate') return loan.inIso;
+    if (key === 'overdueDays') return -Date.parse(loan.inIso);
     return loan[key];
   }), [overdueTravelers, overdueSort]);
   const overduePages = usePagination(overdueRows.length, 10, [viewMode, overdueSort.key, overdueSort.dir]);
@@ -96,66 +117,10 @@ export default function BusinessTravelersPage() {
 
   const followUpTravelers = useMemo(() => travelerFollowUp(allTravelers), [allTravelers]);
 
-  /* ── 2. Summary Metrics ("How many they are") ─────────────── */
-  const metrics = useMemo(() => {
-    const totalAssignments = allTravelers.length;
-    const inField = allTravelers.filter((t) => t.tripStatus === 'In Field').length;
-    const overdue = allTravelers.filter((t) => t.tripStatus === 'Overdue').length;
-    const scheduled = allTravelers.filter((t) => t.tripStatus === 'Scheduled').length;
-    const returned = allTravelers.filter((t) => t.tripStatus === 'Returned').length;
-    const activeTotal = inField + overdue; // Currently holding equipment outside IT
-
-    const currentTravelers = currentTravelerCount(allTravelers);
-
-    return {
-      currentTravelers,
-      totalAssignments,
-      inField,
-      overdue,
-      scheduled,
-      returned,
-      activeTotal,
-    };
-  }, [allTravelers]);
-
-  /* ── 3. Locations Breakdown ("Where they are") ────────────── */
-  const locationsBreakdown = useMemo(() => {
-    const map = new Map();
-
-    allTravelers.forEach((t) => {
-      const loc = t.location || 'Unspecified';
-      if (!map.has(loc)) {
-        map.set(loc, {
-          location: loc,
-          total: 0,
-          inField: 0,
-          overdue: 0,
-          scheduled: 0,
-          returned: 0,
-          travelers: new Set(),
-          laptops: [],
-        });
-      }
-      const item = map.get(loc);
-      item.total += 1;
-      if (t.tripStatus === 'In Field') item.inField += 1;
-      if (t.tripStatus === 'Overdue') item.overdue += 1;
-      if (t.tripStatus === 'Scheduled') item.scheduled += 1;
-      if (t.tripStatus === 'Returned') item.returned += 1;
-      if (!t.isReturned) {
-        item.travelers.add(t.assignee);
-        if (t.assetCode) item.laptops.push(t.assetCode);
-      }
-    });
-
-    return Array.from(map.values()).sort((a, b) => (b.inField + b.overdue) - (a.inField + a.overdue));
-  }, [allTravelers]);
-
-  /* ── 4. Filtered List ────────────────────────────────────── */
   const filteredTravelers = useMemo(() => {
+    const query = searchTerm.toLowerCase().trim();
     return allTravelers.filter((t) => {
       // Search term
-      const query = searchTerm.toLowerCase().trim();
       const matchesSearch =
         !query ||
         String(t.assignee || '').toLowerCase().includes(query) ||
@@ -282,7 +247,7 @@ export default function BusinessTravelersPage() {
 
             <div className="stat-card">
               <div className="stat-label">Travel Locations</div>
-              <div className="stat-value">{locationsBreakdown.filter((l) => l.inField + l.overdue > 0).length}</div>
+              <div className="stat-value">{metrics.activeLocations}</div>
               <div className="stat-hint">Active remote deployment sites</div>
             </div>
 
@@ -325,6 +290,7 @@ export default function BusinessTravelersPage() {
               <div className="traveler-locations-list">
                 {locationsBreakdown.map((loc) => {
                   const activeAtLoc = loc.inField + loc.overdue;
+                  const personnel = loc.travelers.size > 0 ? Array.from(loc.travelers).join(', ') : 'None';
                   const isSelected = selectedLocation === loc.location;
                   return (
                     <div
@@ -367,9 +333,7 @@ export default function BusinessTravelersPage() {
 
                       <div className="loc-row-personnel">
                         <span className="loc-personnel-label">Personnel:</span>
-                        <span className="loc-personnel-names" title={loc.travelers.size > 0 ? Array.from(loc.travelers).join(', ') : 'None'}>
-                          {loc.travelers.size > 0 ? Array.from(loc.travelers).join(', ') : 'None'}
-                        </span>
+                        <span className="loc-personnel-names" title={personnel}>{personnel}</span>
                       </div>
 
                       <div className="loc-row-action">

@@ -3,14 +3,13 @@ import CalendarDayFilters from './CalendarDayFilters';
 import CalendarDayScheduleTable from './CalendarDayScheduleTable';
 import { enrichCustodyRecords } from '../lib/custodyRecords';
 import CalendarNavigation from './CalendarNavigation';
-import { indexInOutSchedule, scheduleForDay, filterCalendarRecords } from '../lib/inOutSchedule.js';
+import { indexInOutSchedule, scheduleForMonth, filterCalendarRecords, countRequester, emptyRequesterCounts } from '../lib/inOutSchedule.js';
 import CalendarVisibilityFilters from './CalendarVisibilityFilters';
 import { useCalendarVisibility } from '../hooks/useCalendarVisibility.js';
 import { useState, useMemo } from 'react';
 import { todayIso } from "../lib/utils";
-import { getLoanEndDate } from "../lib/loanEquipment";
 import Modal from './Modal';
-import { CHECKOUT_ARROW, RETURN_ARROW, calendarMonthPrefix, formatCalendarDayTitle as formatDayTitle } from '../lib/calendarDates.js';
+import { CHECKOUT_ARROW, RETURN_ARROW, formatCalendarDayTitle as formatDayTitle } from '../lib/calendarDates.js';
 import { useCalendarMonth } from '../hooks/useCalendarMonth.js';
 
 export default function InOutCalendar({
@@ -48,16 +47,16 @@ export default function InOutCalendar({
   const enrichedLoans = useMemo(() => enrichCustodyRecords(loans, assets), [loans, assets]);
 
   /* ── 3. Extract unique requesters for dropdown ──────────────── */
-  const uniqueRequesters = useMemo(() => {
+  const { uniqueRequesters, requesterCounts } = useMemo(() => {
+    const requesterCounts = { ...emptyRequesterCounts(), all: enrichedLoans.length };
     const map = new Map();
     enrichedLoans.forEach((l) => {
+      countRequester(requesterCounts, l);
       const name = l.assignee.trim();
       if (!name) return;
       if (!map.has(name)) {
         map.set(name, {
           name,
-          knoxId: l.knoxId || '',
-          department: l.department || '',
           userType: l.userType,
           userTypeLabel: l.userTypeLabel,
           count: 0,
@@ -66,68 +65,18 @@ export default function InOutCalendar({
       map.get(name).count += 1;
     });
 
-    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+    const uniqueRequesters = Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+    return { uniqueRequesters, requesterCounts };
   }, [enrichedLoans]);
 
-  // Distinct counts for filter badges
-  const requesterCounts = useMemo(() => {
-    let travelerCount = 0;
-    let employeeCount = 0;
-    let contractorCount = 0;
-    let vipCount = 0, secondeeCount = 0;
-    enrichedLoans.forEach((l) => {
-      if (l.isTraveler) travelerCount += 1;
-      else if (l.userType === 'Contractor') contractorCount += 1;
-      else if (l.userType === 'VIP') vipCount += 1;
-      else if (l.userType === 'Secondee') secondeeCount += 1;
-      else employeeCount += 1;
-    });
-    return {
-      all: enrichedLoans.length,
-      travelers: travelerCount,
-      employees: employeeCount,
-      contractors: contractorCount,
-      vips: vipCount, secondees: secondeeCount,
-    };
-  }, [enrichedLoans]);
-
-  /* ── 4. Unified Filtering Function ─────────────────────────── */
-  const matchesFilters = (loan) => {
-    // Requester Type filter
-    if (requesterTypeFilter !== 'ALL') {
-      if (loan.userType !== requesterTypeFilter) return false;
-    }
-
-    // Specific Requester individual filter
-    if (selectedRequester !== 'ALL') {
-      if (loan.assignee.toLowerCase() !== selectedRequester.toLowerCase()) return false;
-    }
-
-    // Location filter
-    if (selectedLocation !== 'ALL') {
-      if (loan.location !== selectedLocation) return false;
-    }
-
-    // Search query filter
-    const query = searchFilter.toLowerCase().trim();
-    if (query) {
-      const match =
-        String(loan.assignee || '').toLowerCase().includes(query) ||
-        String(loan.knoxId || '').toLowerCase().includes(query) ||
-        String(loan.assetCode || '').toLowerCase().includes(query) ||
-        String(loan.location || '').toLowerCase().includes(query) ||
-        String(loan.department || '').toLowerCase().includes(query) ||
-        String(loan.userTypeLabel || '').toLowerCase().includes(query);
-      if (!match) return false;
-    }
-
-    return true;
-  };
-
-  /* ── 5. Index Outgoing & Incoming events by Date ────────────── */
-  const scheduleIndex = useMemo(() => indexInOutSchedule(filterCalendarRecords(enrichedLoans, hideReturned), { hidePickedUp }), [enrichedLoans, hideReturned, hidePickedUp]);
-  const { outgoingByDate, incomingByDate, pickedUpByDate } = scheduleIndex;
-  const selectedDayData = selectedDay ? scheduleForDay(scheduleIndex, selectedDay.dateStr, matchesFilters) : null;
+  const scheduleIndex = useMemo(() => indexInOutSchedule(
+    filterCalendarRecords(enrichedLoans, hideReturned), { hidePickedUp },
+  ), [enrichedLoans, hideReturned, hidePickedUp]);
+  const { byDate, stats: monthStats } = useMemo(() => scheduleForMonth(scheduleIndex, calendarDays, {
+    location: selectedLocation, search: searchFilter,
+    requester: selectedRequester, type: requesterTypeFilter, includeDepartment: true,
+  }), [scheduleIndex, calendarDays, selectedLocation, searchFilter, selectedRequester, requesterTypeFilter]);
+  const selectedDayData = selectedDay && byDate.get(selectedDay);
   const dayOptions = selectedDayData ? [
     { key: 'all', label: 'All', count: selectedDayData.outgoing.length + selectedDayData.incoming.length + selectedDayData.pickedUp.length },
     { key: 'outgoing', label: 'Out / Checkout', count: selectedDayData.outgoing.length },
@@ -140,69 +89,8 @@ export default function InOutCalendar({
     ...(!hidePickedUp && (dayModalFilter === 'all' || dayModalFilter === 'pickedup') ? selectedDayData.pickedUp : []),
   ] : [];
 
-
-  /* ── 7. Monthly Summary Metrics ─────────────────────────────── */
-  const monthStats = useMemo(() => {
-    const prefix = calendarMonthPrefix(currentYear, currentMonth);
-    let outgoingCount = 0;
-    let incomingCount = 0;
-    let overdueCount = 0;
-    let completedReturns = 0;
-    let travelerEvents = 0;
-    let employeeEvents = 0;
-    let contractorEvents = 0;
-    let vipEvents = 0, secondeeEvents = 0;
-
-    outgoingByDate.forEach((list, dateStr) => {
-      if (dateStr.startsWith(prefix)) {
-        const filtered = list.filter(matchesFilters);
-        outgoingCount += filtered.length;
-        filtered.forEach((l) => {
-          if (l.isTraveler) travelerEvents += 1;
-          else if (l.userType === 'Contractor') contractorEvents += 1; else if (l.userType === 'VIP') vipEvents += 1; else if (l.userType === 'Secondee') secondeeEvents += 1; else employeeEvents += 1;
-        });
-      }
-    });
-
-    let pickedUpCount = 0;
-    pickedUpByDate.forEach((list, dateStr) => {
-      if (dateStr.startsWith(prefix)) {
-        const filtered = list.filter(matchesFilters);
-        pickedUpCount += filtered.length;
-        filtered.forEach((loan) => { if (loan.isTraveler) travelerEvents += 1; else if (loan.userType === 'Contractor') contractorEvents += 1; else if (loan.userType === 'VIP') vipEvents += 1; else if (loan.userType === 'Secondee') secondeeEvents += 1; else employeeEvents += 1; });
-      }
-    });
-
-    incomingByDate.forEach((list, dateStr) => {
-      if (dateStr.startsWith(prefix)) {
-        const filtered = list.filter(matchesFilters);
-        incomingCount += filtered.length;
-        filtered.forEach((l) => {
-          if (l.isOverdue) overdueCount += 1;
-          if (l.isReturned) completedReturns += 1;
-          if (l.isTraveler) travelerEvents += 1;
-          else if (l.userType === 'Contractor') contractorEvents += 1; else if (l.userType === 'VIP') vipEvents += 1; else if (l.userType === 'Secondee') secondeeEvents += 1; else employeeEvents += 1;
-        });
-      }
-    });
-
-    return {
-      outgoingCount,
-      incomingCount,
-      overdueCount,
-      completedReturns,
-      travelerEvents,
-      employeeEvents,
-      contractorEvents,
-      vipEvents, secondeeEvents,
-      total: outgoingCount + incomingCount + pickedUpCount,
-      pickedUpCount,
-    };
-  }, [currentYear, currentMonth, outgoingByDate, incomingByDate, pickedUpByDate, requesterTypeFilter, selectedRequester, selectedLocation, searchFilter]);
-
-  /* ── 8. Open Day Detail Modal ───────────────────────────────── */
   const handleOpenDay = (dateStr) => {
-    setSelectedDayData({ dateStr });
+    setSelectedDayData(dateStr);
     setDayModalFilter('all');
   };
 
@@ -448,16 +336,16 @@ export default function InOutCalendar({
         <div className="cal-stat-item requester-mix">
           <span className="cal-stat-label">Requester Mix:</span>
           <span className="requester-mix-pill traveler-mix">
-            💼 {monthStats.travelerEvents} Business Traveler
+            💼 {monthStats.requesters.travelers} Business Traveler
           </span>
           <span className="requester-mix-pill employee-mix">
-            🏢 {monthStats.employeeEvents} SPE Employee / {monthStats.contractorEvents} Contractor / {monthStats.vipEvents} VIP / {monthStats.secondeeEvents} Secondee
+            🏢 {monthStats.requesters.employees} SPE Employee / {monthStats.requesters.contractors} Contractor / {monthStats.requesters.vips} VIP / {monthStats.requesters.secondees} Secondee
           </span>
         </div>
       </div>
 
       <CalendarMonthGrid days={calendarDays} today={today} showBorrower onOpenDay={handleOpenDay} getEvents={(date) => {
-        const { outgoing, incoming, pickedUp } = scheduleForDay(scheduleIndex, date, matchesFilters);
+        const { outgoing, incoming, pickedUp } = byDate.get(date);
         return {
           outgoing: eventTypeFilter === 'all' || eventTypeFilter === 'outgoing' ? outgoing : [],
           incoming: eventTypeFilter === 'all' || eventTypeFilter === 'incoming' ? incoming : [],

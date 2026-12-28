@@ -1,8 +1,45 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { indexInOutSchedule, scheduleForDay, filterCalendarRecords } from '../src/lib/inOutSchedule.js';
+import { indexInOutSchedule, scheduleForDay, scheduleForMonth, filterCalendarRecords } from '../src/lib/inOutSchedule.js';
+import { buildCalendarDays } from '../src/lib/calendarDates.js';
+import { enrichCustodyRecords } from '../src/lib/custodyRecords.js';
 import { canRecordReturn } from '../shared/loanRules.js';
 import { groupLoans } from '../src/lib/loanSelectors.js';
+
+test('monthly filters keep adjacent days accessible and count each visible event by requester', () => {
+  const days = buildCalendarDays(2026, 10);
+  const loan = { assignee: 'Ari', department: 'Sales', location: 'HQ', userType: 'VIP' };
+  const index = indexInOutSchedule([
+    { ...loan, pickupDate: '2026-11-01', inIso: '2026-11-02', isOverdue: true },
+    { ...loan, outIso: '2026-12-01' },
+    { ...loan, outIso: '2026-11-01', location: 'Remote' },
+    { ...loan, outIso: '2026-11-01', userType: 'Contractor' },
+  ]);
+  const filters = { location: 'HQ', search: ' SALES ', requester: 'ari', type: 'VIP' };
+  const { stats, byDate } = scheduleForMonth(index, days, { ...filters, includeDepartment: true });
+  assert.equal(byDate.get('2026-12-01').outgoing.length, 1);
+  assert.equal(byDate.get('2026-11-01').outgoing.length, 0);
+  assert.equal(stats.total, 2);
+  assert.equal(stats.requesters.vips, 2);
+  assert.equal(stats.overdueCount, 1);
+  assert.equal(scheduleForMonth(index, days, filters).stats.total, 0);
+});
+
+test('traveler returns use enriched dates and require pickup except for completed returns', () => {
+  const day = '2026-11-08';
+  const records = enrichCustodyRecords([
+    { id: 'pending', startDate: day, endDate: day },
+    { id: 'active', pickupDate: day, endDate: day },
+    { id: 'returned', returnedDate: day, endDate: '2026-11-12' },
+  ]);
+  const travelers = indexInOutSchedule(records, { requirePickupForReturn: true, hidePickedUp: true });
+  const { stats, byDate } = scheduleForMonth(travelers, buildCalendarDays(2026, 10));
+  assert.deepEqual(byDate.get(day).incoming.map((loan) => loan.id), ['active', 'returned']);
+  assert.equal(stats.completedReturns, 1);
+  assert.equal(stats.outgoingCount, 1);
+  assert.equal(stats.pickedUpCount, 0);
+  assert.equal(scheduleForDay(indexInOutSchedule(records), day).incoming.length, 3);
+});
 
 test('hide-returned filters calendar events and day details without removing scheduled or active records', () => {
   const day = '2026-11-06';

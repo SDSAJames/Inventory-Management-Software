@@ -145,6 +145,68 @@ test('asset routes persist lifecycle dates through editing and exchange', async 
       assert.equal(asset.get('SEC-B').status, 'Available');
     });
 
+    await t.test('mixed-case pickup and reversal refer to the same registered PC', async () => {
+      const { loansRouter } = await import('../server/routes/loans.js');
+      const code = 'Mixed-Case-PC';
+      const id = 'mixed-case-checkout';
+      invoke(assetsRouter, 'post', '/', { id: code, code, category: 'Laptop' });
+      const { loan } = invoke(loansRouter, 'post', '/', {
+        id, assetCode: code.toLowerCase(), pickupDate: '2026-12-20T09:00', assignee: 'Holder', knoxId: 'holder',
+      });
+      assert.equal(loan.assetCode, code);
+      assert.equal(loan.equipment.Laptop, code);
+      invoke(loansRouter, 'post', '/:id/revert-pickup', {}, { id });
+      const { asset } = invoke(assetsRouter, 'get', '/:id', {}, { id: code });
+      assert.equal(asset.status, 'Available');
+      assert.equal(asset.owner, 'IT Department');
+      assert.ok(asset.ownershipHistory.some((entry) => entry.reason === 'Pickup Reverted'));
+    });
+
+    await t.test('reverting a pickup releases each held device but preserves a later handover', async () => {
+      const { loansRouter } = await import('../server/routes/loans.js');
+      const id = 'revert-secondee';
+      for (const code of ['REV-MON-1', 'REV-MON-2']) {
+        invoke(assetsRouter, 'post', '/', { id: code, code, category: 'Monitor' });
+      }
+      invoke(loansRouter, 'post', '/', {
+        id, assetCode: 'REV-PC', pickupDate: '2026-12-19T09:00', assigneeType: 'Secondee',
+        assignee: 'First', knoxId: 'first', equipment: { Monitor: 'REV-MON-1', Monitor2: 'REV-MON-2' },
+      });
+      invoke(loansRouter, 'post', '/', {
+        id: 'later-handover', pickupDate: '2026-12-20T09:00', assignee: 'Second', knoxId: 'second',
+        equipment: { Monitor: 'REV-MON-1' },
+      });
+      const { assets, loan } = invoke(loansRouter, 'post', '/:id/revert-pickup', {}, { id });
+      assert.equal(loan.status, 'Scheduled');
+      assert.deepEqual(assets.map((asset) => asset.code).sort(), ['REV-MON-2', 'REV-PC']);
+      for (const asset of assets) {
+        assert.equal(asset.status, 'Available');
+        assert.ok(asset.ownershipHistory.some((entry) => entry.reason === 'Pickup Reverted'));
+      }
+      assert.equal(db.prepare("SELECT owner FROM assets WHERE code = 'REV-MON-1'").get().owner, 'Second');
+    });
+
+    await t.test('checking in only a monitor leaves the laptop and its custody history intact', async () => {
+      const { loansRouter } = await import('../server/routes/loans.js');
+      for (const category of ['Laptop', 'Monitor']) {
+        const code = 'Held-' + category;
+        invoke(assetsRouter, 'post', '/', { id: code, code, category });
+      }
+      const id = 'partial-monitor-only';
+      invoke(loansRouter, 'post', '/', {
+        id, assetCode: 'Held-Laptop', knoxId: 'custody.user', pickupDate: '2026-12-20T09:00',
+        equipment: { Monitor: 'Held-Monitor' }, assignee: 'Holder', location: 'Assembly',
+      });
+      const laptop = () => invoke(assetsRouter, 'get', '/:id', {}, { id: 'Held-Laptop' }).asset;
+      const before = laptop();
+      const { remainingLoan } = invoke(loansRouter, 'post', '/:id/return', {
+        returnDate: '2026-12-22T10:00', returnedEquipment: { Laptop: '', Monitor: 'Held-Monitor' },
+      }, { id });
+      assert.equal(remainingLoan.assetCode, 'Held-Laptop');
+      assert.deepEqual(laptop(), before);
+      assert.equal(db.prepare("SELECT status FROM assets WHERE code = 'Held-Monitor'").get().status, 'Available');
+    });
+
     await t.test('reverting pickup in full edit releases both issued devices', async () => {
       const { loansRouter } = await import('../server/routes/loans.js');
       invoke(assetsRouter, 'post', '/', { id: 'edit-undo-pc', code: 'EDIT-UNDO-PC', category: 'Laptop' });

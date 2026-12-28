@@ -1,10 +1,10 @@
 import DateInput from './DateInput';
-import EquipmentQuantityInput from './EquipmentQuantityInput';
+import EquipmentSelection from './EquipmentSelection';
 import AssigneeFields from './AssigneeFields';
 import { useState } from 'react';
 import { api } from '../lib/api';
 import { useDb } from '../hooks/useDb';
-import { TRANSFER_ITEMS, transferableEquipment } from '../../shared/loanTransfer.js';
+import { transferableEquipment } from '../../shared/loanTransfer.js';
 import { isLoanReturned, tracksEndDate } from '../../shared/loanRules.js';
 import { todayIso, nowLocalIso } from '../lib/utils';
 import DirectorySelect from './DirectorySelect';
@@ -12,7 +12,6 @@ import TransferDateTimeInput from './TransferDateTimeInput';
 export default function LoanTransferForm({ loan, onClose }) {
   const { db, setDb } = useDb();
   const equipment = transferableEquipment(loan.equipment, loan.assetCode, loan.others);
-  const items = TRANSFER_ITEMS.filter((key) => equipment[key] && String(equipment[key]) !== '0');
   const [selection, setSelection] = useState({});
   const [knoxId, setKnoxId] = useState('');
   const [assignee, setAssignee] = useState('');
@@ -96,8 +95,6 @@ export default function LoanTransferForm({ loan, onClose }) {
         <DateInput id="transfer-end" type="date" required min={startDate || undefined} value={endDate} onChange={(e) => setEndDate(e.target.value)} />
       </div>}
     </div>
-    <button type="button" className="button ghost" onClick={() => setSelection(Object.fromEntries(items.map((key) => [key, String(equipment[key])])))}>Select all</button>
-    <button type="button" className="button ghost" onClick={() => setSelection({})}>Clear all</button>
-    <div className="equipment-grid">{items.map((key) => <div className="field" key={key}><label><input type="checkbox" checked={Boolean(selection[key])} onChange={(e) => setSelection((previous) => ({ ...previous, [key]: e.target.checked ? String(equipment[key]) : '' }))} /> {key === 'Dongle' ? 'USB Dongle' : key} ({equipment[key]})</label>{selection[key] && !['Laptop', 'Monitor', 'Monitor2'].includes(key) && Number.isFinite(Number(equipment[key])) && <EquipmentQuantityInput aria-label={`${key} quantity to transfer`} min="1" max={Number(equipment[key])} value={selection[key]} onChange={(e) => setSelection((previous) => ({ ...previous, [key]: e.target.value }))} />}</div>)}</div>
+    <EquipmentSelection equipment={equipment} selection={selection} setSelection={setSelection} />
     {error && <p role="alert">{error}</p>}<div className="form-actions"><button type="button" className="button ghost" onClick={onClose} disabled={busy}>Cancel</button><button className="button" disabled={busy}>{busy ? 'Transferring…' : 'Transfer selected items'}</button></div></form>;
 }

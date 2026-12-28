@@ -258,7 +258,6 @@ export default function AssetAutocomplete({
               const isSelected = highlightIndex === idx;
               const badge = getStatusBadge(asset);
               const isItDept = isItDepartment(asset.owner);
-              const isAssignable = isAssetAssignable(asset);
 
               return (
                 <div

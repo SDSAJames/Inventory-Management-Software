@@ -1,3 +1,4 @@
+import { issuedEquipmentFor } from '../../shared/equipment.js';
 import ColumnResizeHandle from "./ColumnResizeHandle";
 import { borrowerType, isLoanReturned, tracksEndDate } from '../../shared/loanRules.js';
 import { isPendingPickup } from '../../shared/loanLocations.js';
@@ -241,7 +242,7 @@ export default function LoanTable({
             const isPickedUp = Boolean(loan.pickupDate);
             const unreturned = isUnreturnedLoan(loan);
             const missingReturnItems = unreturned
-              ? getMissingReturnItems({ ...eq, Laptop: loan.assetCode || eq.Laptop || '', Others: loan.others || eq.Others || '' }, loan.returnedEquipment || {})
+              ? getMissingReturnItems(issuedEquipmentFor(loan), loan.returnedEquipment || {})
               : [];
             const lifecycleStatus = loan.status === 'Transferred' ? 'Transferred' : getLoanStatus(loan);
             const statusLabel = lifecycleStatus === 'Loaned' && !tracksEndDate(loan.assigneeType) ? 'Assigned' : lifecycleStatus;

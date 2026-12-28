@@ -4,10 +4,10 @@ import { useState, useMemo, useRef, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useDb } from '../hooks/useDb';
 import { useToast } from '../hooks/useToast';
-import { STATUSES, XLSX_MIME } from '../lib/constants';
-import { todayIso, statusClass } from '../lib/utils';
-import { DEFAULT_ASSET_HEADERS, parseAssetRows, assetsToRows } from '../lib/assetExcel';
-import { parseDelimitedText } from '../lib/txtImport';
+import { REGISTER_FILE_TYPES, readRegisterRows, exportAssets } from '../lib/registerFiles';
+import { STATUSES } from '../lib/constants';
+import { statusClass } from '../lib/utils';
+import { DEFAULT_ASSET_HEADERS, parseAssetRows } from '../lib/assetExcel';
 import { loadAssetExportHeaders, saveAssetExportHeaders } from '../lib/db';
 import useAssetSelection from '../hooks/useAssetSelection';
 import { RowCountSelect, SelectionCount } from '../components/Pagination';
@@ -20,10 +20,43 @@ import Modal from '../components/Modal';
 import AssetForm from '../components/AssetForm';
 import BatchEditForm from '../components/BatchEditForm';
 import ChangeOwnerModal from '../components/ChangeOwnerModal';
-import { isMesEquipment, MES_ASSET_HEADERS } from '../lib/equipmentSchema';
+import { isMesEquipment } from '../lib/equipmentSchema';
 import { sortDirectoryOptions } from '../lib/directoryOptions';
 
 const SEARCH_FIELDS = ['All fields', 'Asset number', 'Category', 'Holder', 'Location', 'Department', 'Serial number'];
+
+function AssetPreviewTable({ assets, overwrite = false }) {
+  if (!assets.length) return null;
+  const title = overwrite ? 'Existing assets to be updated' : 'New assets to be created';
+  return <>
+    <div className="preview-subheading" style={overwrite ? { marginTop: '14px' } : undefined}>
+      <strong style={overwrite ? { color: '#be665a' } : undefined}>{title} ({assets.length})</strong>
+    </div>
+    <div className="table-wrap import-preview-table">
+      <ResizableTable>
+        <thead>
+          <tr>
+            <th>Code</th>
+            {['Serial', 'Status', 'Holder', 'Issued'].map((label) => (
+              <th key={label}>{overwrite ? 'Incoming ' : ''}{label}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {assets.map((asset) => (
+            <tr key={asset.id}>
+              <td><strong>{asset.code}</strong></td>
+              <td>{asset.serial || '—'}</td>
+              <td><span className={`status ${statusClass(asset.status)}`}>{asset.status}</span></td>
+              <td>{asset.owner || '—'}</td>
+              <td>{asset.issuedDate || '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </ResizableTable>
+    </div>
+  </>;
+}
 
 export default function AssetsPage({ mes = false }) {
   const { db, deleteAssets, importAssets, verifyAndSyncAssets } = useDb();
@@ -125,14 +158,7 @@ export default function AssetsPage({ mes = false }) {
     e.target.value = '';
     if (!file) return;
     try {
-      let rows;
-      if (file.name.toLowerCase().endsWith('.txt') || file.name.toLowerCase().endsWith('.tsv') || file.name.toLowerCase().endsWith('.csv')) {
-        const text = await file.text();
-        rows = parseDelimitedText(text);
-      } else {
-        const { readXlsx } = await import('../lib/xlsx');
-        rows = await readXlsx(file);
-      }
+      const rows = await readRegisterRows(file);
       const result = parseAssetRows(rows, db.assets);
       if (!result.added.length && !result.duplicates.length) {
         throw new Error('The file contains no valid asset rows');
@@ -194,10 +220,7 @@ export default function AssetsPage({ mes = false }) {
     const isLegacyFormat = Array.isArray(savedHeaders)
       && savedHeaders.length === legacyHeaders.length
       && savedHeaders.every((header, index) => String(header).trim().toLowerCase() === legacyHeaders[index].toLowerCase());
-    const headers = mes ? MES_ASSET_HEADERS : isLegacyFormat ? DEFAULT_ASSET_HEADERS : (savedHeaders || DEFAULT_ASSET_HEADERS);
-    const { makeXlsx, downloadBlob } = await import('../lib/xlsx');
-    const workbook = await makeXlsx(assetsToRows(filtered, headers, { appendOptionalColumns: !mes }));
-    downloadBlob(new Blob([workbook], { type: XLSX_MIME }), `SPE_${mes ? "MES_" : ""}Equipments_${todayIso()}.xlsx`);
+    await exportAssets(filtered, mes, isLegacyFormat ? DEFAULT_ASSET_HEADERS : (savedHeaders || DEFAULT_ASSET_HEADERS));
     toast(`${filtered.length} asset${filtered.length === 1 ? '' : 's'} exported.`);
   };
 
@@ -266,7 +289,7 @@ export default function AssetsPage({ mes = false }) {
           <input
             ref={fileRef}
             type="file"
-            accept={`.txt,.tsv,.csv,.xlsx,${XLSX_MIME}`}
+            accept={REGISTER_FILE_TYPES}
             className="hidden-field"
             onChange={handleImportFile}
           />
@@ -430,59 +453,8 @@ export default function AssetsPage({ mes = false }) {
               </div>
             )}
 
-            {/* Table of new assets to add */}
-            {importPreview.added.length > 0 && (
-              <>
-                <div className="preview-subheading">
-                  <strong>New assets to be created ({importPreview.added.length})</strong>
-                </div>
-                <div className="table-wrap import-preview-table">
-                  <ResizableTable>
-                    <thead>
-                      <tr><th>Code</th><th>Serial</th><th>Status</th><th>Holder</th><th>Issued</th></tr>
-                    </thead>
-                    <tbody>
-                      {importPreview.added.map((a) => (
-                        <tr key={a.id}>
-                          <td><strong>{a.code}</strong></td>
-                          <td>{a.serial || '—'}</td>
-                          <td><span className={`status ${statusClass(a.status)}`}>{a.status}</span></td>
-                          <td>{a.owner || '—'}</td>
-                          <td>{a.issuedDate || '—'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </ResizableTable>
-                </div>
-              </>
-            )}
-
-            {/* Table of duplicates when overwrite is enabled */}
-            {overwriteDuplicates && importPreview.duplicates.length > 0 && (
-              <>
-                <div className="preview-subheading" style={{ marginTop: '14px' }}>
-                  <strong style={{ color: '#be665a' }}>Existing assets to be updated ({importPreview.duplicates.length})</strong>
-                </div>
-                <div className="table-wrap import-preview-table">
-                  <ResizableTable>
-                    <thead>
-                      <tr><th>Code</th><th>Incoming Serial</th><th>Incoming Status</th><th>Incoming Holder</th><th>Incoming Issued</th></tr>
-                    </thead>
-                    <tbody>
-                      {importPreview.duplicates.map((a) => (
-                        <tr key={a.id}>
-                          <td><strong>{a.code}</strong></td>
-                          <td>{a.serial || '—'}</td>
-                          <td><span className={`status ${statusClass(a.status)}`}>{a.status}</span></td>
-                          <td>{a.owner || '—'}</td>
-                          <td>{a.issuedDate || '—'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </ResizableTable>
-                </div>
-              </>
-            )}
+            <AssetPreviewTable assets={importPreview.added} />
+            {overwriteDuplicates && <AssetPreviewTable assets={importPreview.duplicates} overwrite />}
 
             <div className="form-actions">
               <button

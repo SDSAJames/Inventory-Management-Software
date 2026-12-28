@@ -33,9 +33,7 @@ export function readableLoanDate(value) {
 
 /** Current local datetime formatted for datetime-local inputs (YYYY-MM-DDTHH:mm). */
 export function nowLocalIso() {
-  const now = new Date();
-  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-  return now.toISOString().slice(0, 16);
+  return nowLocalIsoWithSeconds().slice(0, 16);
 }
 
 /** Current local datetime with seconds (YYYY-MM-DDTHH:mm:ss). */
@@ -47,9 +45,7 @@ export function nowLocalIsoWithSeconds() {
 
 /** Today's date as YYYY-MM-DD (local timezone). */
 export function todayIso() {
-  const now = new Date();
-  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-  return now.toISOString().slice(0, 10);
+  return nowLocalIsoWithSeconds().slice(0, 10);
 }
 
 /**

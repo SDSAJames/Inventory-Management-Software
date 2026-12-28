@@ -63,15 +63,9 @@ function LoanEditor({ loan, db, updateLoan, onClose }) {
       changes.returnStatus = details.returnStatus;
     }
 
-    const assetUpdates = {
-      code: form.assetCode,
-      owner: form.assignee,
-      location: form.location,
-    };
-
     setSaving(true);
     try {
-      await updateLoan(loan.id, changes, assetUpdates);
+      await updateLoan(loan.id, changes);
       toast('Loan updated');
       onClose();
     } catch (error) { toast(error.message || 'Could not save loan'); }

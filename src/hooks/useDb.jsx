@@ -1,8 +1,11 @@
+import { renameLoanAssetReferences } from '../../shared/assetReferences.js';
+import { importRegisterAssets, mergeInventory } from '../lib/inventoryImports.js';
+import { handoverAssets, mergeSavedRows } from '../lib/inventoryUpdates.js';
 import { custodyStatusForBorrower } from '../../shared/loanRules.js';
 import { applyAssetActivity } from '../lib/overviewAssets';
 import { departmentDirectoryNames } from '../../shared/departmentDirectory.js';
 import { DEFAULT_OWNER } from '../../shared/referenceData.js';
-import { getAssetLocationAfterReturn, normalizeLocation, getAssetStatusAfterReturn, getAssetStatusForLoanEdit } from "../../shared/assetRules.js";
+import { getAssetLocationAfterReturn, normalizeLocation, getAssetStatusAfterReturn } from "../../shared/assetRules.js";
 import { createContext, useContext, useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   loadDb,
@@ -15,14 +18,13 @@ import {
   saveTransferReasons,
 } from '../lib/db';
 import { todayIso, isLoanOverdue } from '../lib/utils';
-import { reconcileAllAssets, createOwnershipEntry, validateAssetStatus, normalizeHolder } from '../lib/assetIntegrity';
+import { reconcileAllAssets, createOwnershipEntry, validateAssetStatus, normalizeCachedAsset } from '../lib/assetIntegrity';
 import { DEFAULT_TRANSFER_REASONS } from '../lib/constants';
 import { normalizeLoanEndDate } from '../lib/loanEquipment';
-import { deduplicateLoanRecords, findLoanMatchIndex } from '../../shared/loanIdentity.js';
 import { api } from '../lib/api';
 import { normalizeDatabaseLocations, remapDatabaseLocation } from '../lib/databaseLocations';
-import { EQUIPMENT_KEYS } from '../../shared/equipment.js';
-import { getReturnStatus, splitReturnedEquipment } from '../../shared/returnedEquipment.js';
+import { issuedEquipmentFor, hasEquipment } from '../../shared/equipment.js';
+import { getReturnStatus, linkedReturnParts, returnedDeviceCodes, splitReturnedEquipment } from '../../shared/returnedEquipment.js';
 
 
 const DbContext = createContext(null);
@@ -30,51 +32,22 @@ const DbContext = createContext(null);
 export function DbProvider({ children }) {
   const [db, setDbState] = useState(() => {
     const raw = normalizeDatabaseLocations(loadDb());
-    if (raw) raw.departments = departmentDirectoryNames(raw);
-    if (raw && raw.assets && raw.loans) {
-      // Auto-ensure assets with an existing holder have at least an initial baseline ownership entry
-      const assetsWithHistory = raw.assets.map((a) => {
-        const normOwner = normalizeHolder(a.owner);
-        const normDept = normOwner === DEFAULT_OWNER ? '' : a.department;
-        const assetWithNorm = { ...a, owner: normOwner, department: normDept };
-        if ((!assetWithNorm.ownershipHistory || assetWithNorm.ownershipHistory.length === 0) && assetWithNorm.owner) {
-          return {
-            ...assetWithNorm,
-            ownershipHistory: [
-              createOwnershipEntry({
-                previousOwner: 'None',
-                newOwner: assetWithNorm.owner,
-                date: assetWithNorm.issuedDate || assetWithNorm.updated || '',
-                preserveUnknownDate: true,
-                reason: assetWithNorm.owner === DEFAULT_OWNER ? 'IT custody recorded' : 'Initial assignment',
-                notes: assetWithNorm.department ? `Department: ${assetWithNorm.department}` : (assetWithNorm.notes || ''),
-              }),
-            ],
-          };
-        }
-        return assetWithNorm;
-      });
-      const loans = raw.loans.map(normalizeLoanEndDate);
-
-      return {
-        ...raw,
-        categories: raw.categories || [...new Set(raw.assets.map((a) => a.category).filter(Boolean))].map((name, i) => ({ id: `local-cat-${i}`, name })),
-        loans,
-        assets: reconcileAllAssets(assetsWithHistory, loans),
-      };
-    }
-    return raw ? {
-      ...raw,
-      loans: (raw.loans || []).map(normalizeLoanEndDate),
-      categories: raw.categories || [...new Set((raw.assets || []).map((a) => a.category).filter(Boolean))].map((name, i) => ({ id: `local-cat-${i}`, name })),
-    } : raw;
+    if (!raw) return raw;
+    const loans = (raw.loans || []).map(normalizeLoanEndDate);
+    const categories = raw.categories || [...new Set((raw.assets || []).map((asset) => asset.category).filter(Boolean))]
+      .map((name, index) => ({ id: 'local-cat-' + index, name }));
+    const initial = { ...raw, loans, categories, departments: departmentDirectoryNames(raw) };
+    if (!raw.assets || !raw.loans) return initial;
+    return { ...initial, assets: reconcileAllAssets(raw.assets.map(normalizeCachedAsset), loans) };
   });
 
   const dbRevision = useRef(0);
   const setDb = useCallback((update) => {
     dbRevision.current += 1;
     setDbState((previous) => {
-      const next = normalizeDatabaseLocations(typeof update === 'function' ? update(previous) : update);
+      const updated = typeof update === 'function' ? update(previous) : update;
+      if (updated === previous) return previous;
+      const next = normalizeDatabaseLocations(updated);
       return next ? { ...next, departments: departmentDirectoryNames(next) } : next;
     });
   }, []);
@@ -119,9 +92,11 @@ export function DbProvider({ children }) {
 
       const requestedRevision = dbRevision.current;
       try {
-        const res = await api.exchange.exportData();
-        const categoryRes = await api.directory.getCategories().catch(() => null);
-        const statusRes = await api.directory.getStatuses().catch(() => null);
+        const [res, categoryRes, statusRes] = await Promise.all([
+          api.exchange.exportData(),
+          api.directory.getCategories().catch(() => null),
+          api.directory.getStatuses().catch(() => null),
+        ]);
         if (!active || requestedRevision !== dbRevision.current || !res?.success || !res?.db) return;
         const serverDb = res.db;
 
@@ -145,17 +120,14 @@ export function DbProvider({ children }) {
     fetchLatestFromServer();
 
     // Re-synchronize when user returns to this tab so edits from other intranet hosts appear immediately
-    const handleFocus = () => {
-      fetchLatestFromServer();
-    };
-    window.addEventListener('focus', handleFocus);
+    window.addEventListener('focus', fetchLatestFromServer);
 
     // Periodic sync every 15s across corporate intranet hosts
     const interval = setInterval(fetchLatestFromServer, 15000);
 
     return () => {
       active = false;
-      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('focus', fetchLatestFromServer);
       clearInterval(interval);
     };
   }, []);
@@ -185,14 +157,12 @@ export function DbProvider({ children }) {
     setDb((prev) => {
       const previousAsset = prev.assets.find((asset) => asset.id === id);
       const savedChanges = { ...changes, ...result.asset };
-      const affectedLoans = new Map((result.loans || []).map((loan) => [loan.id, loan]));
-      const updatedLoans = (previousAsset && savedChanges.code && previousAsset.code !== savedChanges.code
+      const loans = previousAsset && savedChanges.code && previousAsset.code !== savedChanges.code
         ? prev.loans.map((loan) => renameLoanAssetReferences(loan, previousAsset.code, savedChanges.code))
-        : prev.loans).map((loan) => affectedLoans.get(loan.id) || loan);
-      for (const loan of result.loans || []) if (!updatedLoans.some((existing) => existing.id === loan.id)) updatedLoans.push(loan);
+        : prev.loans;
       return {
         ...prev,
-        loans: updatedLoans,
+        loans: mergeSavedRows(loans, result.loans, { replace: true }),
         assets: prev.assets.map((a) => {
           if (a.id !== id) return a;
           let ownershipHistory = result.asset.ownershipHistory || a.ownershipHistory || [];
@@ -224,9 +194,7 @@ export function DbProvider({ children }) {
   const changeAssetOwner = useCallback(async (assetId, transfer) => {
     const result = await api.assets.transfer(assetId, transfer);
     setDb((previous) => {
-      const returned = new Map((result.loans || []).map((loan) => [loan.id, loan]));
-      const loans = previous.loans.map((loan) => returned.get(loan.id) || loan);
-      for (const loan of result.loans || []) if (!loans.some((existing) => existing.id === loan.id)) loans.push(loan);
+      const loans = mergeSavedRows(previous.loans, result.loans, { replace: true });
       const location = result.asset.location;
       return {
         ...previous,
@@ -260,9 +228,7 @@ export function DbProvider({ children }) {
       ),
     }));
     api.assets.batchUpdate([...idSet], changes).then((result) => setDb((previous) => {
-      const affected = new Map((result.loans || []).map((loan) => [loan.id, loan]));
-      const loans = previous.loans.map((loan) => affected.get(loan.id) || loan);
-      for (const loan of result.loans || []) if (!loans.some((existing) => existing.id === loan.id)) loans.push(loan);
+      const loans = mergeSavedRows(previous.loans, result.loans, { replace: true });
       return { ...previous, assets: applyAssetActivity(previous.assets, result.assetActivity), loans };
     })).catch((err) => console.warn('Could not sync batch asset update to server:', err.message));
   }, []);
@@ -271,68 +237,7 @@ export function DbProvider({ children }) {
   const importAssets = useCallback((newAssets, overwriteAssets = false) => {
     setDb((prev) => {
       saveImportBackup(prev);
-      const incomingMap = new Map(newAssets.map((a) => [String(a.code).trim().toLowerCase(), a]));
-      let nextAssets;
-      if (overwriteAssets) {
-        nextAssets = prev.assets.map((a) => {
-          const match = incomingMap.get(String(a.code).trim().toLowerCase());
-          if (!match) return a;
-
-          let ownershipHistory = a.ownershipHistory || [];
-          if (match.owner && match.owner !== a.owner) {
-            ownershipHistory = [
-              createOwnershipEntry({
-                previousOwner: a.owner || 'None',
-                newOwner: match.owner,
-                reason: 'Excel Import Overwrite',
-                date: match.issuedDate || todayIso(),
-              }),
-              ...ownershipHistory,
-            ];
-          }
-
-          return {
-            ...a,
-            ...match,
-            id: a.id,
-            ownershipHistory,
-            updated: todayIso(),
-          };
-        });
-        const existingCodes = new Set(prev.assets.map((a) => String(a.code).trim().toLowerCase()));
-        const fresh = newAssets.filter((a) => !existingCodes.has(String(a.code).trim().toLowerCase())).map((fa) => {
-          const initialHistory = fa.owner
-            ? [createOwnershipEntry({ previousOwner: 'None', newOwner: fa.owner, reason: 'Excel Import' })]
-            : [];
-          return {
-            ...fa,
-            ownershipHistory: fa.ownershipHistory || initialHistory,
-          };
-        });
-        nextAssets = [...fresh, ...nextAssets];
-      } else {
-        const existingCodes = new Set(prev.assets.map((a) => String(a.code).trim().toLowerCase()));
-        const fresh = newAssets.filter((a) => !existingCodes.has(String(a.code).trim().toLowerCase())).map((fa) => {
-          const initialHistory = fa.owner
-            ? [createOwnershipEntry({ previousOwner: 'None', newOwner: fa.owner, reason: 'Excel Import' })]
-            : [];
-          return {
-            ...fa,
-            ownershipHistory: fa.ownershipHistory || initialHistory,
-          };
-        });
-        if (!fresh.length) return prev;
-        nextAssets = [...fresh, ...prev.assets];
-      }
-
-      // Reconcile all assets with current loans to guarantee accurate operational status
-      nextAssets = reconcileAllAssets(nextAssets, prev.loans);
-
-      const locations = [...(prev.locations || [])];
-      newAssets.forEach((a) => {
-        if (a.location && !locations.includes(a.location)) locations.push(a.location);
-      });
-      return { ...prev, assets: nextAssets, locations };
+      return importRegisterAssets(prev, newAssets, overwriteAssets);
     });
 
     return api.exchange.importData({ assets: newAssets, overwrite: overwriteAssets })
@@ -354,65 +259,7 @@ export function DbProvider({ children }) {
     });
 
     setDb((prev) => {
-      const owner = effectiveLoan.assignee || '';
-      const ownerLocation = effectiveLoan.department || assetUpdates?.location || effectiveLoan.location || '';
-      const handoverAssetCodes = new Set(
-        effectiveLoan.pickupDate
-          ? [assetUpdates?.code, effectiveLoan.equipment?.Monitor, effectiveLoan.equipment?.Monitor2]
-              .map((code) => String(code || '').trim().toLowerCase())
-              .filter((code) => code && code !== '0')
-          : [],
-      );
-      const nextAssets = prev.assets.map((a) => {
-        if (!handoverAssetCodes.has(String(a.code || '').trim().toLowerCase())) return a;
-        const history = createOwnershipEntry({
-          previousOwner: a.owner || DEFAULT_OWNER,
-          newOwner: owner,
-          date: effectiveLoan.pickupDate.replace('T', ' '),
-          reason: 'Device Handover',
-          notes: `Device handed over to ${owner}`,
-          location: ownerLocation || a.location,
-        });
-        return {
-          ...a,
-          ...(a.code === assetUpdates?.code ? assetUpdates : {}),
-          status: custodyStatusForBorrower(effectiveLoan.assigneeType),
-          owner,
-          location: ownerLocation || a.location,
-          ownershipHistory: [history, ...(a.ownershipHistory || [])],
-          updated: todayIso(),
-        };
-      });
-      // Auto-create asset if not found
-      if (effectiveLoan.pickupDate && assetUpdates?.code && !prev.assets.some((a) => a.code === assetUpdates.code)) {
-        nextAssets.push({
-          id: crypto.randomUUID(),
-          code: assetUpdates.code,
-          name: assetUpdates.code,
-          category: 'Laptop',
-          model: '',
-          serial: '',
-          status: effectiveLoan.pickupDate
-            ? (custodyStatusForBorrower(effectiveLoan.assigneeType))
-            : 'Available',
-          location: ownerLocation || '',
-          owner: assetUpdates.owner || (effectiveLoan.pickupDate ? effectiveLoan.assignee || '' : DEFAULT_OWNER),
-          ownershipHistory: effectiveLoan.pickupDate
-            ? [createOwnershipEntry({
-                previousOwner: DEFAULT_OWNER,
-                newOwner: effectiveLoan.assignee || '',
-                date: effectiveLoan.pickupDate.replace('T', ' '),
-                reason: 'Device Handover',
-                notes: `Device handed over to ${effectiveLoan.assignee || ''}`,
-                location: effectiveLoan.location,
-              })]
-            : [],
-          department: assetUpdates.department || '',
-          condition: 'Good',
-          notes: '',
-          updated: todayIso(),
-        });
-      }
+      const nextAssets = handoverAssets(prev.assets, effectiveLoan, assetUpdates);
       const nextEmployees = [...prev.employees];
       if (newEmployee?.name && !prev.employees.some((e) => e.name.toLowerCase() === newEmployee.name.toLowerCase())) {
         nextEmployees.push(newEmployee);
@@ -426,16 +273,16 @@ export function DbProvider({ children }) {
       };
     });
 
-    api.loans.create(effectiveLoan).then((result) => setDb((previous) => ({ ...previous, assets: applyAssetActivity(previous.assets, result.assetActivity), loans: previous.loans.map((loan) => loan.id === effectiveLoan.id ? { ...loan, ...result.loan } : loan) }))).catch((err) => console.warn('Could not sync loan creation to server:', err.message));
+    api.loans.create(effectiveLoan).then((result) => setDb((previous) => ({
+      ...previous,
+      assets: applyAssetActivity(previous.assets, result.assetActivity),
+      loans: previous.loans.map((loan) => loan.id === effectiveLoan.id ? { ...loan, ...result.loan } : loan),
+    }))).catch((err) => console.warn('Could not sync loan creation to server:', err.message));
   }, []);
 
   const addLoans = useCallback(async (drafts) => {
     const { loans, assets, employees } = await api.loans.batchCreate(drafts);
-    const merge = (current, saved) => {
-      const byId = new Map(saved.map((record) => [record.id, record]));
-      const currentIds = new Set(current.map((record) => record.id));
-      return [...saved.filter((record) => !currentIds.has(record.id)), ...current.map((record) => byId.has(record.id) ? { ...record, ...byId.get(record.id) } : record)];
-    };
+    const merge = (current, saved) => mergeSavedRows(current, saved, { prepend: true });
     setDb((previous) => ({
       ...previous,
       loans: merge(previous.loans, loans),
@@ -446,18 +293,18 @@ export function DbProvider({ children }) {
     return loans;
   }, [setDb]);
 
-  const updateLoan = useCallback(async (id, changes) => {
-    const result = await api.loans.update(id, changes);
+  const applyLoanUpdate = useCallback(({ loan, assets }) => {
     setDb((previous) => ({
       ...previous,
-      loans: previous.loans.map((loan) => loan.id === id ? { ...loan, ...result.loan } : loan),
-      assets: previous.assets.map((asset) => {
-        const saved = (result.assets || []).find((item) => item.id === asset.id);
-        return saved ? { ...asset, ...saved, latestChange: saved.latest_change ?? saved.latestChange ?? '', changedAt: saved.changed_at ?? saved.changedAt ?? '', changedBy: saved.changed_by ?? saved.changedBy ?? '' } : asset;
-      }),
+      loans: mergeSavedRows(previous.loans, [loan]),
+      assets: mergeSavedRows(previous.assets, assets),
     }));
-    return result.loan;
-  }, []);
+    return loan;
+  }, [setDb]);
+
+  const updateLoan = useCallback(async (id, changes) => {
+    return applyLoanUpdate(await api.loans.update(id, changes));
+  }, [applyLoanUpdate]);
 
   const pickupLoan = useCallback(async (id, pickupDate, details = {}) => {
     const timestamp = pickupDate || todayIso();
@@ -486,38 +333,9 @@ export function DbProvider({ children }) {
             }
           : l,
       );
-      const effectiveAssetCode = details.assetCode || loan.assetCode;
-      const owner = details.assignee || loan.assignee || '';
-      const ownerLocation = details.department || loan.department || details.location || loan.location || '';
-      const handoverAssetCodes = new Set(
-        [effectiveAssetCode, details.equipment && Object.hasOwn(details.equipment, 'Monitor') ? details.equipment.Monitor : loan.equipment?.Monitor, details.equipment?.Monitor2 ?? loan.equipment?.Monitor2]
-          .map((code) => String(code || '').trim().toLowerCase())
-          .filter((code) => code && code !== '0'),
-      );
-      const nextAssets = prev.assets.map((a) => {
-        if (!handoverAssetCodes.has(String(a.code || '').trim().toLowerCase())) return a;
-        const history = createOwnershipEntry({
-          previousOwner: a.owner || DEFAULT_OWNER,
-          newOwner: owner,
-          date: timestamp.replace('T', ' '),
-          reason: 'Device Handover',
-          notes: `Device handed over to ${owner}`,
-          location: ownerLocation || a.location,
-        });
-        return {
-          ...a,
-          status: custodyStatusForBorrower(merged.assigneeType),
-          owner,
-          location: ownerLocation || a.location,
-          department: merged.department ?? a.department,
-          ownershipHistory: [history, ...(a.ownershipHistory || [])],
-          updated: todayIso(),
-        };
-      });
+      const nextAssets = handoverAssets(prev.assets, merged);
       return { ...prev, loans: nextLoans, assets: applyAssetActivity(nextAssets, result.assetActivity) };
     });
-
-
   }, []);
 
   const setLoanReadyForPickup = useCallback(async (id, ready) => {
@@ -529,51 +347,20 @@ export function DbProvider({ children }) {
     }));
   }, [setDb]);
 
-  const revertPickup = useCallback((id) => {
-    setDb((prev) => {
-      const loan = prev.loans.find((l) => l.id === id);
-      if (!loan) return prev;
-      const nextLoans = prev.loans.map((l) =>
-        l.id === id
-          ? {
-              ...l,
-              pickupDate: '',
-              status: isLoanOverdue({ ...l, pickupDate: '', returnDate: '', returnedDate: '' }) ? 'Overdue' : 'Scheduled',
-            }
-          : l,
-      );
-      const nextAssets = prev.assets.map((a) =>
-        a.code === loan.assetCode
-          ? {
-              ...a,
-              status: getAssetStatusAfterReturn(a.status),
-              owner: '',
-              updated: todayIso(),
-            }
-          : a,
-      );
-      return { ...prev, loans: nextLoans, assets: nextAssets };
-    });
-
-    api.loans.revertPickup(id).catch((err) => console.warn('Could not sync revert pickup to server:', err.message));
-  }, []);
+  const revertPickup = useCallback(async (id) => {
+    return applyLoanUpdate(await api.loans.revertPickup(id));
+  }, [applyLoanUpdate]);
 
   const returnLoan = useCallback((id, returnDate, details = {}) => {
     const timestamp = returnDate || todayIso();
     const sourceLoan = db?.loans?.find((loan) => loan.id === id);
-    const issuedEquipment = sourceLoan ? {
-      ...(sourceLoan.equipment || {}),
-      Laptop: sourceLoan.assetCode || sourceLoan.equipment?.Laptop || '',
-      Others: sourceLoan.others || sourceLoan.equipment?.Others || '',
-    } : {};
+    const issuedEquipment = sourceLoan ? issuedEquipmentFor(sourceLoan) : {};
     const receivedEquipment = details.returnedEquipment;
-    const partialSplit = sourceLoan && receivedEquipment && getReturnStatus(issuedEquipment, receivedEquipment) === 'Partial'
+    const returnStatus = receivedEquipment ? getReturnStatus(issuedEquipment, receivedEquipment) : details.returnStatus;
+    const partialSplit = sourceLoan && receivedEquipment && returnStatus === 'Partial'
       ? splitReturnedEquipment(issuedEquipment, receivedEquipment)
       : null;
-    const hasReceivedItems = partialSplit && EQUIPMENT_KEYS.some((key) => {
-      const value = String(partialSplit.returned[key] ?? '').trim();
-      return value && value !== '0';
-    });
+    const hasReceivedItems = partialSplit && hasEquipment(partialSplit.returned);
     const optimisticRemainingId = partialSplit?.hasRemaining && hasReceivedItems
       ? `local-return-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
       : '';
@@ -589,9 +376,7 @@ export function DbProvider({ children }) {
         status: 'Returned',
         isArchived: true,
       };
-      if (details.returnedEquipment) merged.returnedEquipment = details.returnedEquipment;
-      if (details.returnedEquipment) merged.returnStatus = getReturnStatus(issuedEquipment, details.returnedEquipment);
-      else if (details.returnStatus) merged.returnStatus = details.returnStatus;
+      if (returnStatus) merged.returnStatus = returnStatus;
       if (details.equipment) {
         merged.equipment = {
           ...(loan.equipment || {}),
@@ -600,25 +385,19 @@ export function DbProvider({ children }) {
       }
       let nextLoans;
       if (optimisticRemainingId && partialSplit) {
-        const completedNote = [details.note ?? loan.note, `Partial return split. Remaining items continue on linked record ${optimisticRemainingId}.`].filter(Boolean).join('\n');
-        const remainingNote = [loan.note, `Partial return recorded on linked returned record ${loan.id}.`].filter(Boolean).join('\n');
+        const parts = linkedReturnParts(partialSplit, loan, optimisticRemainingId, details.note ?? loan.note);
         const completed = {
           ...merged,
-          assetCode: partialSplit.returned.Laptop || '',
-          equipment: partialSplit.returned,
-          returnedEquipment: partialSplit.returned,
+          ...parts.completed,
+          returnedEquipment: parts.completed.equipment,
           returnStatus: 'Complete',
-          others: partialSplit.returned.Others || '',
-          note: completedNote,
           returnGroupId,
           returnRemainingId: optimisticRemainingId,
         };
         const remaining = {
           ...loan,
           id: optimisticRemainingId,
-          assetCode: partialSplit.remaining.Laptop || '',
-          equipment: partialSplit.remaining,
-          others: partialSplit.remaining.Others || '',
+          ...parts.remaining,
           returnDate: '',
           returnedDate: '',
           status: isLoanOverdue(loan) ? 'Overdue' : 'Active',
@@ -626,7 +405,6 @@ export function DbProvider({ children }) {
           returnStatus: 'Partial',
           isArchived: false,
           readyForPickup: false,
-          note: remainingNote,
           returnGroupId,
           returnParentId: loan.id,
           returnRemainingId: '',
@@ -636,17 +414,8 @@ export function DbProvider({ children }) {
         nextLoans = prev.loans.map((record) => record.id === id ? merged : record);
       }
       const expectedAssetCode = loan.assetCode || loan.equipment?.Laptop || '';
-      const returnedEquipment = partialSplit?.returned || details.returnedEquipment || {};
-      const hasLaptopReturnDetail = Object.hasOwn(returnedEquipment, 'Laptop');
-      const returnedLaptopCode = String(
-        hasLaptopReturnDetail ? returnedEquipment.Laptop || '' : details.returnedAssetCode || expectedAssetCode,
-      ).trim();
-      const returnedAssetCodes = new Set(
-        [returnedLaptopCode, returnedEquipment.Monitor, returnedEquipment.Monitor2]
-          .map((code) => String(code || '').trim())
-          .filter((code) => code && code !== '0')
-          .map((code) => code.toLowerCase()),
-      );
+      const returnedCodes = returnedDeviceCodes(partialSplit?.returned || receivedEquipment, details.returnedAssetCode, expectedAssetCode);
+      const returnedAssetCodes = new Set([...returnedCodes].map((code) => code.toLowerCase()));
       const isReturnedAsset = (code) => returnedAssetCodes.has(String(code || '').trim().toLowerCase());
       const nextAssets = prev.assets.map((a) => {
         if (isReturnedAsset(a.code)) {
@@ -683,14 +452,10 @@ export function DbProvider({ children }) {
     });
 
     api.loans.returnLoan(id, { returnDate: timestamp, ...details }).then((result) => setDb((previous) => {
-      const loans = previous.loans
-        .filter((loan) => !optimisticRemainingId || loan.id !== optimisticRemainingId)
-        .map((loan) => loan.id === id ? { ...loan, ...result.loan } : loan);
-      if (result.remainingLoan && !loans.some((loan) => loan.id === result.remainingLoan.id)) loans.push(result.remainingLoan);
-      else if (result.remainingLoan) {
-        const index = loans.findIndex((loan) => loan.id === result.remainingLoan.id);
-        loans[index] = { ...loans[index], ...result.remainingLoan };
-      }
+      const current = optimisticRemainingId
+        ? previous.loans.filter((loan) => loan.id !== optimisticRemainingId)
+        : previous.loans;
+      const loans = mergeSavedRows(current, [result.loan, result.remainingLoan].filter(Boolean));
       return { ...previous, assets: applyAssetActivity(previous.assets, result.assetActivity), loans };
     })).catch((err) => console.warn('Could not sync loan return to server:', err.message));
   }, [db]);
@@ -789,82 +554,7 @@ export function DbProvider({ children }) {
     const normalizedLoans = incomingLoans.map(normalizeLoanEndDate);
     setDb((prev) => {
       saveImportBackup(prev);
-      let nextAssets = [...prev.assets];
-      let nextLoans = [...prev.loans];
-      let nextEmployees = [...(prev.employees || [])];
-      const nextLocations = new Set(prev.locations || []);
-
-      // 1. Merge Assets
-      if (incomingAssets && incomingAssets.length) {
-        const existingCodes = new Map(nextAssets.map((a, i) => [String(a.code || '').toLowerCase(), i]));
-        incomingAssets.forEach((inc) => {
-          const key = String(inc.code || '').toLowerCase();
-          if (existingCodes.has(key)) {
-            const idx = existingCodes.get(key);
-            const curr = nextAssets[idx];
-            let ownershipHistory = curr.ownershipHistory || [];
-            if (inc.owner && inc.owner !== curr.owner) {
-              ownershipHistory = [
-                createOwnershipEntry({
-                  previousOwner: curr.owner || 'None',
-                  newOwner: inc.owner,
-                  reason: 'TXT Import Update',
-                  date: inc.issuedDate || todayIso(),
-                }),
-                ...ownershipHistory,
-              ];
-            }
-            nextAssets[idx] = {
-              ...curr,
-              ...inc,
-              id: curr.id,
-              ownershipHistory,
-              updated: todayIso(),
-            };
-          } else {
-            nextAssets.push(inc);
-          }
-          if (inc.location) nextLocations.add(inc.location);
-          if (inc.owner && inc.owner !== DEFAULT_OWNER && !nextEmployees.some((e) => e.name === inc.owner)) {
-            nextEmployees.push({ name: inc.owner, department: inc.department || '', position: '' });
-          }
-        });
-      }
-
-      // 2. Merge Loans
-      if (normalizedLoans.length) {
-        normalizedLoans.forEach((incLoan) => {
-          const existingIdx = findLoanMatchIndex(nextLoans, incLoan);
-          if (existingIdx >= 0) {
-            nextLoans[existingIdx] = {
-              ...nextLoans[existingIdx],
-              ...incLoan,
-              id: nextLoans[existingIdx].id,
-            };
-          } else {
-            nextLoans.push(incLoan);
-          }
-          if (incLoan.location) nextLocations.add(incLoan.location);
-          if (incLoan.assignee && incLoan.assignee !== DEFAULT_OWNER && !nextEmployees.some((e) => e.name === incLoan.assignee)) {
-            nextEmployees.push({
-              name: incLoan.assignee,
-              department: incLoan.department || '',
-              position: incLoan.assigneeType || 'Business traveler',
-            });
-          }
-        });
-      }
-
-      // Reconcile all assets with latest loan states
-      nextAssets = reconcileAllAssets(nextAssets, nextLoans);
-
-      return {
-        ...prev,
-        assets: nextAssets,
-        loans: deduplicateLoanRecords(nextLoans),
-        employees: nextEmployees,
-        locations: [...nextLocations],
-      };
+      return mergeInventory(prev, incomingAssets, normalizedLoans);
     });
 
     return api.exchange.importData({ assets: incomingAssets, loans: normalizedLoans, overwrite: true })
@@ -1037,4 +727,3 @@ export function useDb() {
   if (!ctx) throw new Error('useDb must be used within <DbProvider>');
   return ctx;
 }
-import { renameLoanAssetReferences } from '../../shared/assetReferences.js';

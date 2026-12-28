@@ -1,4 +1,4 @@
-import { EQUIPMENT_FIELDS, DEVICE_KEYS, EQUIPMENT_KEYS } from './equipment.js';
+import { EQUIPMENT_FIELDS, DEVICE_KEYS, EQUIPMENT_KEYS, deviceCodes, hasEquipment } from './equipment.js';
 
 export function equipmentCodeMatches(left, right) {
   const expected = String(left ?? '').trim();
@@ -36,14 +36,15 @@ export function getReturnStatus(equipment = {}, returnedEquipment = {}) {
   return getMissingReturnItems(equipment, returnedEquipment).length ? 'Partial' : 'Complete';
 }
 
+const itemKeys = new Set(EQUIPMENT_KEYS);
+
 /** Separate a checked-in portion from the still-out portion of a custody record. */
 export function splitReturnedEquipment(equipment = {}, returnedEquipment = {}) {
-  const itemKeys = new Set(EQUIPMENT_KEYS);
-  const returned = Object.fromEntries(Object.entries(equipment).filter(([key]) => !itemKeys.has(key)));
-  const remaining = Object.fromEntries(Object.entries(equipment).filter(([key]) => !itemKeys.has(key)));
-  const issuedItems = { ...equipment, Laptop: equipment.Laptop || '' };
+  const metadata = Object.fromEntries(Object.entries(equipment).filter(([key]) => !itemKeys.has(key)));
+  const returned = { ...metadata };
+  const remaining = { ...metadata };
   for (const key of EQUIPMENT_KEYS) {
-    const issued = String(issuedItems[key] ?? '').trim();
+    const issued = String(equipment[key] ?? '').trim();
     const received = String(returnedEquipment[key] ?? '').trim();
     if (!issued || issued === '0') {
       if (received && received !== '0') returned[key] = received;
@@ -63,9 +64,31 @@ export function splitReturnedEquipment(equipment = {}, returnedEquipment = {}) {
     if (receivedCount > 0) returned[key] = String(Math.min(issuedCount, receivedCount));
     if (issuedCount > receivedCount) remaining[key] = String(issuedCount - receivedCount);
   }
-  const hasRemaining = EQUIPMENT_KEYS.some((key) => {
-    const value = String(remaining[key] ?? '').trim();
-    return value && value !== '0';
+  return { returned, remaining, hasRemaining: hasEquipment(remaining) };
+}
+
+/** Use the same equipment, references and notes for the local and stored split. */
+export function linkedReturnParts(split, source, remainingId, note = source.note) {
+  const part = (equipment, originalNote, link) => ({
+    equipment,
+    assetCode: equipment.Laptop || '',
+    others: equipment.Others || '',
+    note: [originalNote, link].filter(Boolean).join('\n'),
   });
-  return { returned, remaining, hasRemaining };
+  return {
+    completed: part(split.returned, note, `Partial return split. Remaining items continue on linked record ${remainingId}.`),
+    remaining: part(split.remaining, source.note, `Partial return recorded on linked returned record ${source.id}.`),
+  };
+}
+
+/** Only legacy check-ins without an item list implicitly return the original PC.
+ * A partial split omits unchecked devices from the returned portion entirely.
+ */
+export function returnedDeviceCodes(received, returnedAssetCode, issuedLaptop) {
+  const laptop = received && Object.hasOwn(received, 'Laptop')
+    ? received.Laptop
+    : returnedAssetCode || (received ? '' : issuedLaptop);
+  return new Set(deviceCodes(received, laptop)
+    .map((value) => String(value || '').trim())
+    .filter((code) => code && code !== '0'));
 }

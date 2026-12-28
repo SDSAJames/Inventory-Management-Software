@@ -1,3 +1,5 @@
+import { issuedEquipmentFor } from '../../shared/equipment.js';
+import { splitReturnedEquipment } from '../../shared/returnedEquipment.js';
 import { recordAssetReturn } from '../../shared/assetReturns.js';
 import { formatLoanRow } from './loanRows.js';
 import { splitPartialReturn } from './loanReturnSplit.js';
@@ -9,8 +11,9 @@ export function recordHolderReturn(database, assetCode, timestamp) {
     const next = recordAssetReturn(record, assetCode, timestamp);
     if (next === record) continue;
     if (next.returnStatus === 'Partial') {
-      const issued = { ...record.equipment, Laptop: record.assetCode || record.equipment?.Laptop || '', Others: record.others || record.equipment?.Others || '' };
-      const remaining = splitPartialReturn(database, row, issued, next.returnedEquipment, timestamp, record.note || '');
+      const issued = issuedEquipmentFor(record);
+      const split = splitReturnedEquipment(issued, next.returnedEquipment);
+      const remaining = splitPartialReturn(database, row, split, timestamp);
       if (remaining) {
         updated.push(formatLoanRow(database.prepare('SELECT * FROM loans WHERE id = ?').get(row.id)), remaining);
         continue;

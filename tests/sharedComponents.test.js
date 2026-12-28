@@ -68,6 +68,20 @@ function nodes(root) {
   return root && typeof root === 'object' ? [root, ...nodes(root.props?.children)] : [];
 }
 
+test('asset import previews new rows and reveals incoming values only when overwrite is selected', async () => {
+  const app = harness({ assets: [{ id: 'existing', code: 'PC-1', category: 'Laptop', serial: 'old' }] });
+  const render = () => nodes(app.render('pages/AssetsPage', {}));
+  const file = { name: 'register.csv', text: async () => 'Host Name,Serial Number\nPC-1,replacement\nPC-2,new' };
+  await render().find((node) => node.props.type === 'file').props.onChange({ target: { files: [file] } });
+  const preview = () => render().filter((node) => node.props.className === 'table-wrap import-preview-table');
+  assert.equal(preview().length, 1);
+  assert.ok(nodes(preview()).some((node) => node.type === 'td' && node.props.children[0] === 'new'));
+  render().find((node) => node.props.name === 'conflictAction' && !node.props.checked).props.onChange();
+  assert.equal(preview().length, 2);
+  assert.ok(nodes(preview()[1]).some((node) => node.type === 'td' && node.props.children[0] === 'replacement'));
+  assert.equal(app.db.assets[0].serial, 'old');
+});
+
 test('create and edit windows render the same controlled recipient and equipment fields', () => {
   for (const editing of [false, true]) {
     const loan = { id: 'one', knoxId: 'person', assigneeType: 'Business traveler', equipment: { Adapter: '0', Cable: '2' } };

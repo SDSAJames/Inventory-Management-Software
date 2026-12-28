@@ -6,6 +6,19 @@ This file is generated from [`src/data/patchHistory.js`](src/data/patchHistory.j
 
 The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.44.1] — 2026-12-28
+
+### Faster Inventory Updates and Accurate Partial Returns
+
+Large imports, inventory refreshes and calendar filters reuse matching records. Returning a monitor alone keeps the unchecked laptop with its borrower and preserves its ownership history.
+
+#### Highlights
+- Asset and loan previews share spreadsheet handling and resolve equipment regardless of file order.
+- Transfers and two-way swaps use the same item picker. Swaps keep unselected equipment with its owner.
+- Pickup keeps the registered PC number. Reverting a pickup releases the laptop and monitors while preserving subsequent handovers.
+
+---
+
 ## [1.44.0] — 2026-12-23
 
 ### Secondee Loans and Partial Returns

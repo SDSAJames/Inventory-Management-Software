@@ -2,14 +2,13 @@ import CalendarDayFilters from './CalendarDayFilters';
 import CalendarDayScheduleTable from './CalendarDayScheduleTable';
 import CalendarMonthGrid from './CalendarMonthGrid';
 import CalendarNavigation from './CalendarNavigation';
-import { indexInOutSchedule, filterCalendarRecords } from '../lib/inOutSchedule.js';
+import { indexInOutSchedule, scheduleForMonth, filterCalendarRecords } from '../lib/inOutSchedule.js';
 import CalendarVisibilityFilters from './CalendarVisibilityFilters';
 import { useCalendarVisibility } from '../hooks/useCalendarVisibility.js';
 import { useState, useMemo } from 'react';
-import { normalizeDateToIso, todayIso } from '../lib/utils';
-import { getLoanEndDate } from '../lib/loanEquipment';
+import { todayIso } from '../lib/utils';
 import Modal from './Modal';
-import { CHECKOUT_ARROW, RETURN_ARROW, calendarMonthPrefix, formatCalendarDayTitle as formatDayTitle } from '../lib/calendarDates.js';
+import { CHECKOUT_ARROW, RETURN_ARROW, formatCalendarDayTitle as formatDayTitle } from '../lib/calendarDates.js';
 import { useCalendarMonth } from '../hooks/useCalendarMonth.js';
 
 export default function TravelerCalendar({
@@ -40,87 +39,28 @@ export default function TravelerCalendar({
   const [selectedDay, setSelectedDayData] = useState(null);
 
   /* ── Index travelers by dates ────────────────────────────── */
-  const { outgoingByDate: incomingByDate, incomingByDate: returningByDate, pickedUpByDate } = useMemo(() => indexInOutSchedule(filterCalendarRecords(travelers, hideReturned).map((traveler) => ({
-    ...traveler,
-    outIso: normalizeDateToIso(traveler.startDate || traveler.pickupDate || traveler.loanDate),
-    inIso: traveler.isReturned ? normalizeDateToIso(traveler.returnDate || traveler.returnedDate || getLoanEndDate(traveler)) : traveler.hasPickup || traveler.pickupDate ? normalizeDateToIso(getLoanEndDate(traveler)) : '',
-  })), { hidePickedUp }), [travelers, hideReturned, hidePickedUp]);
+  const scheduleIndex = useMemo(() => indexInOutSchedule(
+    filterCalendarRecords(travelers, hideReturned), { hidePickedUp, requirePickupForReturn: true },
+  ), [travelers, hideReturned, hidePickedUp]);
+  const { byDate, stats: monthStats } = useMemo(() => scheduleForMonth(scheduleIndex, calendarDays, {
+    location: selectedLocation, search: searchFilter,
+  }), [scheduleIndex, calendarDays, selectedLocation, searchFilter]);
+  const selectedDayData = selectedDay && byDate.get(selectedDay);
   const returnType = (traveler) => traveler.isReturned ? 'returned' : traveler.isOverdue ? 'overdue' : 'returning';
-  const query = searchFilter.trim().toLowerCase();
-  const matchesFilters = (traveler) => {
-    if (selectedLocation !== 'ALL' && traveler.location !== selectedLocation) return false;
-    return !query || [traveler.assignee, traveler.knoxId, traveler.assetCode, traveler.location].some((value) => String(value || '').toLowerCase().includes(query));
-  };
-  const selectedDayData = selectedDay ? {
-    dateStr: selectedDay.dateStr,
-    incoming: (incomingByDate.get(selectedDay.dateStr) || []).filter(matchesFilters),
-    returning: (returningByDate.get(selectedDay.dateStr) || []).filter(matchesFilters),
-    pickedUp: (pickedUpByDate.get(selectedDay.dateStr) || []).filter(matchesFilters),
-  } : null;
-
-
-  const selectedReturns = (selectedDayData?.returning || []).filter((t) => dayModalFilter === 'all' || returnType(t) === dayModalFilter);
+  const selectedReturns = (selectedDayData?.incoming || []).filter((t) => dayModalFilter === 'all' || returnType(t) === dayModalFilter);
   const dayOptions = selectedDayData ? [
-    { key: 'all', label: 'All', count: selectedDayData.incoming.length + selectedDayData.returning.length + selectedDayData.pickedUp.length },
-    { key: 'incoming', label: 'Scheduled departures', count: selectedDayData.incoming.length },
+    { key: 'all', label: 'All', count: selectedDayData.outgoing.length + selectedDayData.incoming.length + selectedDayData.pickedUp.length },
+    { key: 'incoming', label: 'Scheduled departures', count: selectedDayData.outgoing.length },
     ...['returning', 'returned', 'overdue'].map((key) => ({
       key,
       label: { returning: 'Returning', returned: 'Returned', overdue: 'Overdue' }[key],
-      count: selectedDayData.returning.filter((loan) => returnType(loan) === key).length,
+      count: selectedDayData.incoming.filter((loan) => returnType(loan) === key).length,
     })),
     ...(!hidePickedUp ? [{ key: 'pickedup', label: 'Picked up', count: selectedDayData.pickedUp.length }] : []),
   ] : [];
 
-
-  /* ── Monthly metrics ─────────────────────────────────────── */
-  const monthStats = useMemo(() => {
-    const prefix = calendarMonthPrefix(currentYear, currentMonth);
-    let incomingCount = 0;
-    let returningCount = 0;
-    let overdueCount = 0;
-    let completedReturns = 0;
-
-    const filterFn = matchesFilters;
-
-    incomingByDate.forEach((list, dateStr) => {
-      if (dateStr.startsWith(prefix)) {
-        incomingCount += list.filter(filterFn).length;
-      }
-    });
-
-    let pickedUpCount = 0;
-    pickedUpByDate.forEach((list, dateStr) => {
-      if (dateStr.startsWith(prefix)) {
-        const filtered = list.filter(matchesFilters);
-        pickedUpCount += filtered.length;
-
-      }
-    });
-
-    returningByDate.forEach((list, dateStr) => {
-      if (dateStr.startsWith(prefix)) {
-        const filtered = list.filter(filterFn);
-        returningCount += filtered.filter((t) => !t.isReturned && !t.isOverdue).length;
-        filtered.forEach((t) => {
-          if (t.isOverdue) overdueCount += 1;
-          if (t.isReturned) completedReturns += 1;
-        });
-      }
-    });
-
-    return {
-      incomingCount,
-      returningCount,
-      overdueCount,
-      completedReturns,
-      total: incomingCount + returningCount + overdueCount + completedReturns + pickedUpCount,
-      pickedUpCount,
-    };
-  }, [currentYear, currentMonth, incomingByDate, returningByDate, pickedUpByDate, selectedLocation, searchFilter]);
-
-  /* ── Open day detail modal ───────────────────────────────── */
   const handleOpenDay = (dateStr) => {
-    setSelectedDayData({ dateStr });
+    setSelectedDayData(dateStr);
     setDayModalFilter('all');
   };
 
@@ -161,7 +101,7 @@ export default function TravelerCalendar({
               className={`cal-filter-pill incoming-pill ${eventTypeFilter === 'incoming' ? 'active' : ''}`}
               onClick={() => setEventTypeFilter('incoming')}
             >
-              {CHECKOUT_ARROW} Incoming ({monthStats.incomingCount})
+              {CHECKOUT_ARROW} Incoming ({monthStats.outgoingCount})
             </button>
             <button
               type="button"
@@ -211,7 +151,7 @@ export default function TravelerCalendar({
         </div>
         <div className="cal-stat-item incoming">
           <span className="cal-stat-badge incoming-badge">{CHECKOUT_ARROW} Incoming</span>
-          <strong className="cal-stat-val">{monthStats.incomingCount} travelers departing / pickup</strong>
+          <strong className="cal-stat-val">{monthStats.outgoingCount} travelers departing / pickup</strong>
         </div>
         <div className="cal-stat-item returning">
           <span className="cal-stat-badge returning-badge">{RETURN_ARROW} Returning</span>
@@ -226,12 +166,16 @@ export default function TravelerCalendar({
         )}
       </div>
 
-      <CalendarMonthGrid days={calendarDays} today={today} onOpenDay={handleOpenDay} getEvents={(date) => ({
-        outgoing: eventTypeFilter === 'all' || eventTypeFilter === 'incoming' ? (incomingByDate.get(date) || []).filter(matchesFilters) : [],
-        incoming: eventTypeFilter === 'incoming' || eventTypeFilter === 'pickedup' ? []
-          : (returningByDate.get(date) || []).filter((loan) => matchesFilters(loan) && (eventTypeFilter === 'all' || returnType(loan) === eventTypeFilter)),
-        pickedUp: eventTypeFilter === 'all' || eventTypeFilter === 'pickedup' ? (pickedUpByDate.get(date) || []).filter(matchesFilters) : [],
-      })} />
+      <CalendarMonthGrid days={calendarDays} today={today} onOpenDay={handleOpenDay} getEvents={(date) => {
+        const day = byDate.get(date);
+        if (eventTypeFilter === 'all') return day;
+        return {
+          outgoing: eventTypeFilter === 'incoming' ? day.outgoing : [],
+          incoming: eventTypeFilter === 'incoming' || eventTypeFilter === 'pickedup' ? []
+            : day.incoming.filter((loan) => returnType(loan) === eventTypeFilter),
+          pickedUp: eventTypeFilter === 'pickedup' ? day.pickedUp : [],
+        };
+      }} />
 
       {selectedDayData && (
         <Modal open={!editingLoanId} size="wide" className="day-schedule-modal" onClose={() => setSelectedDayData(null)}>
@@ -251,7 +195,7 @@ export default function TravelerCalendar({
               <CalendarDayScheduleTable title="Picked up" kind="pickup" records={selectedDayData.pickedUp} showIp onEdit={onEditTraveler} />
             )}
             {(dayModalFilter === 'all' || dayModalFilter === 'incoming') && (
-              <CalendarDayScheduleTable title="Scheduled departures" kind="checkout" records={selectedDayData.incoming} showIp onEdit={onEditTraveler} />
+              <CalendarDayScheduleTable title="Scheduled departures" kind="checkout" records={selectedDayData.outgoing} showIp onEdit={onEditTraveler} />
             )}
             <CalendarDayScheduleTable title="Equipment returns" kind="return" records={selectedReturns} showIp
               onEdit={onEditTraveler}

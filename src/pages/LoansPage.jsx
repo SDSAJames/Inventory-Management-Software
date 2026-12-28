@@ -1,4 +1,4 @@
-import { EQUIPMENT_KEYS } from '../../shared/equipment.js';
+import { hasEquipment, issuedEquipmentFor } from '../../shared/equipment.js';
 import ResizableTable from "../components/ResizableTable";
 import LoanPickupModal from '../components/LoanPickupModal';
 import LoanReturnForm from '../components/LoanReturnForm';
@@ -9,12 +9,10 @@ import { useSearchParams } from 'react-router-dom';
 import { useDb } from '../hooks/useDb';
 import { buildReturnedEquipment, equipmentQuantitiesToForm, getReturnStatus, getLoanEndDate } from "../lib/loanEquipment";
 import { useToast } from '../hooks/useToast';
-import { nowLocalIso, readableLoanDate, todayIso, statusClass } from '../lib/utils';
-import { parseDelimitedText, parseLoansText, detectFileType } from '../lib/txtImport';
-import { findLoanMatchIndex } from '../../shared/loanIdentity.js';
-import { LOAN_HEADERS, XLSX_MIME } from '../lib/constants';
+import { nowLocalIso, readableLoanDate, statusClass } from '../lib/utils';
+import { parseLoansText, detectFileType } from '../lib/txtImport';
+import { REGISTER_FILE_TYPES, readRegisterRows, exportLoans } from '../lib/registerFiles';
 
-import { loansToRows } from '../lib/loanExcel';
 import LoanTable from '../components/LoanTable';
 import { RowCountSelect } from '../components/Pagination';
 import SearchBar from '../components/SearchBar';
@@ -127,9 +125,14 @@ export default function LoansPage() {
     setSelectedIds(allSelected ? new Set() : new Set(loans.map((l) => l.id)));
   };
 
-  const handleBulkRevertPickup = () => {
+  const handleBulkRevertPickup = async () => {
     if (!selectedLoans.length) return;
-    selectedLoans.forEach((loan) => revertPickup(loan.id));
+    const results = await Promise.allSettled(selectedLoans.map((loan) => revertPickup(loan.id)));
+    const failed = selectedLoans.filter((_, index) => results[index].status === 'rejected');
+    if (failed.length) {
+      setSelectedIds(new Set(failed.map((loan) => loan.id)));
+      return toast('Could not revert ' + failed.length + ' of ' + selectedLoans.length + ' pickups. Please try again.');
+    }
     toast(`Pickup reverted for ${selectedLoans.length} loan${selectedLoans.length === 1 ? '' : 's'}. Moved back to Scheduled.`);
     setSelectedIds(new Set());
   };
@@ -144,8 +147,12 @@ export default function LoansPage() {
 
   /* ── Pickup flow ────────────────────────────────── */
 
-  const handleRevertPickup = (loan) => {
-    revertPickup(loan.id);
+  const handleRevertPickup = async (loan) => {
+    try {
+      await revertPickup(loan.id);
+    } catch (error) {
+      return toast(error.message || 'Could not revert pickup.');
+    }
     toast(`Pickup reverted for ${loan.assignee || 'loan'}. Record moved back to Scheduled.`);
   };
 
@@ -205,12 +212,9 @@ export default function LoansPage() {
           returnedLaptopCode,
           others: loan.returnedEquipment?.Others ?? loan.others ?? '',
         });
-        if (!EQUIPMENT_KEYS.some((key) => {
-          const value = String(returnedEquipment[key] ?? '').trim();
-          return value && value !== '0';
-        })) return;
+        if (!hasEquipment(returnedEquipment)) return;
         processed += 1;
-        const issuedEquipment = { ...equipment, Laptop: loan.assetCode || equipment.Laptop || '' };
+        const issuedEquipment = issuedEquipmentFor(loan);
         returnLoan(loan.id, timestamp, {
           returnedEquipment,
           returnedAssetCode: returnedLaptopCode,
@@ -251,13 +255,7 @@ export default function LoansPage() {
     e.target.value = '';
     if (!file) return;
     try {
-      let rows;
-      if (file.name.toLowerCase().endsWith('.xlsx')) {
-        const { readXlsx } = await import('../lib/xlsx');
-        rows = await readXlsx(file);
-      } else {
-        rows = parseDelimitedText(await file.text());
-      }
+      const rows = await readRegisterRows(file);
 
       const type = detectFileType(rows);
       if (type === 'equipments') {
@@ -269,15 +267,7 @@ export default function LoansPage() {
         throw new Error('The file contains no valid loan rows');
       }
 
-      const isExisting = (inc) => findLoanMatchIndex(db.loans, inc) >= 0;
-
-      const updatedCount = result.loans.filter(isExisting).length;
-      setImportPreview({
-        fileName: file.name,
-        ...result,
-        newCount: result.loans.length - updatedCount,
-        updatedCount,
-      });
+      setImportPreview({ fileName: file.name, ...result });
     } catch (err) {
       toast(`Import failed: ${err.message}`);
     }
@@ -289,7 +279,7 @@ export default function LoansPage() {
       assets: importPreview.synthesizedAssets || [],
       loans: importPreview.loans,
     });
-    let msg = `Loan import complete: ${importPreview.newCount} added, ${importPreview.updatedCount} updated` +
+    let msg = `Loan import complete: ${importPreview.addedCount} added, ${importPreview.updatedCount} updated` +
       (importPreview.synthesizedAssets?.length
         ? `, ${importPreview.synthesizedAssets.length} new laptop${importPreview.synthesizedAssets.length === 1 ? '' : 's'} registered.`
         : '.');
@@ -307,14 +297,7 @@ export default function LoansPage() {
       toast('No loans to export');
       return;
     }
-    const rows = loansToRows(db.loans, db.assets);
-
-    const { makeXlsx, downloadBlob } = await import('../lib/xlsx');
-    const workbook = await makeXlsx([LOAN_HEADERS, ...rows]);
-    downloadBlob(
-      new Blob([workbook], { type: XLSX_MIME }),
-      `SPE_IT_Equipment_Loan_List_${todayIso()}.xlsx`,
-    );
+    await exportLoans(db);
     toast(`${db.loans.length} custody record${db.loans.length === 1 ? '' : 's'} exported to Excel.`);
   };
 
@@ -372,7 +355,7 @@ export default function LoansPage() {
           <input
             ref={fileRef}
             type="file"
-            accept={`.txt,.tsv,.csv,.xlsx,${XLSX_MIME}`}
+            accept={REGISTER_FILE_TYPES}
             className="hidden-field"
             onChange={handleImportFile}
           />
@@ -638,7 +621,7 @@ export default function LoansPage() {
 
             <div className="import-stats">
               <div className="import-stat ok">
-                <strong>{importPreview.newCount}</strong>
+                <strong>{importPreview.addedCount}</strong>
                 <span>new loans to add</span>
               </div>
               <div className={`import-stat ${importPreview.updatedCount > 0 ? 'warn' : 'muted'}`}>

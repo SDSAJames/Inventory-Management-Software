@@ -1,35 +1,9 @@
+import { indexAssetCustody } from '../../shared/assetReturns.js';
 import { DEFAULT_OWNER } from '../../shared/referenceData.js';
 import { getAssetLocationAfterReturn, getAssetLocation, getAssetStatusAfterReturn, normalizeAvailableAsset } from "../../shared/assetRules.js";
-/**
- * Core validation and synchronization between Assets, Loans, and Ownership History.
- * Ensures consistent statuses, holder information, and chronological tracking.
- */
 import { readableLoanDate } from './utils.js';
-
 import { custodyStatusForBorrower } from '../../shared/loanRules.js';
 
-/**
- * Reconciles an asset against all loans in the database to derive its true latest
- * operational status and holder.
- *
- * Rules:
- * 1. If the asset has any Active/Picked-up loan that is NOT returned:
- *    - Status must be 'On loan'
- *    - Holder/Owner must be the loan's assignee
- *    - Location reflects loan's location if available
- * 2. If the asset has Scheduled loans (not picked up yet):
- *    - Status is NOT 'On loan' yet (e.g. 'Available' or 'Assigned'), unless marked otherwise
- * 3. If all loans for this asset are Returned (or no loans exist):
- *    - If asset was stuck in 'On loan', it is reconciled back to 'Available'
- *      (or retains assigned owner if non-loan ownership was set).
- *
- * @param {object} asset
- * @param {object[]} loans
- * @returns {object} reconciled asset
- */
-/**
- * Helper to identify IT Department or pool variants
- */
 export function isItDepartment(name) {
   if (!name) return false;
   const s = String(name).trim().toLowerCase();
@@ -70,40 +44,34 @@ export function isAssetAssignable(asset) {
   return false;
 }
 
-/**
- * Reconciles an asset against all loans in the database to derive its true latest
- * operational status and holder.
- *
- * Rules:
- * 1. If the asset has any Active/Picked-up loan that is NOT returned:
- *    - Status must be 'On loan'
- *    - Holder/Owner must be the loan's assignee
- *    - Location reflects loan's location if available
- * 2. If the asset has Scheduled loans (not picked up yet):
- *    - Status is NOT 'On loan' yet (e.g. 'Available' or 'Assigned'), unless marked otherwise
- * 3. If all loans for this asset are Returned (or loan is returned):
- *    - Holder name will be 'IT Department'
- *    - Status is reconciled to 'Available' (unless marked damaged/under repair)
- *
- * @param {object} asset
- * @param {object[]} loans
- * @returns {object} reconciled asset
- */
+/** Older browser caches may lack the initial ownership entry. Keep unknown dates blank. */
+export function normalizeCachedAsset(asset) {
+  const owner = normalizeHolder(asset.owner);
+  const department = owner === DEFAULT_OWNER ? '' : asset.department;
+  const normalized = { ...asset, owner, department };
+  if (!owner || asset.ownershipHistory?.length) return normalized;
+  normalized.ownershipHistory = [createOwnershipEntry({
+    previousOwner: 'None',
+    newOwner: owner,
+    date: asset.issuedDate || asset.updated || '',
+    preserveUnknownDate: true,
+    reason: owner === DEFAULT_OWNER ? 'IT custody recorded' : 'Initial assignment',
+    notes: department ? 'Department: ' + department : asset.notes || '',
+  })];
+  return normalized;
+}
+
 export function reconcileAssetWithLoans(asset, loans = []) {
+  return reconcileAsset(asset, indexAssetCustody(loans));
+}
+
+function reconcileAsset(asset, custody) {
   if (!asset || !asset.code) return asset;
   if (asset.status === 'Under repair') return normalizeAvailableAsset(asset);
 
   const location = getAssetLocation(asset.status, asset.location);
   if (location !== asset.location) asset = { ...asset, location };
-  if (asset.status === 'Under repair') return asset;
-
-  const assetLoans = loans.filter(
-    (loan) => [loan.assetCode, loan.equipment?.Monitor]
-      .some((code) => String(code || '').trim().toLowerCase() === String(asset.code || '').trim().toLowerCase())
-  );
-
-  // Find active loans (picked up, not returned, not archived)
-  const activeLoan = findOutstandingAssetCustody(loans, asset);
+  const activeLoan = custody.outstanding(asset);
 
   if (activeLoan) {
     const activeStatus = custodyStatusForBorrower(activeLoan.assigneeType);
@@ -135,9 +103,7 @@ export function reconcileAssetWithLoans(asset, loans = []) {
     };
   }
 
-  // Check if asset's most recent loan was returned
-  const returnedLoan = assetLoans.find((l) => Boolean(l.returnDate || l.returnedDate || l.status === 'Returned'));
-  if (returnedLoan) {
+  if (custody.hasReturn(asset)) {
     // If asset has no holder, or holder was pool/legacy text, normalize to IT Department
     if (!asset.owner || isItDepartment(asset.owner)) {
       return {
@@ -217,7 +183,8 @@ export function validateAssetStatus(asset) {
  * Reconciles an entire list of assets against all loans.
  */
 export function reconcileAllAssets(assets = [], loans = []) {
-  return assets.map((a) => reconcileAssetWithLoans(a, loans));
+  const custody = indexAssetCustody(loans);
+  return assets.map((asset) => reconcileAsset(asset, custody));
 }
 
 /**
@@ -270,12 +237,17 @@ export function getAssetEffectiveOwnershipHistory(asset, loans = []) {
 
   const entries = [];
   const seen = new Set();
+  const dates = new Map();
+  let latest;
 
   const addEntry = (item) => {
     if (!item) return;
     const key = `${item.date || ''}|${item.newOwner || ''}|${item.reason || ''}`.toLowerCase();
     if (seen.has(key)) return;
     seen.add(key);
+    const date = readableLoanDate(item.date);
+    dates.set(item, date);
+    if (!latest || date.localeCompare(dates.get(latest)) > 0) latest = item;
     entries.push(item);
   };
 
@@ -340,7 +312,6 @@ export function getAssetEffectiveOwnershipHistory(asset, loans = []) {
   // 3. Ensure the current holder is represented in the timeline
   if (asset.owner && asset.owner.trim() !== '') {
     const normCurrentOwner = normalizeHolder(asset.owner);
-    const latest = [...entries].sort((a, b) => readableLoanDate(b.date).localeCompare(readableLoanDate(a.date)))[0];
     const hasCurrentOwnerEntry = latest && normalizeHolder(latest.newOwner).toLowerCase() === normCurrentOwner.toLowerCase();
 
     if (!hasCurrentOwnerEntry) {
@@ -360,8 +331,9 @@ export function getAssetEffectiveOwnershipHistory(asset, loans = []) {
   }
 
   // 4. Sort ascending (oldest first) to chain and repair continuity
-  const dateKey = (entry) => readableLoanDate(entry.date);
-  const sortedAsc = entries.sort((a, b) => dateKey(a).localeCompare(dateKey(b)) || Number(Boolean(a.isCurrentCustody)) - Number(Boolean(b.isCurrentCustody)));
+  const compare = (a, b) => dates.get(a).localeCompare(dates.get(b))
+    || Number(Boolean(a.isCurrentCustody)) - Number(Boolean(b.isCurrentCustody));
+  const sortedAsc = entries.sort(compare);
 
   for (let i = 0; i < sortedAsc.length; i++) {
     const current = sortedAsc[i];
@@ -391,7 +363,5 @@ export function getAssetEffectiveOwnershipHistory(asset, loans = []) {
   }
 
   // 5. Sort chronologically descending (latest first) for display
-  return sortedAsc.sort((a, b) => dateKey(b).localeCompare(dateKey(a)) || Number(Boolean(b.isCurrentCustody)) - Number(Boolean(a.isCurrentCustody)));
+  return sortedAsc.sort((a, b) => compare(b, a));
 }
-
-import { findOutstandingAssetCustody } from '../../shared/assetReturns.js';

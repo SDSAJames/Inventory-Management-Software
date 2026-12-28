@@ -2,10 +2,10 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Document Version** | **v1.44.0** |
+| **Document Version** | **v1.44.1** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Document Status** | Approved / Production Specification |
-| **Release Date** | December 23, 2026 |
+| **Release Date** | December 28, 2026 |
 | **Target Environment** | Corporate Intranet Server (Multi-Host Network Deployment) |
 | **Tech Stack** | Node.js 22+, Express 5, SQLite (`node:sqlite`), React 19, Vite 6, React Router 7, Vanilla CSS |
 | **Related Documents** | [Technical Specification.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/Technical%20Specification.md), [PATCH_NOTES.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/PATCH_NOTES.md) |
@@ -459,6 +459,10 @@ A shared custody policy keeps employee equipment Assigned and business-traveler/
 
 Scheduled remains the initial view. Ready follows it on desktop and mobile and shares its columns, search and pickup actions. Membership depends only on pending pickup and readiness.
 
+Transfers and swaps share one equipment picker, with independent selections for each borrower in a swap. The browser and server use the same device list for custody checks, including both monitor slots. An explicit return selection determines which devices move back to IT. Devices left with the borrower retain their ownership history.
+
+Both calendars reuse filtered day records for the month grid and the selected day's details. Days from adjacent months remain available to open, while monthly counts include only the displayed month.
+
 Wide sheets scroll within their panels. The assignment view selector and tabs share one active view, search, and count for each record group. Small screens place Knox ID and Assignee next to the action and readiness controls. An expanded record uses the visible sheet width, allowing the operator to read it from any horizontal scroll position.
 
 Overview stacks its summary below the charts as space narrows. Each chart stays beside its legend, with the first five categories or locations visible initially. Summary cards retain three columns and prioritize counts and labels on phones. Quick actions wrap below the dashboard. Record forms group related fields and move controls onto new rows as space decreases.
@@ -485,4 +489,4 @@ In & Out and Business Travelers calendars share the same visibility controls and
 
 ## 9. Version Control & History
 
-Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.44.0**.
+Release notes are maintained in the structured history at [src/data/patchHistory.js](src/data/patchHistory.js). Run `npm run docs:sync` to regenerate the in-app history, patch notes, and document version metadata. The current release is **v1.44.1**.

@@ -2,10 +2,10 @@
 
 | Metadata | Details |
 | :--- | :--- |
-| **Specification Version** | **v1.44.0** |
+| **Specification Version** | **v1.44.1** |
 | **System Name** | StarPlus Energy Asset Management System (SPE-AMS) |
 | **Specification Status** | Approved / Production Architecture |
-| **Release Date** | December 23, 2026 |
+| **Release Date** | December 28, 2026 |
 | **Target Runtime** | Corporate Intranet Server & Modern Browsers (Chromium 100+, Firefox 100+, Safari 16+) |
 | **Source Repository** | [Inventory-Management-Software](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software) |
 | **Related Documents** | [Software Design Document.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/Software%20Design%20Document.md), [PATCH_NOTES.md](file:///c:/Users/Developer/Documents/workspace/Inventory-Management-Software/PATCH_NOTES.md) |
@@ -555,6 +555,12 @@ AssetForm increments the largest final numeric sequence in the selected category
 ### Asset activity and Overview presentation
 
 ensureAssetActivity adds latest_change JSON and changed_at TEXT to assets and installs insert/update triggers. Watched business fields produce one old/new delta array and a UTC timestamp from SQLite; reads, unchanged writes and metadata-only updates do not replace it. Asset API/export mapping exposes latestChange and changedAt. Write responses refresh metadata in the client, while snapshots and raw undo retain saved metadata. Overview's shared table sorts by the recorded change timestamp and presents a local timestamp through seconds; legacy date-only values explicitly indicate missing time. assetMix groups Laptop and parenthesized Laptop variants without mutating model categories.
+
+### Batch inventory processing
+
+Inventory reconciliation groups custody events by normalized device code once per batch. It selects the latest eligible event by pickup or return time, breaking ties by creation time. Asset lists load ownership history in one query and retain the requested asset order. Restore snapshots retain the original database fields.
+
+Loan imports match by record ID first, then by asset, borrower and date. A dated row can match an undated row only when the asset and borrower identify one candidate. Each saved row updates the batch lookup so later rows see the change.
 
 ### Borrower identity and due-date policy
 

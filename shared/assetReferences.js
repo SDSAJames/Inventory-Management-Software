@@ -1,3 +1,5 @@
+import { DEVICE_KEYS } from './equipment.js';
+
 /** Rename exact device references without altering notes, serials, or other assets. */
 export function renameLoanAssetReferences(loan, previousCode, nextCode) {
   const matches = (value) => typeof value === 'string' && value.trim().toLowerCase() === previousCode.trim().toLowerCase();
@@ -8,7 +10,7 @@ export function renameLoanAssetReferences(loan, previousCode, nextCode) {
   for (const field of ['equipment', 'returnedEquipment']) {
     const equipment = loan[field];
     if (!equipment || typeof equipment !== 'object') continue;
-    for (const key of ['Laptop', 'Monitor', 'Monitor2']) {
+    for (const key of DEVICE_KEYS) {
       if (matches(equipment[key])) result = { ...result, [field]: { ...result[field], [key]: nextCode } };
     }
   }

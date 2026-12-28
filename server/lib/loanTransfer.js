@@ -1,3 +1,4 @@
+import { DEVICE_KEYS, deviceCodes } from '../../shared/equipment.js';
 import { trimDirectoryFields } from '../../shared/directoryFields.js';
 import { randomUUID } from 'node:crypto';
 import { splitLoanEquipment, equipmentForTransferredPickup, transferableEquipment } from '../../shared/loanTransfer.js';
@@ -5,6 +6,33 @@ import { borrowerType, tracksEndDate, custodyStatusForBorrower, isLoanReturned, 
 import { normalizeLocation } from '../../shared/assetRules.js';
 import { formatCalendarDateTime } from '../../shared/dateTime.js';
 import { ensureLocation } from './assetLocations.js';
+
+const label = (loan) => loan.assignee || loan.knox_id;
+
+function normalizeRecipientMonitors(equipment, type) {
+  if (!equipment.Monitor2 || type === 'Secondee') return;
+  if (equipment.Monitor) throw new Error('Only secondees can receive two monitors');
+  equipment.Monitor = equipment.Monitor2;
+  delete equipment.Monitor2;
+}
+
+// Both transfer and swap run the asset updates inside their existing savepoint.
+function moveDevices(database, items, source, target, time, reason, notes, location) {
+  const owner = label(target);
+  const status = custodyStatusForBorrower(target.assignee_type);
+  const codes = deviceCodes(items).map((code) => String(code || '').trim()).filter((code) => code && code !== '0');
+  if (!codes.length) return;
+  const find = database.prepare('SELECT * FROM assets WHERE code = ? COLLATE NOCASE');
+  const update = database.prepare('UPDATE assets SET owner = ?, status = ?, location = ?, department = ?, updated = ? WHERE id = ?');
+  const history = database.prepare(`INSERT INTO ownership_history (id, asset_code, previous_owner, new_owner, date, reason, notes, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
+  for (const code of codes) {
+    const asset = find.get(code);
+    if (!asset) continue;
+    update.run(owner, status, location || asset.location || '', target.department || '', time.slice(0, 10), asset.id);
+    history.run(randomUUID(), asset.code, asset.owner || label(source), owner, time, reason, notes, time);
+  }
+}
 
 export function transferLoan(database, id, { knoxId, assignee = '', assigneeType = 'Employee', location, selection = {}, scheduleId, startDate, endDate, transferDate, timeZone = 'UTC' }) {
   const source = database.prepare('SELECT * FROM loans WHERE id = ?').get(id);
@@ -31,11 +59,7 @@ export function transferLoan(database, id, { knoxId, assignee = '', assigneeType
   const validDate = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
   if (tracksEndDate(targetType) && (!validDate(targetStart) || !validDate(targetEnd))) throw new Error(targetType + ' transfers require valid start and end dates');
   if (tracksEndDate(targetType) && targetEnd < targetStart) throw new Error('End date cannot be earlier than start date');
-  if (transferred.Monitor2 && targetType !== 'Secondee') {
-    if (transferred.Monitor) throw new Error('Only secondees can receive two monitors');
-    transferred.Monitor = transferred.Monitor2;
-    delete transferred.Monitor2;
-  }
+  normalizeRecipientMonitors(transferred, targetType);
   const targetEquipment = equipmentForTransferredPickup(JSON.parse(schedule?.equipment_json || '{}'), transferred);
   const transferredSummary = Object.entries(transferred)
     .map(([key, value]) => `${key === 'Dongle' ? 'USB Dongle' : key}: ${value}`)
@@ -63,7 +87,7 @@ export function transferLoan(database, id, { knoxId, assignee = '', assigneeType
     assignee: targetAssignee,
     assignee_type: targetType,
     department: targetType === 'Employee' ? schedule?.department || source.department || '' : '',
-    ...(database.prepare('PRAGMA table_info(loans)').all().some((column) => column.name === 'location') ? { location: targetLocation } : {}),
+    ...(loanColumns.has('location') ? { location: targetLocation } : {}),
     end_date: targetEnd,
     pickup_date: now,
     start_date: targetStart,
@@ -122,20 +146,7 @@ export function transferLoan(database, id, { knoxId, assignee = '', assigneeType
       source.id,
     );
     if (complete && loanColumns.has('transfer_group_id')) database.prepare('UPDATE loans SET transfer_group_id = ?, transfer_recipient_id = ? WHERE id = ?').run(transferGroupId, target.id, source.id);
-    for (const key of ['Laptop', 'Monitor', 'Monitor2']) {
-      if (!transferred[key]) continue;
-      const asset = database.prepare('SELECT * FROM assets WHERE code = ? COLLATE NOCASE').get(transferred[key]);
-      if (!asset) continue;
-      database.prepare('UPDATE assets SET owner = ?, status = ?, location = ?, department = ?, updated = ? WHERE id = ?').run(
-        target.assignee || targetKnox,
-        custodyStatusForBorrower(targetType),
-        target.location || asset.location || '',
-        target.department || '',
-        now.slice(0, 10),
-        asset.id,
-      );
-      database.prepare('INSERT INTO ownership_history (id, asset_code, previous_owner, new_owner, date, reason, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(randomUUID(), asset.code, asset.owner || source.assignee || source.knox_id, target.assignee || targetKnox, now, 'Loan equipment transfer', target.note, now);
-    }
+    moveDevices(database, transferred, source, target, now, 'Loan equipment transfer', target.note, target.location);
     database.exec('RELEASE SAVEPOINT loan_transfer');
     return target.id;
   } catch (error) { database.exec('ROLLBACK TO SAVEPOINT loan_transfer'); database.exec('RELEASE SAVEPOINT loan_transfer'); throw error; }
@@ -166,30 +177,16 @@ export function swapLoanEquipment(database, firstId, { secondId, firstSelection 
   const secondNext = combine(secondSplit.remaining, firstSplit.transferred);
   const groupId = `swap-${randomUUID()}`;
   const time = new Date(swapDate).toISOString();
-  const label = (loan) => loan.assignee || loan.knox_id;
   database.exec('SAVEPOINT equipment_swap');
   try {
     for (const [loan, updated] of [[first, firstNext], [second, secondNext]]) {
-      if (updated.Monitor2 && loan.assignee_type !== 'Secondee') {
-        if (updated.Monitor) throw new Error('Only secondees can receive two monitors');
-        updated.Monitor = updated.Monitor2;
-        delete updated.Monitor2;
-      }
+      normalizeRecipientMonitors(updated, loan.assignee_type);
       const note = `${loan.note || ''}${loan.note ? '\n' : ''}Equipment swap ${groupId} with ${label(loan.id === first.id ? second : first)} on ${time}`;
       database.prepare('UPDATE loans SET asset_code = ?, equipment_json = ?, others = ?, note = ? WHERE id = ?').run(updated.Laptop || '', JSON.stringify(updated), updated.Others || '', note, loan.id);
     }
-    const owners = new Map([[first.id, second], [second.id, first]]);
-    const swaps = [[first, firstSplit.transferred], [second, secondSplit.transferred]];
-    for (const [fromLoan, items] of swaps) for (const key of ['Laptop', 'Monitor', 'Monitor2']) {
-      const code = String(items[key] || '').trim();
-      if (!code || code === '0') continue;
-      const asset = database.prepare('SELECT * FROM assets WHERE code = ? COLLATE NOCASE').get(code);
-      if (!asset) continue;
-      const toLoan = owners.get(fromLoan.id);
-      const owner = toLoan.assignee || toLoan.knox_id;
-      const location = toLoan.department || toLoan.location || asset.location || '';
-      database.prepare('UPDATE assets SET owner = ?, status = ?, location = ?, department = ?, updated = ? WHERE id = ?').run(owner, custodyStatusForBorrower(toLoan.assignee_type), location, toLoan.department || '', time.slice(0, 10), asset.id);
-      database.prepare('INSERT INTO ownership_history (id, asset_code, previous_owner, new_owner, date, reason, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(randomUUID(), asset.code, asset.owner || label(fromLoan), owner, time, 'Equipment swap', `Swap ${groupId}: ${label(fromLoan)} to ${label(toLoan)}`, time);
+    for (const [from, to, items] of [[first, second, firstSplit.transferred], [second, first, secondSplit.transferred]]) {
+      moveDevices(database, items, from, to, time, 'Equipment swap',
+        `Swap ${groupId}: ${label(from)} to ${label(to)}`, to.department || to.location);
     }
     database.exec('RELEASE SAVEPOINT equipment_swap');
     return { groupId, firstId: first.id, secondId: second.id };

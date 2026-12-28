@@ -9,13 +9,13 @@ import { db, dailyBackups, logAudit, createSnapshot, reconcileAllAssetsInDb } fr
 import { authenticate, requireAdminAccount } from '../middleware/auth.js';
 import { tracksEndDate } from '../loanRules.js';
 import packageMetadata from '../../package.json' with { type: 'json' };
-import { findLoanMatchIndex } from '../../shared/loanIdentity.js';
+import { createLoanMatchIndex } from '../../shared/loanIdentity.js';
 
 import { todayIso } from '../lib/dates.js';
 import { exportLoanRow } from '../lib/loanRows.js';
-import { formatAssetRow, exportOwnershipRow } from '../lib/assetRows.js';
+import { assetsWithHistory, exportOwnershipRow } from '../lib/assetRows.js';
 import { removeDuplicateLoans } from '../lib/loanDuplicates.js';
-import { getAssetLocation, normalizeLocation } from '../../shared/assetRules.js';
+import { getAssetLocation } from '../../shared/assetRules.js';
 import { assetLocationForWrite, normalizeStoredLocations } from '../lib/assetLocations.js';
 import { BackupSettingsError } from '../lib/dailyBackups.js';
 
@@ -26,9 +26,7 @@ dailyBackupRouter.use(authenticate, requireAdminAccount);
 // GET /api/exchange/export (Export entire database as structured JSON)
 exchangeRouter.get('/export', (req, res) => {
   const assets = db.prepare("SELECT * FROM assets WHERE TRIM(code) <> '1' ORDER BY code ASC").all();
-  const getHistory = db.prepare('SELECT * FROM ownership_history WHERE asset_code = ? ORDER BY date DESC, created_at DESC');
-
-  const enrichedAssets = assets.map((asset) => formatAssetRow(asset, getHistory.all(asset.code), exportOwnershipRow));
+  const enrichedAssets = assetsWithHistory(db, assets, { formatHistory: exportOwnershipRow });
 
   const loans = db.prepare('SELECT * FROM loans ORDER BY created_at DESC').all().map(exportLoanRow);
 
@@ -284,10 +282,12 @@ exchangeRouter.post('/import', authenticate, (req, res) => {
           return_remaining_id = excluded.return_remaining_id
       `);
       const existingLoans = db.prepare('SELECT * FROM loans').all();
+      const matches = createLoanMatchIndex(existingLoans);
+      const readSaved = db.prepare('SELECT * FROM loans WHERE id = ?');
 
       for (const rawLoan of loans) {
         const l = trimDirectoryFields(normalizePcRecord(rawLoan));
-        const matchingIndex = findLoanMatchIndex(existingLoans, l);
+        const matchingIndex = matches.find(l);
         const matchingLoan = matchingIndex >= 0 ? existingLoans[matchingIndex] : null;
         const newLoanId = matchingLoan?.id || l.id || `loan-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
         const assetCode = String(l.assetCode || l.equipment?.Laptop || '').trim();
@@ -323,14 +323,9 @@ exchangeRouter.post('/import', authenticate, (req, res) => {
           l.returnParentId || '',
           l.returnRemainingId || ''
         );
-        const savedLoan = db.prepare('SELECT * FROM loans WHERE id = ?').get(newLoanId);
-        if (matchingLoan) {
-          existingLoans[matchingIndex] = savedLoan;
-          updatedLoansCount++;
-        } else {
-          existingLoans.push(savedLoan);
-          importedLoansCount++;
-        }
+        matches.save(matchingIndex, readSaved.get(newLoanId));
+        if (matchingLoan) updatedLoansCount++;
+        else importedLoansCount++;
       }
 
       // Previous imports could have inserted the same semantic row under new IDs.
