@@ -1,4 +1,4 @@
-# StarPlus Energy Asset Management System (v1.44.1)
+# StarPlus Energy Asset Management System (v1.44.2)
 
 > **High-reliability IT equipment asset index and custody management portal.**  
 > Built for StarPlus Energy operations deployed on a corporate intranet server, accessible by workstations across the company network with centralized SQLite database persistence, tab-delimited TXT data import (extracted from Excel), 1:1 Excel XLSX export interoperability, and real-time state synchronization.
@@ -89,7 +89,7 @@ Clearing an existing asset's **Current holder** and saving records a return to *
 
 **Assignments & Pickups** brings employee laptop assignments and business-traveler equipment checkouts together. Both use the same Scheduled pickup list; picked-up employee equipment appears under **Assigned**, while business-traveler checkouts appear under **Loans**. Return records capture the laptop asset number actually received, including missing or substituted laptops. Hover over the page title to read the overview. The tabs and page actions share one toolbar row when space allows. The existing `/loans` address continues to open this page.
 
-Drag a column header’s right edge to resize it in data tables, including asset registers, traveler lists, calendar day details, and history tables. Data tables size their default columns to the content. Assignments & Pickups uses narrower Action and Ready columns. A focused resize handle also responds to the Left and Right arrow keys. Requested equipment appears on one line in the PC asset column.
+Drag a column header’s right edge to resize it in data tables, including asset registers, traveler lists, calendar day details, and history tables. Data tables size their default columns to the content. Assignments & Pickups uses narrower Action and Ready columns. A focused resize handle also responds to the Left and Right arrow keys. Requested equipment appears on one line in the PC asset column. In Assignments & Pickups, Knox ID automatically widens for longer IDs. Drag the header edge to override the suggested width.
 
 Employee and traveler requests without a pickup remain in the Assignments & Pickups **Scheduled** tab. Its columns begin with Action, **Ready**, and Borrower type. The Ready column in Scheduled and All records shows a switch for equipment awaiting pickup. Scheduled omits pickup, return, and status columns. Expanded Scheduled details and scheduled full editing omit return time. Overdue also omits the return date column and expanded return time. Rental locations offer Directory suggestions and accept typed values. Requested PC and monitor flags can be edited in full details and confirmed alongside actual asset numbers during pickup.
 

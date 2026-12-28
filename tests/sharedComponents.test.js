@@ -315,6 +315,19 @@ test('a narrower sheet moves borrower cells with their headers and preserves the
   }
 });
 
+test('Knox ID fits the longest matching record across pages and respects manual resizing', () => {
+  const app = harness();
+  const width = (ids, columnWidths = {}) => {
+    const loans = ids.map((knoxId, id) => ({ id: String(id), knoxId, equipment: {} }));
+    const tree = nodes(app.render('LoanTable', { loans, pageSize: 1, columnWidths, onColumnResize() {} }));
+    return tree.find((node) => node.props['aria-label'] === 'Resize Knox ID column').props['aria-valuenow'];
+  };
+  assert.equal(width(['short']), 152);
+  assert.ok(width(['short', 'alexander.richardson']) >= 196);
+  assert.equal(width(['x'.repeat(90)]), 288);
+  assert.equal(width(['alexander.richardson'], { knoxId: 180 }), 180);
+});
+
 test('dragging a loan column resizes its cells without changing the sort', () => {
   const app = harness();
   const loan = { id: 'scheduled', equipment: { RequestedPC: true, RequestedMonitor: true } };

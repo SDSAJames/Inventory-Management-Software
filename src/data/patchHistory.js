@@ -9,6 +9,14 @@ export const PATCH_HISTORY = [
   {
     version: APP_VERSION,
     date: '2026-12-28',
+    title: 'Wider Knox ID Column',
+    tag: 'Patch',
+    type: 'patch',
+    summary: 'Assignments & Pickups gives Knox IDs more room and adjusts the column to the longest matching ID. You can still drag the header edge to set your own width.',
+  },
+  {
+    version: '1.44.1',
+    date: '2026-12-28',
     title: 'Faster Inventory Updates and Accurate Partial Returns',
     tag: 'Patch',
     type: 'patch',

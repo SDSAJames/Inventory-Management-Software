@@ -6,6 +6,14 @@ This file is generated from [`src/data/patchHistory.js`](src/data/patchHistory.j
 
 The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.44.2] — 2026-12-28
+
+### Wider Knox ID Column
+
+Assignments & Pickups gives Knox IDs more room and adjusts the column to the longest matching ID. You can still drag the header edge to set your own width.
+
+---
+
 ## [1.44.1] — 2026-12-28
 
 ### Faster Inventory Updates and Accurate Partial Returns

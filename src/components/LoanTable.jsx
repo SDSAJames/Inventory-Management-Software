@@ -50,7 +50,6 @@ const COMPACT_COLUMN_WIDTHS = {
   readyForPickup: 54,
   assigneeType: 112,
   assetCode: 140,
-  knoxId: 108,
   assignee: 132,
   location: 104,
   startDate: 108,
@@ -131,7 +130,12 @@ export default function LoanTable({
   }, [narrow, scheduled, showPickupReadiness, showPickupDate, showReturnDate, showStatus, showLocation, showLastModified]);
   const totalColumns = columns.length + 1;
   const actionKey = selectable ? 'selection' : 'action';
-  const getWidth = (key) => columnWidths[key] ?? COMPACT_COLUMN_WIDTHS[key] ?? (key === 'selection' ? 36 : 68);
+  const knoxWidth = useMemo(() => {
+    // Reserve space for the disclosure arrow and padding beside the 13px monospace ID.
+    const longest = loans.reduce((length, loan) => Math.max(length, String(loan.knoxId ?? '').length), 0);
+    return Math.min(288, Math.max(152, 36 + longest * 8));
+  }, [loans]);
+  const getWidth = (key) => columnWidths[key] ?? (key === 'knoxId' ? knoxWidth : COMPACT_COLUMN_WIDTHS[key]) ?? (key === 'selection' ? 36 : 68);
   const actionWidth = getWidth(actionKey);
   const tableWidth = columns.reduce((width, column) => width + getWidth(column.key), actionWidth);
 
